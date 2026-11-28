@@ -46,6 +46,17 @@ static int encode(FILE *out,const uint32_t *from,const uint32_t *to,unsigned *at
  if(n>max_packet)max_packet=n;
  int z=n?LZ4_compress_HC((const char *)packet,compressed,(int)n,sizeof compressed,9):0;
  if(n&&z<=0)return 0;
+ /* Keep the original winning packet unless a deeper offline parse
+    actually reduces its padded size. No decoder, frame or RAM change;
+    revalidate the chosen stream with the cartridge decoder below. */
+ if(z>0){
+  static char deeper[LZ4_COMPRESSBOUND(ROTO_PACKET_MAX)];
+  int better=LZ4_compress_HC((const char *)packet,deeper,(int)n,sizeof deeper,12);
+  unsigned old_size=(unsigned)z<n?(unsigned)z:n;
+  if(better>0&&(unsigned)better<n&&(((unsigned)better+3u)&~3u)<((old_size+3u)&~3u)){
+   z=better;memcpy(compressed,deeper,(unsigned)z);
+  }
+ }
  if((unsigned)z>=n)z=0;
  decoded[0]=decoded[ROTO_PACKET_MAX/4u+1u]=0xAFAFAFAFu;
  guarded[0]=guarded[ROTO_WORDS+1u]=0xB7B7B7B7u;
