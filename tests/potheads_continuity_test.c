@@ -4,7 +4,7 @@
 #include <string.h>
 static int bounded(int v,int a,int b){return v>=(a<b?a:b)&&v<=(a>b?a:b);}
 int main(void){
- unsigned arithmetic=0,changed=0,tip_changed=0,keys=0,contacts=0;
+ unsigned arithmetic=0,changed=0,tip_changed=0,board_changed=0,keys=0,contacts=0;
  for(int a=-128;a<=127;a+=13)for(int b=-128;b<=127;b+=11)
   for(int p=-128;p<=127;p+=37)for(int q=-128;q<=127;q+=41)
    for(unsigned d=2u;d<=16u;d+=2u){
@@ -31,7 +31,18 @@ int main(void){
   assert(!memcmp(old.contact,smooth.contact,sizeof old.contact));
   assert(!memcmp(&old.bag,&smooth.bag,sizeof old.bag));
   assert(!memcmp(&old.head_size,&smooth.head_size,sizeof old.head_size));
-  assert(!memcmp(old.sign,smooth.sign,4u*sizeof(PotJoint)));
+  if(memcmp(old.sign,smooth.sign,4u*sizeof(PotJoint))){
+   assert(pot_motion_sign_compatible(a,b));
+   assert(tick>a->tick&&tick<b->tick);
+   assert(pot_motion_sign_safe(old.sign,smooth.sign));
+   for(unsigned i=0;i<4u;i++){
+    assert(pot_motion_abs(smooth.sign[i].x-old.sign[i].x)<=1);
+    assert(pot_motion_abs(smooth.sign[i].y-old.sign[i].y)<=1);
+    assert(bounded(smooth.sign[i].x,a->sign[i][0],b->sign[i][0]));
+    assert(bounded(smooth.sign[i].y,a->sign[i][1],b->sign[i][1]));
+   }
+   board_changed++;
+  }
   if(tick==a->tick){assert(!memcmp(&old,&smooth,sizeof old));keys++;}
   for(unsigned j=0;j<POT_JOINTS;j++){
    int same=old.joint[j].x==smooth.joint[j].x&&old.joint[j].y==smooth.joint[j].y;
@@ -51,8 +62,9 @@ int main(void){
    assert(bounded(smooth.sign[4].y,a->sign[4][1],target.y));tip_changed++;
   }
  }
- assert(keys==POT_TRACE_COUNT&&changed>0&&contacts>0&&tip_changed>0);
+ assert(keys==POT_TRACE_COUNT&&changed>0&&contacts>0&&tip_changed>0&&board_changed>0);
  printf("Motion continuity: %u arithmetic checks, %u exact measured keys, %u smoothed joint samples, %u preserved support samples, %u bounded tip-transition samples\n",
         arithmetic,keys,changed,contacts,tip_changed);
+ printf("Sign continuity: %u bounded in-between board envelopes; exact keys, tips and crop/depth changes retained\n",board_changed);
  return 0;
 }
