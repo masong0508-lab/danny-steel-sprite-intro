@@ -59,6 +59,7 @@ static unsigned scene_music_cue(void){
        (game.ended && game.ending==STORY_END_NEUTRAL) ||
        game.cinema==CINE_FINALE)return MUSIC_CUE_ROOFTOP;
     switch(game.cinema){
+    case CINE_OPEN:music_set_opening_phase(game.cinema_frame);return MUSIC_CUE_OPENING;
     case CINE_GOOD:return MUSIC_CUE_LEGACY;
     case CINE_NOTICE:case CINE_CLINIC:case CINE_FOLLOWUP:
     case CINE_LAST_CLINIC:return MUSIC_CUE_CLINIC;
@@ -362,7 +363,12 @@ static int play_tick(u16 keys){
         else if(game.cinema==CINE_CLINIC || game.cinema==CINE_LAST_CLINIC)
             volume=28;
         else if(game.cinema==CINE_GOOD)volume=78;
-        music_set_volume(volume);
+        else if(game.cinema==CINE_OPEN){
+            unsigned t=game.cinema_frame;
+            volume=t<CINE_OPEN_FLYOVER_TICKS?45:t<CINE_OPEN_DANCE_TICK?55:
+                   t<CINE_OPEN_SOURCE_END?70:48;
+        }
+        music_fade_volume(volume);
     }
     /* Periodic clock checkpoint: gameplay time survives resets and reloads. */
     if(((game.life_stage>=STORY_LIFE_WAIT &&

@@ -33,14 +33,46 @@ static const char *const titles[MUSIC_CUE_COUNT]={
  "HERE TODAY - clinic recollection",
  "HERE TODAY - last rooftop sketch",
  "CLOSER TO THE END / WHISTLER MAN - legacy reprise",
- "HERE TODAY - full original 20-phrase ending performance"
+ "HERE TODAY - full original 20-phrase ending performance",
+ "POTHEADS - city flyover and street dance"
 };
 const char *music_motif_title(unsigned cue){return cue<MUSIC_CUE_COUNT?titles[cue]:titles[0];}
 uint32_t music_motif_ticks(unsigned cue){
- static const uint32_t ticks[MUSIC_CUE_COUNT]={93622,75618,56987,57825,100824,117377,65536,117377};
+ static const uint32_t ticks[MUSIC_CUE_COUNT]={93622,75618,56987,57825,100824,117377,65536,117377,65536};
  return ticks[cue<MUSIC_CUE_COUNT?cue:0];
 }
+/* Swing changes the spacing, never the accumulated duration of a pair.
+   Ending score, coda and studio transport keep their own exact tempo. */
+uint32_t music_motif_interval(unsigned cue,unsigned step){
+ uint32_t base=music_motif_ticks(cue);
+ if(cue==MUSIC_CUE_STREETS||cue==MUSIC_CUE_FARCE||cue==MUSIC_CUE_OPENING)
+  return (step&1u)?base-base/8u:base+base/8u;
+ return base;
+}
+void music_opening_motif_step(unsigned step,unsigned phase,MotifBeat *out){
+ /* New bossa-like arrangement, with a single harmonic cycle across
+    the aerial, approach, dance, floor work and the roll-out. */
+ static const int8_t melody[32]={
+  67,0,70,72,74,0,72,0, 69,0,72,74,77,0,75,0,
+  72,0,70,67,65,0,67,-1, 69,72,74,0,70,0,67,-1
+ };
+ static const uint8_t roots[8]={43,43,48,48,41,41,38,38};
+ unsigned x=step&31u,root=roots[x>>2];
+ *out=(MotifBeat){0};
+ out->duty=phase==0u?2u:1u;
+ out->volume=(uint8_t)(phase==0u?6u:phase==1u?8u:phase==4u?6u:10u);
+ if(x&1u)out->volume--;
+ out->lead=phase==0u&&(x&1u)?0:melody[x];
+ if(phase==4u&&x%4u)out->lead=0;
+ if((x&3u)==0u)out->bass=(uint8_t)root;
+ else if(phase>=2u&&phase<4u&&(x&3u)==2u)out->bass=(uint8_t)(root+7u);
+ if((x&3u)==2u||((phase==2u||phase==3u)&&(x&3u)==3u))
+  out->comp=(uint8_t)(root+((x&4u)?15u:19u));
+ if(phase>=1u&&phase<4u&&(x&1u))out->noise=1u;
+ if(phase>=2u&&phase<4u&&(x&7u)==4u)out->noise=2u;
+}
 void music_motif_step(unsigned cue,unsigned step,MotifBeat *out){
+ if(cue==MUSIC_CUE_OPENING){music_opening_motif_step(step,2u,out);return;}
  static const uint8_t comp_tones[4]={12,19,15,22};
  const int8_t *mel=whistler;
  const uint8_t *roots=root_whistler;

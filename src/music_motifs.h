@@ -5,7 +5,7 @@
 enum {
  MUSIC_CUE_TITLE=0, MUSIC_CUE_STREETS, MUSIC_CUE_FARCE,
  MUSIC_CUE_ORCHARD, MUSIC_CUE_CLINIC, MUSIC_CUE_ROOFTOP,
- MUSIC_CUE_LEGACY, MUSIC_CUE_HERE_TODAY, MUSIC_CUE_COUNT
+ MUSIC_CUE_LEGACY, MUSIC_CUE_HERE_TODAY, MUSIC_CUE_OPENING, MUSIC_CUE_COUNT
 };
 typedef struct {
  int8_t lead;         /* -1=release, 0=sustain, 1..127=new MIDI note */
@@ -15,6 +15,8 @@ typedef struct {
  uint8_t duty;        /* pulse duty hardware 0..3 */
 } MotifBeat;
 void music_motif_step(unsigned cue, unsigned step, MotifBeat *out);
+void music_opening_motif_step(unsigned step,unsigned phase,MotifBeat *out);
+uint32_t music_motif_interval(unsigned cue,unsigned step);
 uint32_t music_motif_ticks(unsigned cue);  /* F/64 units, exact integer timing */
 const char *music_motif_title(unsigned cue);
 

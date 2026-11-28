@@ -22,6 +22,18 @@ static void test_loop(unsigned cue){
 }
 int main(void){
     for(unsigned c=1;c<MUSIC_CUE_HERE_TODAY;c++)test_loop(c);
+    for(unsigned c=1u;c<MUSIC_CUE_COUNT;c++)
+     for(unsigned k=0;k<32u;k+=2u)
+      assert(music_motif_interval(c,k)+music_motif_interval(c,k+1u)==2u*music_motif_ticks(c));
+    unsigned quiet_drums=0,dance_drums=0;
+    for(unsigned k=0;k<32u;k++){
+     MotifBeat quiet,dance;
+     music_opening_motif_step(k,0u,&quiet);music_opening_motif_step(k,2u,&dance);
+     quiet_drums+=quiet.noise!=0u;dance_drums+=dance.noise!=0u;
+     assert(quiet.volume<=dance.volume);
+     assert(dance.lead>=-1&&dance.lead<=96);
+    }
+    assert(!quiet_drums&&dance_drums>0u);
     MotifBeat x;
     music_motif_step(MUSIC_CUE_STREETS,0,&x);assert(x.lead==67);
     music_motif_step(MUSIC_CUE_STREETS,2,&x);assert(x.lead==72);

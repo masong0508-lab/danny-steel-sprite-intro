@@ -13,6 +13,8 @@ void music_poll(void);
 /* IRQ samples only the free-running clock. PSG sequencing remains on main. */
 MUSIC_CLOCK_CODE void music_clock_vblank(void);
 void music_set_volume(int pct);
+void music_fade_volume(int pct);
+void music_set_opening_phase(unsigned cinema_tick);
 void music_set_cue(unsigned cue);
 unsigned music_get_cue(void);
 /* Studio and genuinely silent transport; original soundtrack IDs unchanged. */

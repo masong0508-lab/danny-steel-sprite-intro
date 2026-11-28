@@ -6,6 +6,7 @@
 #endif
 #include "music_motifs.h"
 #include "studio.h"
+#include "cinema.h"
 
 /* One 262144-Hz free-running hardware clock. No streaming, samples,
  * synthesis buffers or per-frame floating-point work. VBlank only extends
@@ -17,6 +18,9 @@ static volatile u16 last;
 static u32 crash_until;
 static int idx;
 static unsigned active_cue, pending_cue, cue_step;
+static unsigned opening_phase,mix_current,mix_target;
+static u32 mix_next,comp_off,bass_off;
+static unsigned comp_gate,bass_gate;
 /* A one-shot 20-phrase score survives dialogue and camera changes. */
 static unsigned ending_kind, ending_phase, here_index;
 static u32 ending_start, here_note_end;
@@ -62,10 +66,14 @@ static void time_update(void){
  music_clock_vblank();
  REG_IME=previous;
 }
-void music_stop(void){REG_SND1CNT=0;REG_SND2CNT=0;REG_SND3CNT=0;REG_SND4CNT=0;}
+void music_stop(void){
+ REG_SND1CNT=0;REG_SND2CNT=0;REG_SND3CNT=0;REG_SND4CNT=0;
+ comp_gate=bass_gate=0u;
+}
 void music_init(void){
     REG_SNDSTAT=0x0080;
     REG_SNDCTRL_L=0xFF77;
+    mix_current=mix_target=7u;mix_next=0;opening_phase=0;
     REG_SNDCTRL_H=0x0002;
     REG_SND1SWEEP=0x0008;
     load_wave();music_stop();
@@ -144,10 +152,8 @@ static void play(const MusEv *e){
         REG_SND4FREQ=0x8000|(kind==1?0x21:0x5B);
     }}
 }
-static void play_motif(unsigned cue,unsigned step){
-    MotifBeat n;
-    if(cue==MUSIC_CUE_STUDIO)studio_motif_step(step,&n);
-    else music_motif_step(cue,step,&n);
+static void render_motif(unsigned cue,MotifBeat n,u32 period){
+    int studio=cue==MUSIC_CUE_STUDIO;
     if(n.lead>0){
         REG_SND1CNT=((unsigned)n.volume<<12)|(5<<8)|((unsigned)n.duty<<6);
         REG_SND1FREQ=0x8000|sq_rate((unsigned)n.lead);
@@ -158,20 +164,40 @@ static void play_motif(unsigned cue,unsigned step){
         unsigned v=mix?track_volume[studio_mix_level(mix,STUDIO_KEYS)]:5u;
         REG_SND2CNT=(v<<12)|(3<<8)|(0<<6);
         REG_SND2FREQ=0x8000|sq_rate(n.comp);
-    }else if(cue==MUSIC_CUE_STUDIO)REG_SND2CNT=0;
+        if(!studio){comp_gate=1u;comp_off=total+period*3u/4u;}
+    }else if(studio)REG_SND2CNT=0;
     if(n.bass){
         /* GBA wave-channel volume: 25%, 50%, 100%. */
         static const uint16_t wave_level[4]={0,0x6000,0x4000,0x2000};
         REG_SND3CNT=mix?wave_level[studio_mix_level(mix,STUDIO_BASS)]:0x4000;
         REG_SND3FREQ=0x8000|wav_rate(n.bass);
-    }else if(cue==MUSIC_CUE_STUDIO)REG_SND3CNT=0;
+        if(!studio){
+          bass_gate=1u;
+          bass_off=total+period*((cue==MUSIC_CUE_CLINIC||cue==MUSIC_CUE_ROOFTOP)?5u:2u);
+        }
+    }else if(studio)REG_SND3CNT=0;
     if(n.noise){
         REG_SND4CNT=mix?((unsigned)track_volume[studio_mix_level(mix,STUDIO_DRUMS)]<<12)|
-                    (n.noise==1?0x0700u:0x0300u):(n.noise==1?0x5700u:0x8300u);
+                    (n.noise==1?0x0700u:0x0300u):(n.noise==1?0x3400u:0x6300u);
         REG_SND4FREQ=0x8000|(n.noise==1?0x21:0x5B);
     }else if(cue==MUSIC_CUE_STUDIO)REG_SND4CNT=0;
     /* A rest in Danny's editor really silences the corresponding channel.
        Other authored motifs retain their existing sustain behavior. */
+}
+static void motif_event(unsigned cue,unsigned step,MotifBeat *n){
+ if(cue==MUSIC_CUE_STUDIO)studio_motif_step(step,n);
+ else if(cue==MUSIC_CUE_OPENING)music_opening_motif_step(step,opening_phase,n);
+ else music_motif_step(cue,step,n);
+}
+void music_set_opening_phase(unsigned t){
+ opening_phase=t<CINE_OPEN_FLYOVER_TICKS?0u:t<CINE_OPEN_DANCE_TICK?1u:
+               t<CINE_OPEN_DANCE_TICK+570u?2u:t<CINE_OPEN_SOURCE_END?3u:4u;
+}
+static void mix_poll(void){
+ if(mix_current==mix_target||(s32)(total-mix_next)<0)return;
+ if(mix_current<mix_target)mix_current++;else mix_current--;
+ REG_SNDCTRL_L=(REG_SNDCTRL_L&~0x77u)|(mix_current<<4)|mix_current;
+ mix_next=total+TIMER_HZ/12u;
 }
 static void play_here_today(void){
     u32 elapsed=total-ending_start;
@@ -216,7 +242,7 @@ static void play_here_today(void){
     }
 }
 void music_poll(void){
-    time_update();
+    time_update();mix_poll();
     if(ending_phase==1){play_here_today();return;}
     if(ending_phase==3||active_cue==MUSIC_CUE_STUDIO_IDLE)return;
     if(active_cue==MUSIC_CUE_TITLE){
@@ -228,27 +254,45 @@ void music_poll(void){
             play(e);idx++;
         }
     }else{
-        /* 8th-note sequencer, maximum eight ticks to recover after a blocked
-         * frame without stalling music_poll or slowing the renderer. */
+        /* Bounded sequencer catch-up: don't retrigger a burst of obsolete
+         * drum hits on one hardware instant after a slow video frame. */
+        if(comp_gate&&(s32)(total-comp_off)>=0){REG_SND2CNT=0;comp_gate=0u;}
+        if(bass_gate&&(s32)(total-bass_off)>=0){REG_SND3CNT=0;bass_gate=0u;}
+        MotifBeat merged={0};unsigned have=0;u32 period=0;
         for(int limit=0;limit<8 && (s32)(total-cue_next)>=0;limit++){
-            if((cue_step&3u)==0 && pending_cue!=active_cue){
-                music_stop();
-                active_cue=pending_cue;
-                cue_step=0;
-            }
-            play_motif(active_cue,cue_step++);
-            cue_next+=active_cue==MUSIC_CUE_STUDIO?
-                      studio_ticks():music_motif_ticks(active_cue);
             if(ending_phase==2 && cue_step>=64u){
-                music_stop();ending_phase=3;break;
+                music_stop();ending_phase=3;have=0;break;
+            }
+            if((cue_step&3u)==0 && pending_cue!=active_cue){
+                music_stop();active_cue=pending_cue;cue_step=0;
+                merged=(MotifBeat){0};have=0;
+            }
+            MotifBeat n;motif_event(active_cue,cue_step,&n);
+            period=active_cue==MUSIC_CUE_STUDIO?studio_ticks():
+                   music_motif_interval(active_cue,cue_step);
+            cue_step++;cue_next+=period;
+            if(active_cue==MUSIC_CUE_STUDIO){
+                render_motif(active_cue,n,period);
+            }else{
+                if(n.lead){merged.lead=n.lead;merged.volume=n.volume;merged.duty=n.duty;}
+                if(n.comp)merged.comp=n.comp;
+                if(n.bass)merged.bass=n.bass;
+                merged.noise=n.noise;have=1u;
             }
         }
+        if(have)render_motif(active_cue,merged,period);
     }
 }
 void music_set_volume(int pct){
     if(pct<0)pct=0;
     if(pct>100)pct=100;
-    int v=(pct*7+50)/100;
-    REG_SNDCTRL_L=(REG_SNDCTRL_L&~0x77)|(v<<4)|v;
+    unsigned v=(unsigned)(pct*7+50)/100u;
+    mix_current=mix_target=v;
+    REG_SNDCTRL_L=(REG_SNDCTRL_L&~0x77u)|(v<<4)|v;
+}
+void music_fade_volume(int pct){
+ if(pct<0)pct=0;
+ if(pct>100)pct=100;
+ mix_target=(unsigned)(pct*7+50)/100u;
 }
 
