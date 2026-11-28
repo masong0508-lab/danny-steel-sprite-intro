@@ -18,3 +18,9 @@ pot_camera_cache_words:
 pot_montage_cache_words:
 .incbin "build/potheads-montage-cache.bin"
 .size pot_montage_cache_words, .-pot_montage_cache_words
+.balign 4
+.global pot_traffic_cache_bytes
+.type pot_traffic_cache_bytes,%object
+pot_traffic_cache_bytes:
+.incbin "build/potheads-traffic-cache.bin"
+.size pot_traffic_cache_bytes, .-pot_traffic_cache_bytes

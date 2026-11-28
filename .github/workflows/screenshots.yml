@@ -140,7 +140,11 @@ jobs:
                   raise RuntimeError("Incomplete montage phase: " + name)
               flips = [i for i in indices if i > 0 and
                        timeline[i]["display_page"] != timeline[i-1]["display_page"]]
-              gaps = [b-a for a, b in zip(flips, flips[1:])]
+              # An inserted shot splits the standing phase into two
+              # intervals; do not count the time spent in another shot.
+              present = set(indices)
+              gaps = [b-a for a, b in zip(flips, flips[1:])
+                      if all(k in present for k in range(a,b+1))]
               seconds = len(indices) / capture["video_rate_hz"]
               phase_cadence.append({
                   "phase": name, "cinema_tick_range": [low, high],

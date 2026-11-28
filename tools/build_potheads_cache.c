@@ -10,7 +10,7 @@ static uint32_t guarded[ROTO_WORDS+2u],decoded[ROTO_PACKET_MAX/4u+2u],packet[ROT
 static char compressed[LZ4_COMPRESSBOUND(ROTO_PACKET_MAX)];
 /* Settled dance-local caption and recovery points. Camera pictures
    are independently addressable; they never consume ROT3 seek space. */
-static const unsigned anchors[]={38,135,166,294,300,405,422,504,POT_CACHE_SAMPLES-1u};
+static const unsigned anchors[]={38,60,135,166,294,300,405,422,504,POT_CACHE_SAMPLES-1u};
 #define SEEK_COUNT (sizeof anchors/sizeof anchors[0])
 static uint32_t header[6u+POT_CACHE_SAMPLES+2u*SEEK_COUNT];
 static unsigned max_packet,raw_packets;
@@ -200,13 +200,56 @@ done:
  if(!ok)fputs("CAM1 generation, exact-pixel verification or camera budget failed\n",stderr);
  return (int)ok;
 }
+/* Prepaint only the street and stable actor. The actual runtime car
+   movement is never baked: each independent tick is composed through
+   the same masks, then compared to the live reference painter. */
+static int build_traffic(const char *path){
+ uint8_t *bank=malloc(POT_TRAFFIC_BANK_BYTES);
+ if(!bank)return 0;
+ uint8_t *mask_base=bank+POT_TRAFFIC_PAN_FRAMES*POT_TRAFFIC_PLATE_BYTES;
+ uint8_t *canvas=(uint8_t *)frame_words;
+ int ok=0;
+ for(unsigned pan=0;pan<POT_TRAFFIC_PAN_FRAMES;pan++){
+  uint8_t *mask=mask_base+pan*POT_TRAFFIC_MASK_BYTES;
+  montage_traffic_back(canvas,(int)pan);
+  for(unsigned i=0;i<POT_TRAFFIC_MASK_BYTES;i++)
+   mask[i]=(uint8_t)montage_shadow_at(canvas[POT_TRAFFIC_MASK_Y*HD_W+i]);
+  hd_rect(canvas,0,0,HD_W,HD_H,0u);
+  montage_traffic_foreground(canvas,(int)pan);
+  for(unsigned i=0;i<POT_TRAFFIC_MASK_BYTES;i++)
+   if(canvas[POT_TRAFFIC_MASK_Y*HD_W+i])mask[i]|=2u;
+  montage_traffic_back(canvas,(int)pan);montage_traffic_foreground(canvas,(int)pan);
+  memcpy(bank+pan*POT_TRAFFIC_PLATE_BYTES,canvas,POT_TRAFFIC_PLATE_BYTES);
+ }
+ for(unsigned t=0;t<CINE_OPEN_TRAFFIC_TICKS;t++){
+  /* Also prove the two same-lane sprites cannot cover one another. */
+  int a=montage_car_x(t,34u,101u,34u),b=montage_car_x(t,78u,101u,34u);
+  if(a<b?a+34>b:b+34>a)goto done;
+  pot_montage_traffic_reference(canvas,t);
+  memset(hd_shared_frame,0xa5,HD_BYTES);
+  pot_montage_traffic_from_cache((uint8_t *)hd_shared_frame,t,bank);
+  if(memcmp(hd_shared_frame,canvas,HD_BYTES))goto done;
+  for(unsigned i=0;i<HD_BYTES;i++)if(canvas[i]>=64u)goto done;
+ }
+ FILE *out=fopen(path,"wb");if(!out)goto done;
+ int written=put(out,bank,POT_TRAFFIC_BANK_BYTES),closed=fclose(out);
+ if(!written||closed){remove(path);goto done;}
+ printf("Traffic plates: %u plates, %u bytes (limit %u), %u exact independently animated ticks\n",
+       POT_TRAFFIC_PAN_FRAMES,POT_TRAFFIC_BANK_BYTES,POT_TRAFFIC_BANK_LIMIT,CINE_OPEN_TRAFFIC_TICKS);
+ ok=1;
+done:
+ free(bank);
+ if(!ok)fputs("Traffic plate/mask equivalence failed\n",stderr);
+ return ok;
+}
 int main(int argc,char **argv){
  const uint16_t endian=1u;
- if(argc!=4||*(const uint8_t *)(const void *)&endian!=1u){
-  fputs("Usage: build_potheads_cache DANCE_OUTPUT CAMERA_OUTPUT MONTAGE_OUTPUT (little-endian host)\n",stderr);return 1;
+ if(argc!=5||*(const uint8_t *)(const void *)&endian!=1u){
+  fputs("Usage: build_potheads_cache DANCE_OUTPUT CAMERA_OUTPUT MONTAGE_OUTPUT TRAFFIC_OUTPUT (little-endian host)\n",stderr);return 1;
  }
  if(!build_camera(argv[2],POT_CAMERA_FRAMES,POT_CAMERA_LIMIT,pot_camera_live,"CAM1")||
-    !build_camera(argv[3],POT_MONTAGE_FRAMES,POT_MONTAGE_LIMIT,pot_montage_walk,"Montage CAM1"))return 1;
+    !build_camera(argv[3],POT_MONTAGE_FRAMES,POT_MONTAGE_LIMIT,pot_montage_walk,"Montage CAM1")||
+    !build_traffic(argv[4]))return 1;
  FILE *out=fopen(argv[1],"w+b");if(!out){perror(argv[1]);return 1;}
  pot_scene_fixed((uint8_t *)base_words);
  hd_rect((uint8_t *)base_words,0,135,HD_W,25,HD_INK);
