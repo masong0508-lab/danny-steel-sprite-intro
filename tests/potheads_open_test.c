@@ -17,15 +17,10 @@ static struct {
 } frame;
 static uint8_t caption_before[HD_BYTES];
 
-static unsigned paint_seeded(unsigned t,unsigned page,int overlay,unsigned seed){
- Story s;
- story_new_seeded(&s,0,seed);
- assert(s.cinema==CINE_OPEN);
- s.cinema_frame=(uint16_t)t;
- s.page=(uint8_t)page;
+static unsigned paint_state(const Story *s,unsigned t,int overlay){
  memset(&frame,0xB7,sizeof frame);
- hd_cinema_draw(frame.pixels,&s,t);
- if(overlay)hd_game_overlay(frame.pixels,&s);
+ hd_cinema_draw(frame.pixels,s,t);
+ if(overlay)hd_game_overlay(frame.pixels,s);
  unsigned checksum=2166136261u;
  for(unsigned i=0;i<64u;i++)
   assert(frame.before[i]==0xB7&&frame.after[i]==0xB7);
@@ -35,8 +30,14 @@ static unsigned paint_seeded(unsigned t,unsigned page,int overlay,unsigned seed)
   if(y<FILM_HEIGHT)checksum=(checksum^pixel)*16777619u;
   else if(!overlay)assert(pixel==HD_INK);
  }
- assert(story_world_seed()==seed);
  return checksum;
+}
+static unsigned paint_seeded(unsigned t,unsigned page,int overlay,unsigned seed){
+ Story s;story_new_seeded(&s,0,seed);
+ assert(s.cinema==CINE_OPEN);
+ s.cinema_frame=(uint16_t)t;s.page=(uint8_t)page;
+ unsigned hash=paint_state(&s,t,overlay);
+ assert(story_world_seed()==seed);return hash;
 }
 static unsigned paint(unsigned t,unsigned page,int overlay){
  return paint_seeded(t,page,overlay,0u);
@@ -228,6 +229,38 @@ static void verify_long_reading_clock(void){
   assert(!skip.dialogue&&skip.cinema==CINE_NONE);
  }
 }
+static void verify_caption_insert(void){
+ _Static_assert(CINE_OPEN_SUN_TICKS>=120u,"two-second minimum sun shot");
+ _Static_assert(CINE_OPEN_INSERT_TICKS<255u,"transient counter capacity");
+ for(unsigned late=0;late<2u;late++){
+  Story s;story_new(&s,0);
+  if(late)for(unsigned i=0;i<CINE_OPEN_END+50u;i++)story_tick(&s,0u);
+  tap(&s,1u);assert(s.page==1u);
+  tap(&s,1u);assert(s.page==2u&&story_opening_insert_active(&s));
+  unsigned held=story_opening_film_tick(&s,s.cinema_frame),prior=0,changes=0;
+  for(unsigned e=0;e<CINE_OPEN_INSERT_TICKS;e++){
+   Story view=s;view.studio_tab=(uint8_t)(e+1u);view.cinema_frame=(uint16_t)(held+e);
+   unsigned h=paint_state(&view,view.cinema_frame,0);
+   if(e&&h!=prior)changes++;
+   prior=h;
+   if(!late){
+    memcpy(caption_before,frame.pixels,sizeof caption_before);
+    assert(paint_state(&view,view.cinema_frame,1)==h);
+    assert(!memcmp(caption_before,frame.pixels,HD_W*FILM_HEIGHT));
+   }
+  }
+  assert(changes>70u);
+  while(story_opening_insert_active(&s)){
+   assert(story_opening_film_tick(&s,s.cinema_frame)==held);
+   story_tick(&s,0u);
+  }
+  assert(story_opening_insert_elapsed(&s)==(int)CINE_OPEN_INSERT_TICKS);
+  assert(story_opening_film_tick(&s,s.cinema_frame)==held);
+  story_tick(&s,0u);
+  assert(story_opening_film_tick(&s,s.cinema_frame)==held+1u);
+  tap(&s,2u);assert(s.cinema==CINE_NONE&&s.studio_tab==0u&&s.studio_cursor==0u);
+ }
+}
 static void verify_work_not_wishful_thinking(void){
  Story s;story_new(&s,0);
  assert(s.x==20u&&s.y==11u&&s.facing==0u);
@@ -244,7 +277,7 @@ static void verify_work_not_wishful_thinking(void){
  for(unsigned page=1;page<7;page++){
   tap(&s,1u);
   assert(s.page==page);
-  assert(s.cinema_frame==anchors[page]+1u);
+  assert(story_opening_film_tick(&s,s.cinema_frame)==anchors[page]+(page==2u?0u:1u));
  }
  finish_dialogue(&s);
  /* B remains a genuine skip for players who want to get to gameplay. */
@@ -332,6 +365,7 @@ int main(void){
  verify_caption_boundary();
  verify_full_film();
  verify_long_reading_clock();
+ verify_caption_insert();
  verify_work_not_wishful_thinking();
  puts("Potheads opening: complete source film, floor motion, caption isolation, monotonic clock, optional paid shift, bounds and rescue priority OK");
  return 0;

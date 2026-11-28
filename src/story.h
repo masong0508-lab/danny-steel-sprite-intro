@@ -184,7 +184,7 @@ typedef struct {
     uint8_t energy, spark, bond, work; /* saved resources */
     uint8_t song_steps, art_steps, project_style; /* SRAM v5; stages 0..4 */
     uint8_t activity, activity_choice; /* transient daily choice menu */
-    uint8_t studio_tab, studio_cursor; /* only valid in STUDIO mode */
+    uint8_t studio_tab, studio_cursor; /* transient editor or tagged opening insert */
     uint8_t bad_mask, rescue_stage; /* companion SRAM record */
     uint8_t risk_menu, risk_choice; /* confirmed ethical choices */
     uint16_t day_frame, finale_frame;
@@ -197,6 +197,23 @@ typedef struct {
     uint8_t neighborhood_cursor:4, terrain_style:4;
     uint8_t neighborhood_target;
 } Story;
+/* Reuse mutually exclusive transient editor bytes, not the save codec. */
+#define STORY_OPENING_INSERT_TAG 0xa7u
+static inline int story_opening_insert_elapsed(const Story *s){
+ return s->cinema==CINE_OPEN&&s->dialogue&&s->page>=2u&&
+        s->studio_cursor==STORY_OPENING_INSERT_TAG&&s->studio_tab?
+        (int)s->studio_tab-1:-1;
+}
+static inline int story_opening_insert_active(const Story *s){
+ int elapsed=story_opening_insert_elapsed(s);
+ return s->page==2u&&elapsed>=0&&(unsigned)elapsed<CINE_OPEN_INSERT_TICKS;
+}
+static inline unsigned story_opening_film_tick(const Story *s,unsigned tick){
+ int elapsed=story_opening_insert_elapsed(s);
+ unsigned offset=elapsed<0?0u:(unsigned)elapsed;
+ if(offset>CINE_OPEN_INSERT_TICKS)offset=CINE_OPEN_INSERT_TICKS;
+ return tick>offset?tick-offset:0u;
+}
 /* Shared menu and gameplay predicate: an ordinary visit may earn a daily
    memory exactly once, regardless of whether a creative project is finished. */
 static inline int story_daily_pending(const Story *s,unsigned bit){

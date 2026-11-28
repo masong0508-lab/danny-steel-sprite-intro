@@ -2953,6 +2953,7 @@ void story_tick(Story *s, uint16_t keys) {
         }
     }
     if (s->cinema && !s->paused && s->cinema_frame < 65530) ++s->cinema_frame;
+    if(!s->paused&&story_opening_insert_active(s))++s->studio_tab;
     /* One step is exactly one VBlank, including dialogue. Pause freezes the
        clock. Day transitions never steal controls during a fight or textbox. */
     if (!s->ended && s->life_stage >= STORY_LIFE_WAIT &&
@@ -3051,8 +3052,16 @@ void story_tick(Story *s, uint16_t keys) {
                    intended visible camera pose instead of skipping the
                    entire storefront reveal and dance. The scene clock
                    remains monotonic; B can still dismiss the dialogue. */
-                uint16_t beat=dialogue_shot_beat(s->dialogue,s->page);
-                if(s->cinema_frame<beat)s->cinema_frame=beat;
+                unsigned beat=dialogue_shot_beat(s->dialogue,s->page);
+                if(s->dialogue==D_OPEN){
+                    if(s->page==2u){
+                        s->studio_cursor=STORY_OPENING_INSERT_TAG;s->studio_tab=1u;
+                    }else if(s->page>2u){
+                        int elapsed=story_opening_insert_elapsed(s);
+                        if(elapsed>0)beat+=(unsigned)elapsed;
+                    }
+                }
+                if(s->cinema_frame<beat)s->cinema_frame=(uint16_t)beat;
             }
             else {
                 int ready = (s->dialogue==D_BUS_READY ||
@@ -3076,6 +3085,7 @@ void story_tick(Story *s, uint16_t keys) {
                      s->project_style|=STORY_STYLE_SONG_SHARED;stat_gain(&s->bond,1);
                     }
                 }
+                if(s->dialogue==D_OPEN){s->studio_tab=0;s->studio_cursor=0;}
                 s->dialogue = 0; s->page = 0; s->scene=STORY_SCENE_NONE;
                 if(!ready && !s->ended && s->life_stage!=STORY_LIFE_FINALE)s->cinema=CINE_NONE;
                 if (ready) { s->choosing = 1; s->choice = 0; }
