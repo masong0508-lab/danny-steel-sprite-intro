@@ -29,6 +29,10 @@ jobs:
         run: |
           gcc -std=c99 -O2 -Wall -Wextra -Werror -Isrc tests/potheads_upper_render_test.c -o /tmp/potheads_upper
           /tmp/potheads_upper
+      - name: Verify measured pose keys and bounded sign and joint motion
+        run: |
+          gcc -std=c11 -O2 -Wall -Wextra -Werror -Isrc tests/potheads_continuity_test.c -o /tmp/danny_potheads_continuity
+          /tmp/danny_potheads_continuity
       - name: Verify actual sign projection, texture and body contours
         run: |
           gcc -std=c11 -O2 -Wall -Wextra -Werror -Wno-unused-function -Isrc src/hd_canvas.c tests/potheads_sign_geometry_test.c -o /tmp/danny_sign_geometry
