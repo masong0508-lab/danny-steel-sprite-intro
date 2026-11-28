@@ -1,13 +1,13 @@
-Source commit: 83ad18b9a42a8b0dbd426fd8462de2f518b84bc6
-mGBA 0.10.2; 59.727500569606 Hz; 1434 native video frames requested
-Verified 3770912 ELF/ROM load bytes; ROM CRC32 4b1e92a0; ELF CRC32 6630cc8a
-Captured 1434 frames, 24.009040833 seconds, video 1976..3409, cinema 1..1434
-Displayed flips 649; changed video frames 566; dialogue 0->6 (6 A taps); cinema/clock error at most 1 tick(s); no dropped inputs or emulator errors
+Source commit: 0ca3836b5a57da4ff6949e3f5bb822de2dc13943
+mGBA 0.10.2; 59.727500569606 Hz; 1792 native video frames requested
+Verified 3778972 ELF/ROM load bytes; ROM CRC32 0cd3893e; ELF CRC32 0144e0b8
+Captured 1792 frames, 30.002929688 seconds, video 1976..3767, cinema 1..1792
+Displayed flips 790; changed video frames 666; dialogue 0->6 (6 A taps); cinema/clock error at most 1 tick(s); no dropped inputs or emulator errors
 {
-  "mp4": "/tmp/tmp.tsefwciLI9/opening.mp4",
-  "gif": "/tmp/tmp.tsefwciLI9/opening.gif",
-  "manifest": "/tmp/tmp.tsefwciLI9/opening.json",
-  "source_rom_sha256": "72ce253a473bea68b5e9a0d298eb4dec3dd089175b766b9fc21e84459b88015d",
-  "source_frames": 1434,
-  "source_seconds": 24.00904083251953
+  "mp4": "/tmp/tmp.F2e7pMDGwA/opening.mp4",
+  "gif": "/tmp/tmp.F2e7pMDGwA/opening.gif",
+  "manifest": "/tmp/tmp.F2e7pMDGwA/opening.json",
+  "source_rom_sha256": "ab683d6131a741e039bc9a8c023af037038accafabdef23bfe13814e446eebdc",
+  "source_frames": 1792,
+  "source_seconds": 30.0029296875
 }

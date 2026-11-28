@@ -1,36 +1,36 @@
 {
-  "source_commit": "83ad18b9a42a8b0dbd426fd8462de2f518b84bc6",
-  "source_rom_sha256": "72ce253a473bea68b5e9a0d298eb4dec3dd089175b766b9fc21e84459b88015d",
-  "source_elf_sha256": "e784afb5afb057da2a4dd9884b55860eb77e37eebc0fc657f9dd6f76b7ceafb3",
+  "source_commit": "0ca3836b5a57da4ff6949e3f5bb822de2dc13943",
+  "source_rom_sha256": "ab683d6131a741e039bc9a8c023af037038accafabdef23bfe13814e446eebdc",
+  "source_elf_sha256": "8172661ef1d8062a1e0ae043244a5d8dd8a0d938b460179277752f40a6f55b79",
   "arm_build_toolchain": {
     "file": "arm_build_toolchain.txt",
-    "sha256": "f6b8c34de1f04cf20df749873e4851ce8b33e7b2b6373b6faaa99d25eba1cac6",
-    "record": "Source commit: 83ad18b9a42a8b0dbd426fd8462de2f518b84bc6\nDocker image reference: devkitpro/devkitarm\nImage ID: sha256:5850ea3193e95244827a1e38cf464a0e730d1b9cc7c276888ceed984cbe38912\nRepoDigests: [\"devkitpro/devkitarm@sha256:116afba8df8453961de2936ffab20dd441edf4d682856c1ec8b0e53d7ed0bbf5\"]\n\nARM compiler: /opt/devkitpro/devkitARM/bin/arm-none-eabi-gcc\narm-none-eabi-gcc (devkitARM) 16.1.0\nCopyright (C) 2026 Free Software Foundation, Inc.\nThis is free software; see the source for copying conditions.  There is NO\nwarranty; not even for MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.\n\n"
+    "sha256": "af8cbe6458c2d73c0b234147c4792d6750ab189f6a87b4344b6a763a3208b38c",
+    "record": "Source commit: 0ca3836b5a57da4ff6949e3f5bb822de2dc13943\nDocker image reference: devkitpro/devkitarm\nImage ID: sha256:5850ea3193e95244827a1e38cf464a0e730d1b9cc7c276888ceed984cbe38912\nRepoDigests: [\"devkitpro/devkitarm@sha256:116afba8df8453961de2936ffab20dd441edf4d682856c1ec8b0e53d7ed0bbf5\"]\n\nARM compiler: /opt/devkitpro/devkitARM/bin/arm-none-eabi-gcc\narm-none-eabi-gcc (devkitARM) 16.1.0\nCopyright (C) 2026 Free Software Foundation, Inc.\nThis is free software; see the source for copying conditions.  There is NO\nwarranty; not even for MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.\n\n"
   },
   "capture": {
     "source": "mGBA completed GBA video scanout",
     "emulator_version": "0.10.2",
-    "rom_crc32": "4b1e92a0",
-    "elf_crc32": "6630cc8a",
-    "elf_rom_bytes_verified": 3770912,
+    "rom_crc32": "0cd3893e",
+    "elf_crc32": "0144e0b8",
+    "elf_rom_bytes_verified": 3778972,
     "elf_match_excludes_gbafix_header_bytes": [
       4,
       191
     ],
     "width": 240,
     "height": 160,
-    "frame_count": 1434,
+    "frame_count": 1792,
     "cpu_frequency_hz": 16777216,
     "cycles_per_video_frame": 280896,
     "video_rate_hz": 59.727500569606,
-    "requested_seconds": 24.0,
-    "duration_seconds": 24.00904083252,
+    "requested_seconds": 30.0,
+    "duration_seconds": 30.0029296875,
     "first_video_frame": 1976,
-    "last_video_frame": 3409,
+    "last_video_frame": 3767,
     "first_cinema_frame": 1,
-    "last_cinema_frame": 1434,
-    "displayed_page_flips": 649,
-    "changed_video_frames": 566,
+    "last_cinema_frame": 1792,
+    "displayed_page_flips": 790,
+    "changed_video_frames": 666,
     "first_dialogue_page": 0,
     "last_dialogue_page": 6,
     "read_dialogue": true,
@@ -93,110 +93,136 @@
         "cue_cinema_frame": 0
       },
       {
-        "video_frame": 2127,
+        "video_frame": 2186,
         "keys": 1,
-        "cinema_frame": 151,
+        "cinema_frame": 210,
         "dialogue_page": 0,
-        "cue_cinema_frame": 150
+        "cue_cinema_frame": 210
       },
       {
-        "video_frame": 2128,
+        "video_frame": 2187,
         "keys": 0,
-        "cinema_frame": 152,
+        "cinema_frame": 210,
+        "dialogue_page": 0,
+        "cue_cinema_frame": 210
+      },
+      {
+        "video_frame": 2516,
+        "keys": 1,
+        "cinema_frame": 540,
         "dialogue_page": 1,
-        "cue_cinema_frame": 150
+        "cue_cinema_frame": 540
       },
       {
-        "video_frame": 2276,
-        "keys": 1,
-        "cinema_frame": 300,
-        "dialogue_page": 1,
-        "cue_cinema_frame": 300
-      },
-      {
-        "video_frame": 2277,
+        "video_frame": 2517,
         "keys": 0,
-        "cinema_frame": 301,
+        "cinema_frame": 541,
         "dialogue_page": 2,
-        "cue_cinema_frame": 300
+        "cue_cinema_frame": 540
       },
       {
-        "video_frame": 2456,
+        "video_frame": 2696,
         "keys": 1,
-        "cinema_frame": 480,
+        "cinema_frame": 720,
         "dialogue_page": 2,
-        "cue_cinema_frame": 480
+        "cue_cinema_frame": 720
       },
       {
-        "video_frame": 2457,
+        "video_frame": 2697,
         "keys": 0,
-        "cinema_frame": 481,
+        "cinema_frame": 721,
         "dialogue_page": 3,
-        "cue_cinema_frame": 480
+        "cue_cinema_frame": 720
       },
       {
-        "video_frame": 2786,
+        "video_frame": 3026,
         "keys": 1,
-        "cinema_frame": 810,
+        "cinema_frame": 1050,
         "dialogue_page": 3,
-        "cue_cinema_frame": 810
+        "cue_cinema_frame": 1050
       },
       {
-        "video_frame": 2787,
+        "video_frame": 3027,
         "keys": 0,
-        "cinema_frame": 811,
+        "cinema_frame": 1051,
         "dialogue_page": 4,
-        "cue_cinema_frame": 810
+        "cue_cinema_frame": 1050
       },
       {
-        "video_frame": 2996,
+        "video_frame": 3236,
         "keys": 1,
-        "cinema_frame": 1020,
+        "cinema_frame": 1260,
         "dialogue_page": 4,
-        "cue_cinema_frame": 1020
+        "cue_cinema_frame": 1260
       },
       {
-        "video_frame": 2997,
+        "video_frame": 3237,
         "keys": 0,
-        "cinema_frame": 1021,
+        "cinema_frame": 1261,
         "dialogue_page": 5,
-        "cue_cinema_frame": 1020
+        "cue_cinema_frame": 1260
       },
       {
-        "video_frame": 3176,
+        "video_frame": 3416,
         "keys": 1,
-        "cinema_frame": 1200,
+        "cinema_frame": 1440,
         "dialogue_page": 5,
-        "cue_cinema_frame": 1200
+        "cue_cinema_frame": 1440
       },
       {
-        "video_frame": 3177,
+        "video_frame": 3417,
         "keys": 0,
-        "cinema_frame": 1201,
+        "cinema_frame": 1441,
         "dialogue_page": 6,
-        "cue_cinema_frame": 1200
+        "cue_cinema_frame": 1440
       }
     ]
   },
   "phase_cadence": [
     {
-      "phase": "descent",
+      "phase": "seeded_city",
       "cinema_tick_range": [
         0,
         180
       ],
       "range_end_exclusive": true,
-      "video_frames": 185,
-      "page_flips": 29,
-      "seconds": 3.0974006652831942,
-      "page_flips_per_second": 9.36268927847878,
+      "video_frames": 179,
+      "page_flips": 69,
+      "seconds": 2.996944427490226,
+      "page_flips_per_second": 23.023449940239185,
+      "max_complete_flip_interval": 4
+    },
+    {
+      "phase": "shop_approach",
+      "cinema_tick_range": [
+        180,
+        240
+      ],
+      "range_end_exclusive": true,
+      "video_frames": 60,
+      "page_flips": 12,
+      "seconds": 1.0045623779296846,
+      "page_flips_per_second": 11.9455001139212,
+      "max_complete_flip_interval": 5
+    },
+    {
+      "phase": "descent",
+      "cinema_tick_range": [
+        240,
+        420
+      ],
+      "range_end_exclusive": true,
+      "video_frames": 186,
+      "page_flips": 30,
+      "seconds": 3.1141433715820224,
+      "page_flips_per_second": 9.633467833807419,
       "max_complete_flip_interval": 12
     },
     {
       "phase": "standing",
       "cinema_tick_range": [
-        180,
-        750
+        420,
+        990
       ],
       "range_end_exclusive": true,
       "video_frames": 564,
@@ -208,8 +234,8 @@
     {
       "phase": "floor",
       "cinema_tick_range": [
-        750,
-        1274
+        990,
+        1514
       ],
       "range_end_exclusive": true,
       "video_frames": 524,
@@ -219,16 +245,29 @@
       "max_complete_flip_interval": 3
     },
     {
+      "phase": "authored_roll",
+      "cinema_tick_range": [
+        1514,
+        1561
+      ],
+      "range_end_exclusive": true,
+      "video_frames": 47,
+      "page_flips": 23,
+      "seconds": 0.7869071960449197,
+      "page_flips_per_second": 29.22835134257315,
+      "max_complete_flip_interval": 2
+    },
+    {
       "phase": "final_hold",
       "cinema_tick_range": [
-        1274,
+        1561,
         65536
       ],
       "range_end_exclusive": true,
-      "video_frames": 161,
-      "page_flips": 80,
-      "seconds": 2.6955757141113206,
-      "page_flips_per_second": 29.678261152599255,
+      "video_frames": 232,
+      "page_flips": 116,
+      "seconds": 3.884307861328114,
+      "page_flips_per_second": 29.863750284803,
       "max_complete_flip_interval": 2
     }
   ],
@@ -237,7 +276,7 @@
   "sampling_note": "20/30 FPS derivatives sample source timestamps; their final hold can round by less than one output interval",
   "mp4": {
     "file": "opening.mp4",
-    "sha256": "6385a31a82c6081ade983446f1b9a2c1293391795910a33cba76c49f7311516a",
+    "sha256": "1b2d7d392f4fe1259ed048218440b7e9ac5dbc3de517ae31dd4731d088323d18",
     "requested_rate": "native",
     "video": {
       "codec_name": "h264",
@@ -245,13 +284,13 @@
       "height": 480,
       "r_frame_rate": "262144/4389",
       "avg_frame_rate": "262144/4389",
-      "duration": "24.009041",
-      "nb_frames": "1434"
+      "duration": "30.002930",
+      "nb_frames": "1792"
     }
   },
   "gif": {
     "file": "opening.gif",
-    "sha256": "0d5477c60168a295d9e69232e9751a2d471b6fbf3bd3b603e4d0df61f8d1b017",
+    "sha256": "7166a4e8a16c3e3e942b179059aacf762175ed34ca87195c6b5ab4067aaa39f7",
     "requested_rate": "20",
     "video": {
       "codec_name": "gif",
@@ -259,8 +298,8 @@
       "height": 480,
       "r_frame_rate": "20/1",
       "avg_frame_rate": "20/1",
-      "duration": "24.000000",
-      "nb_frames": "480"
+      "duration": "30.000000",
+      "nb_frames": "600"
     }
   }
 }

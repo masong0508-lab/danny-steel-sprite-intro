@@ -1,16 +1,16 @@
-Source commit: 83ad18b9a42a8b0dbd426fd8462de2f518b84bc6
+Source commit: 0ca3836b5a57da4ff6949e3f5bb822de2dc13943
 mGBA 0.10.2; emulated video 59.727500570 Hz (280896 cycles/frame, 16777216 Hz CPU)
 Cadence counts presented Mode4 page changes, including identical content. It does not measure host speed or certify all-scene 30 FPS.
 Stage names describe the scripted route; verify the accompanying cadence pictures before treating them as scene measurements.
-opening after New Game: video_frames=600, active_mode4_samples=600/600, page_flips=291, emulated_seconds=10.045624, observed_page_flips_per_second=28.968
-  complete flip intervals: count=290, min=1, mean=2.031, max=8 video_frames (max 133.942 ms), over_two_frames=9
-  window edges: 11 frames before first observed flip, 0 after last (partial intervals)
-town after B dismisses opening: video_frames=600, active_mode4_samples=600/600, page_flips=150, emulated_seconds=10.045624, observed_page_flips_per_second=14.932
-  complete flip intervals: count=149, min=4, mean=4.000, max=4 video_frames (max 66.971 ms), over_two_frames=149
-  window edges: 2 frames before first observed flip, 2 after last (partial intervals)
+opening after New Game: video_frames=600, active_mode4_samples=600/600, page_flips=214, emulated_seconds=10.045624, observed_page_flips_per_second=21.303
+  complete flip intervals: count=213, min=1, mean=2.808, max=12 video_frames (max 200.912 ms), over_two_frames=40
+  window edges: 2 frames before first observed flip, 0 after last (partial intervals)
+town after B dismisses opening: video_frames=600, active_mode4_samples=600/600, page_flips=120, emulated_seconds=10.045624, observed_page_flips_per_second=11.946
+  complete flip intervals: count=119, min=5, mean=5.000, max=5 video_frames (max 83.714 ms), over_two_frames=119
+  window edges: 2 frames before first observed flip, 3 after last (partial intervals)
 first-person after L changes camera: video_frames=600, active_mode4_samples=600/600, page_flips=291, emulated_seconds=10.045624, observed_page_flips_per_second=28.968
   complete flip intervals: count=290, min=2, mean=2.059, max=3 video_frames (max 50.228 ms), over_two_frames=17
   window edges: 3 frames before first observed flip, 0 after last (partial intervals)
-first-person held walking (48-frame back/forward): video_frames=600, active_mode4_samples=600/600, page_flips=161, emulated_seconds=10.045624, observed_page_flips_per_second=16.027
-  complete flip intervals: count=160, min=2, mean=3.731, max=5 video_frames (max 83.714 ms), over_two_frames=136
-  window edges: 2 frames before first observed flip, 1 after last (partial intervals)
+first-person held walking (48-frame back/forward): video_frames=600, active_mode4_samples=600/600, page_flips=150, emulated_seconds=10.045624, observed_page_flips_per_second=14.932
+  complete flip intervals: count=149, min=2, mean=3.993, max=5 video_frames (max 83.714 ms), over_two_frames=138
+  window edges: 2 frames before first observed flip, 3 after last (partial intervals)
