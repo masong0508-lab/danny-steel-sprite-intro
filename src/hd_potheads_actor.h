@@ -84,15 +84,25 @@ static void pot_taper_panel(uint8_t *p,PotPoint a,PotPoint b,int wa,int wb,
                              unsigned body,unsigned lit,unsigned caps){
  int dx=b.x-a.x,dy=b.y-a.y;
  unsigned l=pot_sqrt((unsigned)(dx*dx+dy*dy));
- if(!l){pot_stroke(p,a,b,wa>wb?wa:wb,body,lit,caps);return;}
+ if(!l){
+  int half=(wa>wb?wa:wb)/2;
+  if(caps&&half>0)hd_ellipse(p,a.x,a.y,half,half,body);
+  else hd_pixel(p,a.x,a.y,body);
+  return;
+ }
  PotPoint na={dy*wa/(2*(int)l),-dx*wa/(2*(int)l)};
  PotPoint nb={dy*wb/(2*(int)l),-dx*wb/(2*(int)l)};
  PotPoint q[4]={{a.x+na.x,a.y+na.y},{b.x+nb.x,b.y+nb.y},
                 {b.x-nb.x,b.y-nb.y},{a.x-na.x,a.y-na.y}};
  pot_shape(p,q,4u,body);
- hd_line(p,q[0].x,q[0].y,q[1].x,q[1].y,HD_INK);
- hd_line(p,q[3].x,q[3].y,q[2].x,q[2].y,HD_INK);
- hd_line(p,a.x+na.x/2,a.y+na.y/2,b.x+nb.x/2,b.y+nb.y/2,lit);
+ /* Tight foreshortening: a low-contrast material ribbon, not two
+    black rails. The adjoining segment and joint bevel can overlap
+    this without leaving a mechanical dark cuff. */
+ if(l>=(unsigned)((wa+wb)/2)){
+  PotPoint panel[4]={a,{a.x+na.x/2,a.y+na.y/2},
+                    {b.x+nb.x/2,b.y+nb.y/2},b};
+  pot_shape(p,panel,4u,lit);
+ }
  if((caps&1u)&&wa>=4)hd_ellipse(p,a.x,a.y,wa/2,wa/2,body);
  if((caps&2u)&&wb>=4)hd_ellipse(p,b.x,b.y,wb/2,wb/2,body);
 }
@@ -112,6 +122,7 @@ static void pot_jointed(uint8_t *p,PotPoint a,PotPoint b,PotPoint c,
   pot_taper_panel(p,a,b,wa,wb,body,lit,caps&1u);
   pot_taper_panel(p,b,c,wb,wc,body,shade,caps&2u);
   if(wb>=3)hd_ellipse(p,b.x,b.y,wb/2,wb/2,body);
+  else hd_pixel(p,b.x,b.y,body);
   return;
  }
  int nx=dy*256/(int)l,ny=-dx*256/(int)l;
@@ -239,7 +250,7 @@ static void pot_leg(uint8_t *p,const PotCamera *c,const PotPose *pose,unsigned s
     !(pose->boundary&(1u<<knee))){
   pot_jointed(p,pot_actor_point(c,pose->joint[hip]),pot_actor_point(c,pose->joint[knee]),
               pot_actor_point(c,pose->joint[ankle]),width+1,width>3?width-1:2,width>5?width-3:2,
-              HD_ROAD,HD_ROAD_COOL,HD_INK,pot_caps(pose,hip,ankle));
+              HD_ROAD,HD_ROAD_COOL,HD_STONE_DARK,pot_caps(pose,hip,ankle));
  }else{
   if(pot_has(pose,hip)&&pot_has(pose,knee))
    pot_stroke(p,pot_actor_point(c,pose->joint[hip]),pot_actor_point(c,pose->joint[knee]),
