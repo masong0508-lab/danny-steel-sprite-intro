@@ -119,6 +119,15 @@ int main(void){
  assert(!pot_sign_face(mid,POT_SIGN_CLIPPED|POT_SIGN_TIP_VISIBLE,face));
  PotPoint thin[5]={{0,0},{40,0},{40,3},{0,3},{50,1}};
  assert(!pot_sign_face(thin,POT_SIGN_TIP_VISIBLE,face));
+ /* Medium and compressed projected faces must not use the fragile
+    full-size glyphs; wide, well-supported faces retain full detail. */
+ PotPoint oblique[5]={{0,0},{52,0},{49,12},{3,12},{61,6}};
+ assert(pot_sign_face(oblique,POT_SIGN_TIP_VISIBLE,face)==1);
+ PotPoint narrow[5]={{0,0},{50,0},{50,7},{0,7},{59,3}};
+ assert(!pot_sign_face(narrow,POT_SIGN_TIP_VISIBLE,face));
+ PotPoint wide[5]={{0,0},{64,0},{64,20},{0,20},{73,10}};
+ assert(pot_sign_face(wide,POT_SIGN_TIP_VISIBLE,face)==2);
+
  assert(held==428u&&falling==24u&&hidden>0&&clipped>0&&readable>0);
  assert(planar>0u&&stabilized>0u&&uv_samples>0u);
  printf("Sign: %u held ticks, %u falling ticks, %u clipped ticks, %u readable projections; %u planar maps, %u bounded stabilizations, %u UV checks\n",held,falling,clipped,readable,planar,stabilized,uv_samples);
