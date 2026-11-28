@@ -10,6 +10,16 @@ enum {
  CINE_MARA_EMPTY, CINE_RESCUE_DOOR, CINE_RESCUE_SAVED, CINE_BAD
 };
 #define CINE_COUNT 25
+/* One film clock, separate from the reusable seed-independent cache. */
+#define CINE_OPEN_CITY_TICKS 180u
+#define CINE_OPEN_FLYOVER_TICKS 240u
+#define CINE_OPEN_DESCENT_TICKS 180u
+#define CINE_OPEN_DANCE_TICK (CINE_OPEN_FLYOVER_TICKS+CINE_OPEN_DESCENT_TICKS)
+#define CINE_OPEN_SOURCE_TICKS 1093u
+#define CINE_OPEN_ROLL_TICKS 48u
+#define CINE_OPEN_SOURCE_END (CINE_OPEN_DANCE_TICK+CINE_OPEN_SOURCE_TICKS)
+#define CINE_OPEN_END (CINE_OPEN_SOURCE_END+CINE_OPEN_ROLL_TICKS)
+#define CINE_OPEN_SHIFT_TICK (CINE_OPEN_DANCE_TICK+4u)
 /* Timed final montage uses real BORE cues and the same established sets.
    Only the good route includes the separate 16-second coda. */
 void cinema_ending_draw(uint8_t *pixels, unsigned ending, unsigned frame);

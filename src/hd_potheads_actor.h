@@ -511,7 +511,9 @@ static void pot_tunic(uint8_t *p,const PotCamera *c,const PotPose *pose,int sour
  if(fold_width<2)fold_width=2;
  if(fold_width>4)fold_width=4;
  hem=pot_local(hem,across,down,1,pot_drape_mix(tail,-3,drape));
- hem.y+=pot_drape_mix(3,10,drape);
+ /* Recovered source shows the loose yellow cloth bunching at the
+    shoulders in inversion and exposing the dark shirt at the waist. */
+ hem.y+=pot_drape_mix(3,7,drape);
  PotJoint suit[7]={pot_local(ls,across,down,fold_width,-2),
   pot_local(rs,across,down,-fold_width,-2),pot_local(rs,across,down,-fold_width-1,5),
   pot_local(low_right,across,down,-fold_width,3),hem,
@@ -615,9 +617,39 @@ static void pot_pelvis(uint8_t *p,const PotCamera *c,const PotPose *pose){
  PotPoint b=pot_actor_point(c,pot_mid(q[1],q[2]));
  if(n>=3u&&pot_sign_dist(a,b)>=4)hd_line(p,a.x,a.y,b.x,b.y,HD_INK);
 }
+/* Authored continuation after the final measured source key. First
+   compress the grounded pose, then rotate and translate the remaining
+   visible upper body out of view. Never synthesize cropped-out legs. */
+static void pot_exit_roll(PotPose *pose,unsigned t){
+ static const int16_t rotation[9][2]={
+  {256,0},{251,50},{237,98},{213,142},{181,181},
+  {142,213},{98,237},{50,251},{0,256}
+ };
+ if(t>CINE_OPEN_ROLL_TICKS)t=CINE_OPEN_ROLL_TICKS;
+ unsigned pivot=t>32u?32u:t;
+ unsigned i=pivot/4u,n=pivot%4u;
+ int co=rotation[i][0],si=rotation[i][1];
+ if(i<8u){co=pot_trace_lerp(co,rotation[i+1u][0],n,4u);
+          si=pot_trace_lerp(si,rotation[i+1u][1],n,4u);}
+ unsigned travel=t>12u?t-12u:0u;
+ int shift=(int)(travel*travel/32u);
+ int squash=(int)(t<16u?t:16u);
+ PotJoint palm=pose->contact[3];
+ for(unsigned j=0;j<POT_JOINTS;j++)if(pot_has(pose,j)){
+  int x=pose->joint[j].x-palm.x,y=pose->joint[j].y-palm.y;
+  y=y*(64-squash)/64;
+  PotJoint q={palm.x+pot_set_round(x*co-y*si,256)+shift,
+              palm.y+pot_set_round(x*si+y*co,256)};
+  if((pose->boundary&(1u<<j))&&pose->joint[j].x>=113&&q.x<113)q.x=113;
+  pose->joint[j]=q;
+ }
+ if(t>12u)pose->contact_mask=0u;
+}
 static void pot_dancer(uint8_t *p,const PotCamera *c,unsigned t){
  PotPose pose;
- unsigned source=t>180u?t-180u:0u;
+ unsigned source=t>CINE_OPEN_DESCENT_TICKS?t-CINE_OPEN_DESCENT_TICKS:0u;
+ unsigned roll=source>POT_TRACE_LAST_TICK?source-POT_TRACE_LAST_TICK:0u;
+ if(roll)source=POT_TRACE_LAST_TICK;
  int cloth_frame=pot_source_cloth_frame(source);
  int leg_frame=pot_source_leg_frame(source);
  int upper_frame=pot_source_upper_frame(source,cloth_frame,leg_frame);
@@ -626,6 +658,12 @@ static void pot_dancer(uint8_t *p,const PotCamera *c,unsigned t){
     also uses this clock so a leg cannot switch depth ahead of its pose. */
  source=pot_source_pose_tick(source,cloth_frame,leg_frame,upper_frame);
  pot_render_sample(source,&pose,cloth_frame>=0||leg_frame>=0||upper_frame>=0);
+ if(roll){
+  cloth_frame=leg_frame=upper_frame=-1;
+  if(roll>=CINE_OPEN_ROLL_TICKS){pot_bag_draw(p,c,&pose);return;}
+  /* Hold the last measured key for the first even cached sample. */
+  pot_exit_roll(&pose,roll-1u);
+ }
  unsigned sign=pose.flags&3u;
  for(unsigned i=0;i<4u;i++)if(pose.contact_mask&(1u<<i)){
   PotPoint contact=pot_actor_point(c,pose.contact[i]);

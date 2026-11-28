@@ -13,7 +13,7 @@
  * writes game memory nor loads a save, cheat, patch or user configuration.
  * By default only START, A (New Game), A (slot one), and releases are sent.
  * --read-dialogue adds six one-video-frame A taps after the cinematic clock
- * reaches 150,300,480,810,1020,1200. Each tap advances one caption naturally;
+ * reaches 210,540,720,1050,1260,1440. Each tap advances one caption naturally;
  * none is sent on the final page. Clock continuity is checked throughout.
  * Audio is emulated normally but not included in this film.
  */
@@ -33,9 +33,9 @@
 #include <string.h>
 #include <sys/stat.h>
 
-enum { WIDTH=240, HEIGHT=160, KEY_A=1, KEY_START=8, DEFAULT_SECONDS=24,
+enum { WIDTH=240, HEIGHT=160, KEY_A=1, KEY_START=8, DEFAULT_SECONDS=30,
        DIALOGUE_STEPS=6 };
-static const unsigned dialogue_beats[DIALOGUE_STEPS]={150u,300u,480u,810u,1020u,1200u};
+static const unsigned dialogue_beats[DIALOGUE_STEPS]={210u,540u,720u,1050u,1260u,1440u};
 typedef struct { uint32_t address, size; } Symbol;
 typedef struct { Symbol game, ticks, active, read, write, dropped; } Symbols;
 typedef struct {

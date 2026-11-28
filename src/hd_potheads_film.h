@@ -4,8 +4,8 @@
 #include "hd_potheads_fixed.h"
 #include "roto_codec.h"
 #include "roto_cache.h"
-#define POT_CACHE_DESCENT 180u
-#define POT_CACHE_TICKS (POT_CACHE_DESCENT+POT_TRACE_LAST_TICK+1u)
+#define POT_CACHE_DESCENT CINE_OPEN_DESCENT_TICKS
+#define POT_CACHE_TICKS (POT_CACHE_DESCENT+POT_TRACE_LAST_TICK+CINE_OPEN_ROLL_TICKS+1u)
 #define POT_CACHE_LAST (POT_CACHE_TICKS-1u)
 #define POT_CACHE_SAMPLES (POT_CACHE_LAST/2u+1u+(POT_CACHE_LAST&1u))
 /* The original renderer remains the source of truth and fallback. */

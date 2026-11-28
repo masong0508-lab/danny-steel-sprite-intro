@@ -6,7 +6,7 @@
 #include <stdio.h>
 #include <string.h>
 
-enum { OPENING_DESCENT=180u, FILM_HEIGHT=135u };
+enum { OPENING_DESCENT=CINE_OPEN_DANCE_TICK, FILM_HEIGHT=135u };
 
 /* Exercise the production renderer throughout the source performance,
    including the inverted and cropped poses at the end of the film. */
@@ -17,9 +17,9 @@ static struct {
 } frame;
 static uint8_t caption_before[HD_BYTES];
 
-static unsigned paint(unsigned t,unsigned page,int overlay){
+static unsigned paint_seeded(unsigned t,unsigned page,int overlay,unsigned seed){
  Story s;
- story_new(&s,0);
+ story_new_seeded(&s,0,seed);
  assert(s.cinema==CINE_OPEN);
  s.cinema_frame=(uint16_t)t;
  s.page=(uint8_t)page;
@@ -35,7 +35,11 @@ static unsigned paint(unsigned t,unsigned page,int overlay){
   if(y<FILM_HEIGHT)checksum=(checksum^pixel)*16777619u;
   else if(!overlay)assert(pixel==HD_INK);
  }
+ assert(story_world_seed()==seed);
  return checksum;
+}
+static unsigned paint(unsigned t,unsigned page,int overlay){
+ return paint_seeded(t,page,overlay,0u);
 }
 static unsigned film_ink(unsigned ink){
  unsigned count=0u;
@@ -149,7 +153,7 @@ static void verify_observed_floor_poses(void){
 static void verify_caption_boundary(void){
  /* Caption placement must not cover a hand plant, a foreground shoe or
     the final cropped arm. Check every dialogue page at each major phase. */
- static const unsigned beats[]={0u,180u,600u,790u,960u,1188u,1274u};
+ static const unsigned beats[]={0u,180u,420u,840u,1030u,1200u,1428u,CINE_OPEN_END};
  for(unsigned i=0;i<sizeof beats/sizeof beats[0];i++){
   for(unsigned page=0;page<7u;page++){
    unsigned film=paint(beats[i],page,0);
@@ -163,12 +167,16 @@ static void verify_caption_boundary(void){
  }
 }
 static void verify_full_film(void){
- unsigned end=OPENING_DESCENT+POT_TRACE_LAST_TICK;
+ unsigned end=CINE_OPEN_END;
  /* Clipped lines and polygons must remain safe at every intervening tick,
     not only at the sparse source landmarks or selected poster frames. */
  for(unsigned t=0;t<=end;t++)paint(t,0u,0);
  assert(paint(0u,0u,0)!=paint(90u,0u,0));
  assert(paint(90u,0u,0)!=paint(180u,0u,0));
+ assert(paint_seeded(30u,0u,0,0u)!=paint_seeded(30u,0u,0,97u));
+ assert(paint(CINE_OPEN_FLYOVER_TICKS-1u,0u,0)==paint(CINE_OPEN_FLYOVER_TICKS,0u,0));
+ assert(paint(CINE_OPEN_SOURCE_END,0u,0)!=paint(CINE_OPEN_SOURCE_END+12u,0u,0));
+ assert(paint(CINE_OPEN_SOURCE_END+12u,0u,0)!=paint(CINE_OPEN_END,0u,0));
 
  paint(OPENING_DESCENT,0u,0);
  unsigned held_paper=film_ink(HD_PAPER);
@@ -195,7 +203,7 @@ static void verify_full_film(void){
 }
 static void verify_long_reading_clock(void){
  Story slow;story_new(&slow,0);
- unsigned reading=OPENING_DESCENT+POT_TRACE_LAST_TICK+120u;
+ unsigned reading=CINE_OPEN_END+120u;
  for(unsigned i=0;i<reading;i++){
   story_tick(&slow,0u);
   assert(slow.cinema==CINE_OPEN&&slow.dialogue&&slow.page==0u);
@@ -212,7 +220,7 @@ static void verify_long_reading_clock(void){
  finish_dialogue(&slow);
  assert(slow.cinema==CINE_NONE);
 
- static const unsigned skip_beats[]={0u,179u,180u,790u,1188u,1274u};
+ static const unsigned skip_beats[]={0u,179u,240u,420u,1030u,1428u,CINE_OPEN_END};
  for(unsigned i=0;i<sizeof skip_beats/sizeof skip_beats[0];i++){
   Story skip;story_new(&skip,1);
   skip.cinema_frame=(uint16_t)skip_beats[i];
@@ -232,7 +240,7 @@ static void verify_work_not_wishful_thinking(void){
  assert(strstr(pages[2].line2,"grateful")!=NULL);
  /* A remains freely advancing. Its cues reach the floor sequence and
     exit, while leaving the continuously playing source clock monotonic. */
- static const unsigned anchors[7]={0u,90u,180u,450u,780u,990u,1188u};
+ static const unsigned anchors[7]={0u,180u,420u,690u,1020u,1230u,1428u};
  for(unsigned page=1;page<7;page++){
   tap(&s,1u);
   assert(s.page==page);
@@ -260,7 +268,7 @@ static void verify_work_not_wishful_thinking(void){
  assert(s.activity=='J'&&s.activity_choice==0u);
  tap(&s,1u); /* explicit WORK confirmation */
  assert(s.dialogue!=0u&&s.cinema==CINE_OPEN);
- assert(s.cinema_frame>=184u);
+ assert(s.cinema_frame>=CINE_OPEN_SHIFT_TICK);
  assert(s.work==2u&&s.energy==2u);
  assert(s.daily_mask&STORY_DAY_SHIFT);
  finish_dialogue(&s);

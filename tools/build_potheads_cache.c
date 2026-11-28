@@ -8,7 +8,7 @@
 static uint32_t base_words[HD_BYTES/4u],frame_words[HD_BYTES/4u],prev_words[HD_BYTES/4u];
 static uint32_t guarded[ROTO_WORDS+2u],decoded[ROTO_PACKET_MAX/4u+2u],packet[ROTO_PACKET_MAX/4u];
 static char compressed[LZ4_COMPRESSBOUND(ROTO_PACKET_MAX)];
-/* Scripted page cues at 90,180,450,780,990,1188 ticks, plus
+/* Seed-independent film cues at local 90,180,450,780,990,1188 ticks, plus
    optional quarter-film recovery points and the exact final sample. */
 static const unsigned anchors[]={45,90,128,225,256,384,390,495,512,594,POT_CACHE_SAMPLES-1u};
 #define SEEK_COUNT (sizeof anchors/sizeof anchors[0])

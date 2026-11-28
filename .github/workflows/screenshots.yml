@@ -104,7 +104,7 @@ jobs:
           trap 'rm -rf "$opening_capture"' EXIT
           {
             printf 'Source commit: %s\n' "$GITHUB_SHA"
-            /tmp/danny_opening_film danny_steel_title.gba danny_steel_title.elf "$opening_capture" 24 --read-dialogue
+            /tmp/danny_opening_film danny_steel_title.gba danny_steel_title.elf "$opening_capture" 30 --read-dialogue
             python3 tools/encode_opening_film.py "$opening_capture"
           } | tee docs/screenshots/opening_capture.txt
           cp "$opening_capture/opening.mp4" docs/screenshots/opening.mp4
@@ -127,8 +127,10 @@ jobs:
           phase_cadence = []
           # Windows follow the observed cinema clock. Held final images are
           # reported separately so they cannot inflate the motion's rate.
-          for name, low, high in (("descent", 0, 180), ("standing", 180, 750),
-                                  ("floor", 750, 1274), ("final_hold", 1274, 65536)):
+          for name, low, high in (("seeded_city", 0, 180), ("shop_approach", 180, 240),
+                                  ("descent", 240, 420), ("standing", 420, 990),
+                                  ("floor", 990, 1514), ("authored_roll", 1514, 1561),
+                                  ("final_hold", 1561, 65536)):
               indices = [i for i, row in enumerate(timeline)
                          if low <= int(row["cinema_frame"]) < high]
               flips = [i for i in indices if i > 0 and
