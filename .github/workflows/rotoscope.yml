@@ -1,7 +1,7 @@
 name: Potheads source rotoscope regression
 on:
   push:
-    paths: ["src/potheads_motion.h","src/potheads_drape.h","src/potheads_leg_render.h","src/potheads_upper_render.h","src/potheads_cloth_render.h","src/hd_potheads_actor.h","src/potheads_sign_geometry.h","src/potheads_sign_render.h","src/potheads_continuity.h","src/potheads_shape.h","tools/references/potheads_trace.json","tools/build_potheads_trace.py","tests/potheads*.c","tests/potheads_trace_pack_test.py",".github/workflows/rotoscope.yml"]
+    paths: ["src/potheads_motion.h","src/potheads_drape.h","src/potheads_leg_render.h","src/potheads_upper_render.h","src/potheads_cloth_render.h","src/hd_potheads_actor.h","src/hd_potheads_film.h","src/hd_opening_aerial.h","src/potheads_camera_cache.h","tools/build_potheads_cache.c","src/potheads_sign_geometry.h","src/potheads_sign_render.h","src/potheads_continuity.h","src/potheads_shape.h","tools/references/potheads_trace.json","tools/build_potheads_trace.py","tests/potheads*.c","tests/potheads_trace_pack_test.py",".github/workflows/rotoscope.yml"]
   workflow_dispatch:
 jobs:
   rotoscope:

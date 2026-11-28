@@ -8,9 +8,9 @@
 static uint32_t base_words[HD_BYTES/4u],frame_words[HD_BYTES/4u],prev_words[HD_BYTES/4u];
 static uint32_t guarded[ROTO_WORDS+2u],decoded[ROTO_PACKET_MAX/4u+2u],packet[ROTO_PACKET_MAX/4u];
 static char compressed[LZ4_COMPRESSBOUND(ROTO_PACKET_MAX)];
-/* Seed-independent film cues at local 90,180,450,780,990,1188 ticks, plus
-   optional quarter-film recovery points and the exact final sample. */
-static const unsigned anchors[]={45,90,128,225,256,384,390,495,512,594,POT_CACHE_SAMPLES-1u};
+/* Settled dance-local caption and recovery points. Camera pictures
+   are independently addressable; they never consume ROT3 seek space. */
+static const unsigned anchors[]={38,135,166,294,300,405,422,504,POT_CACHE_SAMPLES-1u};
 #define SEEK_COUNT (sizeof anchors/sizeof anchors[0])
 static uint32_t header[6u+POT_CACHE_SAMPLES+2u*SEEK_COUNT];
 static unsigned max_packet,raw_packets;
@@ -147,11 +147,65 @@ done:
  roto_cache_begin_frame(0);free(clip);return ok;
 }
 #endif
+/* Host-only block interning. All 120 exact native pictures can be
+   decoded independently, avoiding catch-up during large camera motion. */
+static int build_camera(const char *path){
+ enum { HASH_SIZE=131072 };
+ const unsigned indices=POT_CAMERA_FRAMES*POT_CAMERA_BLOCKS;
+ uint32_t *dict=malloc(65535u*16u),*hash=calloc(HASH_SIZE,sizeof *hash);
+ uint16_t *map=malloc(indices*sizeof *map);
+ unsigned count=0,ok=0;
+ uint8_t *clip=0;
+ if(!dict||!hash||!map)goto done;
+ for(unsigned f=0;f<POT_CAMERA_FRAMES;f++){
+  pot_camera_live((uint8_t *)frame_words,f*2u);
+  for(unsigned j=0;j<HD_BYTES;j++)if(((uint8_t *)frame_words)[j]>=64u)goto done;
+  for(unsigned i=0;i<POT_CAMERA_BLOCKS;i++){
+   const uint32_t *v=frame_words+i*4u;
+   uint32_t h=2166136261u;
+   for(unsigned k=0;k<4u;k++)h=(h^v[k])*16777619u;
+   unsigned slot=h&(HASH_SIZE-1u);
+   while(hash[slot]&&memcmp(dict+4u*(hash[slot]-1u),v,16u))
+    slot=(slot+1u)&(HASH_SIZE-1u);
+   if(!hash[slot]){
+    if(count>=65535u)goto done;
+    memcpy(dict+4u*count,v,16u);hash[slot]=++count;
+   }
+   map[f*POT_CAMERA_BLOCKS+i]=(uint16_t)(hash[slot]-1u);
+  }
+ }
+ unsigned bytes=16u+count*16u+indices*2u;
+ if(bytes>POT_CAMERA_LIMIT)goto done;
+ clip=malloc(bytes);if(!clip)goto done;
+ uint32_t head[4]={POT_CAMERA_MAGIC,POT_CAMERA_FRAMES,count,bytes};
+ memcpy(clip,head,16u);memcpy(clip+16u,dict,count*16u);
+ memcpy(clip+16u+count*16u,map,indices*2u);
+ /* Exercise the identical production decoder on all pictures in
+    reverse order, so no previous picture can mask a decode defect. */
+ for(unsigned k=POT_CAMERA_FRAMES;k;k--){
+  unsigned f=k-1u;
+  pot_camera_live((uint8_t *)frame_words,f*2u);
+  memset(hd_shared_frame,0xa5,HD_BYTES);
+  if(!pot_camera_unpack((uint8_t *)hd_shared_frame,(const uint32_t *)(void *)clip,f)||
+     memcmp(hd_shared_frame,frame_words,HD_BYTES))goto done;
+ }
+ FILE *out=fopen(path,"wb");if(!out)goto done;
+ int written=put(out,clip,bytes);int closed=fclose(out);
+ if(!written||closed){remove(path);goto done;}
+ printf("CAM1: %u exact independent native pictures, %u shared blocks, %u bytes (limit %u); all pictures pixel-equal\n",
+        POT_CAMERA_FRAMES,count,bytes,POT_CAMERA_LIMIT);
+ ok=1;
+done:
+ free(clip);free(map);free(hash);free(dict);
+ if(!ok)fputs("CAM1 generation, exact-pixel verification or camera budget failed\n",stderr);
+ return (int)ok;
+}
 int main(int argc,char **argv){
  const uint16_t endian=1u;
- if(argc!=2||*(const uint8_t *)(const void *)&endian!=1u){
-  fputs("Usage: build_potheads_cache OUTPUT (little-endian host)\n",stderr);return 1;
+ if(argc!=3||*(const uint8_t *)(const void *)&endian!=1u){
+  fputs("Usage: build_potheads_cache DANCE_OUTPUT CAMERA_OUTPUT (little-endian host)\n",stderr);return 1;
  }
+ if(!build_camera(argv[2]))return 1;
  FILE *out=fopen(argv[1],"w+b");if(!out){perror(argv[1]);return 1;}
  pot_scene_fixed((uint8_t *)base_words);
  hd_rect((uint8_t *)base_words,0,135,HD_W,25,HD_INK);

@@ -200,11 +200,19 @@ static void close_actor(uint8_t *p,const Story *s,int x,int feet,int who,unsigne
 #include "hd_potheads_film.h"
 #include "hd_opening_aerial.h"
 static void potheads_open(uint8_t *p,unsigned t){
- if(t<CINE_OPEN_FLYOVER_TICKS){
+ if(t<CINE_OPEN_CITY_TICKS){
   roto_cache_begin_frame(0);
-  pot_opening_approach(p,t);return;
+  pot_aerial_draw(p,t);return;
  }
- t-=CINE_OPEN_FLYOVER_TICKS;
+ if(t<CINE_OPEN_DANCE_TICK){
+  roto_cache_begin_frame(0);
+  unsigned local=t-CINE_OPEN_CITY_TICKS;
+#if defined(DANNY_OPENING_CACHE) && defined(__arm__) && !defined(HOST_TEST)
+  if(pot_camera_cached(p,local))return;
+#endif
+  pot_camera_live(p,local);return;
+ }
+ t-=CINE_OPEN_DANCE_TICK;
 #if defined(DANNY_OPENING_CACHE) && defined(__arm__) && !defined(HOST_TEST)
  if(pot_film_cached(p,t))return;
 #endif
