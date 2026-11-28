@@ -78,6 +78,52 @@ static inline int pot_motion_compatible(const PotTraceFrame *a,const PotTraceFra
         !((a->contact_mask|b->contact_mask)&support)&&
         !((a->flags^b->flags)&0xfcu);
 }
+/* The sign's estimated envelope must not buckle as independent corner
+   coordinates change direction. Only consecutive held, fully visible
+   faces with an observed tip and unchanged front/back state qualify.
+   No smoothing across a release, crop, hidden tip or depth switch. */
+static inline int pot_motion_sign_compatible(const PotTraceFrame *a,const PotTraceFrame *b){
+ const unsigned mask=3u|POT_SIGN_FRONT|POT_SIGN_TIP_VISIBLE|POT_SIGN_CLIPPED;
+ return (a->flags&3u)==POT_SIGN_HELD&&(a->flags&POT_SIGN_TIP_VISIBLE)&&
+        !(a->flags&POT_SIGN_CLIPPED)&&!((a->flags^b->flags)&mask);
+}
+static inline int pot_motion_sign_turn(PotJoint a,PotJoint b,PotJoint c){
+ return (b.x-a.x)*(c.y-a.y)-(b.y-a.y)*(c.x-a.x);
+}
+static inline int pot_motion_sign_safe(const PotJoint old[5],const PotJoint candidate[5]){
+ for(unsigned i=0;i<4u;i++){
+  unsigned j=(i+1u)&3u,k=(i+2u)&3u;
+  int a=pot_motion_sign_turn(old[i],old[j],old[k]);
+  int b=pot_motion_sign_turn(candidate[i],candidate[j],candidate[k]);
+  /* Keep the original winding and local projected face area, including
+     the exact thin/folded fallback. Reject changes to tip/edge ordering. */
+  if(a<=0||b<=0||b*4<a*3||b*4>a*5)return 0;
+  int x=pot_motion_sign_turn(old[i],old[j],old[4]);
+  int y=pot_motion_sign_turn(candidate[i],candidate[j],candidate[4]);
+  if((x<0)!=(y<0))return 0;
+ }
+ return 1;
+}
+static inline void pot_motion_sign_smooth(PotPose *out,const PotTraceFrame *prev,
+                 const PotTraceFrame *a,const PotTraceFrame *b,const PotTraceFrame *next,
+                 unsigned n,unsigned d,unsigned before,unsigned after){
+ if(!pot_motion_sign_compatible(a,b)||!n||n>=d)return;
+ if(!pot_motion_sign_compatible(prev,a))before=0;
+ if(!pot_motion_sign_compatible(b,next))after=0;
+ PotJoint q[5];
+ for(unsigned i=0;i<5u;i++){
+  /* One trace unit (three reference pixels) maximum correction; all
+     measured endpoints and the observed arrow tip remain untouched. */
+  q[i]=out->sign[i];
+  if(i==4u)continue;
+  int x=pot_motion_curve(prev->sign[i][0],a->sign[i][0],b->sign[i][0],next->sign[i][0],n,d,before,after);
+  int y=pot_motion_curve(prev->sign[i][1],a->sign[i][1],b->sign[i][1],next->sign[i][1],n,d,before,after);
+  q[i].x+=(x>q[i].x)-(x<q[i].x);
+  q[i].y+=(y>q[i].y)-(y<q[i].y);
+ }
+ if(pot_motion_sign_safe(out->sign,q))
+  for(unsigned i=0;i<4u;i++)out->sign[i]=q[i];
+}
 static inline void pot_render_sample(unsigned tick,PotPose *out,int exact_matte){
  pot_trace_sample(tick,out);
  /* Private source mattes are aligned to the original held pose.
@@ -103,6 +149,9 @@ static inline void pot_render_sample(unsigned tick,PotPose *out,int exact_matte)
   out->joint[j].y=pot_motion_curve(prev->joint[j][1],a->joint[j][1],b->joint[j][1],
                             next->joint[j][1],n,d,before,after);
  }
+ pot_motion_sign_smooth(out,prev,a,b,next,n,d,
+      lo?(unsigned)a->tick-(unsigned)prev->tick:0u,
+      hi+1u<POT_TRACE_COUNT?(unsigned)next->tick-(unsigned)b->tick:0u);
  if((a->flags&3u)&&(b->flags&3u)&&
     (a->flags&POT_SIGN_TIP_VISIBLE)&&!(b->flags&POT_SIGN_TIP_VISIBLE)){
   PotJoint target=pot_motion_tip_target(a,b);
