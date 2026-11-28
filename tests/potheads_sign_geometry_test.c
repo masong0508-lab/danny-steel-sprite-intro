@@ -90,14 +90,26 @@ int main(void){
      }
      /* Check a screen-space grid including rejected pixels outside the
         exact face; no texture access can ever exceed the authored art. */
+     int row_edge[4],row_step[4];
+     for(unsigned j=0;j<4u;j++){
+      row_edge[j]=pot_sign_cross(face[j],face[(j+1u)&3u],(PotPoint){0,0});
+      row_step[j]=face[(j+1u)&3u].x-face[j].x;
+     }
      for(int y=0;y<135;y+=11){
-      unsigned prev_u=0,prev_v=0;int seeded=0;
+      unsigned prev_u=0,prev_v=0;int seeded=0,exited=0;
+      int running[4];
+      for(unsigned j=0;j<4u;j++){running[j]=row_edge[j];row_edge[j]+=11*row_step[j];}
       for(int x=0;x<240;x++){
-       int e[4];for(unsigned j=0;j<4u;j++)e[j]=pot_sign_cross(face[j],face[(j+1u)&3u],(PotPoint){x,y});
+       int e[4];for(unsigned j=0;j<4u;j++){
+        e[j]=pot_sign_cross(face[j],face[(j+1u)&3u],(PotPoint){x,y});
+        assert(e[j]==running[j]);
+        running[j]+=face[j].y-face[(j+1u)&3u].y;
+       }
+       if(seeded&&(e[0]<0||e[1]<0||e[2]<0||e[3]<0))exited=1;
        unsigned u=0,v=0;
        int ok=pot_sign_map_uv(&map,e,&u,&v);
        assert(pot_sign_map_uv_next(&map,e,&prev_u,&prev_v,seeded)==ok);
-       if(ok){assert(u<64u&&v<26u&&prev_u==u&&prev_v==v);seeded=1;uv_samples++;}
+       if(ok){assert(!exited&&u<64u&&v<26u&&prev_u==u&&prev_v==v);seeded=1;uv_samples++;}
       }
      }
     }

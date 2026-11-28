@@ -73,12 +73,25 @@ static unsigned pot_sign_print(uint8_t *p,const PotPoint q[4],unsigned detail){
  if(top<0)top=0;
  if(bottom>=135)bottom=134;
  if(left>right||top>bottom)return detail;
+ /* Edge equations are affine in screen X/Y. Advance the row start
+    by the exact edge delta instead of recomputing four cross products
+    on every scanline. No change to accepted UVs or texture sampling. */
+ int row_edge[4],row_step[4];
+ for(unsigned i=0;i<4u;i++){
+  unsigned j=(i+1u)&3u;
+  row_edge[i]=pot_sign_cross(q[i],q[j],(PotPoint){left,top});
+  row_step[i]=q[j].x-q[i].x;
+ }
  for(int y=top;y<=bottom;y++){
-  int e[4];PotPoint start={left,y};
-  for(unsigned i=0;i<4u;i++)e[i]=pot_sign_cross(q[i],q[(i+1u)&3u],start);
+  int e[4];
+  for(unsigned i=0;i<4u;i++){e[i]=row_edge[i];row_edge[i]+=row_step[i];}
   uint8_t *out=p+y*HD_W+left;
   unsigned u=0,v=0;int seeded=0;
   for(int x=left;x<=right;x++,out++){
+   /* A convex face intersects each row in a single interval. Once a
+      valid sample was seen, a negative edge cannot become valid again
+      further along that row. Avoid scanning its empty trailing box. */
+   if(seeded&&(e[0]<0||e[1]<0||e[2]<0||e[3]<0))break;
    if(pot_sign_map_uv_next(&map,e,&u,&v,seeded)){
     seeded=1;
     char ink=pot_sign_texel(u,v,detail);
