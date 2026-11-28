@@ -23,6 +23,21 @@ static int painted_near(PotPoint p){
  return 0;
 }
 int main(void){
+ /* Both true reversals and collapsed projected segments retain a
+    connected material joint without black internal rails or caps at
+    source crop boundaries. Exercise the production rasterizer. */
+ const PotPoint fold[4][3]={
+  {{20,40},{48,40},{23,42}},
+  {{40,40},{40,40},{65,55}},
+  {{20,55},{21,55},{21,56}},
+  {{80,85},{50,64},{79,83}}
+ };
+ for(unsigned i=0;i<4u;i++)for(unsigned caps=0;caps<4u;caps++){
+  reset();pot_jointed(frame.pixels,fold[i][0],fold[i][1],fold[i][2],
+      12,10,6,HD_ROAD,HD_ROAD_COOL,HD_STONE_DARK,caps);
+  guards();assert(painted_near(fold[i][1]));
+  for(unsigned j=0;j<HD_BYTES;j++)assert(frame.pixels[j]!=HD_INK);
+ }
  unsigned compact_ink=0,full_ink=0;
  for(unsigned v=0;v<26u;v++)for(unsigned u=0;u<64u;u++){
   char a=pot_sign_texel(u,v,1u),b=pot_sign_texel(u,v,2u);
