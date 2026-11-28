@@ -63,10 +63,14 @@ static inline int pot_sign_face(const PotPoint q[5],unsigned flags,PotPoint out[
  /* Full print, muted print, or material only. The lower detail level
     avoids an abrupt white slab when the board turns through a readable
     but foreshortened angle. Never map a full logo onto a cropped fragment. */
- if(w0>=43&&w1>=43&&area>=w*56&&h0>=w0*10&&h1>=w0*10&&
-    h2>=w1*10&&h3>=w1*10)return 2;
- if(w0>=34&&w1>=34&&area>=w*32&&h0>=w0*6&&h1>=w0*6&&
-    h2>=w1*6&&h3>=w1*6)return 1;
+ /* Full lettering contains 64x26 texels. Reserve it for a larger
+    projected face; the compact wordmark has thicker 36x13 strokes
+    and is more legible under ordinary oblique rotations. The minimum
+    across BOTH ends prevents a thin tip from shredding glyphs. */
+ if(w0>=56&&w1>=56&&area>=w*72&&h0>=w0*14&&h1>=w0*14&&
+    h2>=w1*14&&h3>=w1*14)return 2;
+ if(w0>=34&&w1>=34&&area>=w*32&&h0>=w0*8&&h1>=w0*8&&
+    h2>=w1*8&&h3>=w1*8)return 1;
  return 0;
 }
 
