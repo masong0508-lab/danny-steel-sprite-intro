@@ -8,6 +8,8 @@
 #define POT_CAMERA_FRAMES (POT_CAMERA_TICKS/2u)
 #define POT_CAMERA_BLOCKS (ROTO_PIXELS/16u)
 #define POT_CAMERA_LIMIT 1048576u
+#define POT_MONTAGE_FRAMES (CINE_OPEN_SUN_TICKS/2u)
+#define POT_MONTAGE_LIMIT 786432u
 typedef uint16_t PotCameraIndex __attribute__((may_alias));
 typedef uint32_t PotCameraWord __attribute__((may_alias));
 #if defined(__arm__)
@@ -15,12 +17,13 @@ typedef uint32_t PotCameraWord __attribute__((may_alias));
 #else
 #define POT_CAMERA_CODE __attribute__((unused))
 #endif
-static POT_CAMERA_CODE int pot_camera_unpack(uint8_t *p,const uint32_t *clip,unsigned frame){
- if(!clip||((uintptr_t)p&3u)||frame>=POT_CAMERA_FRAMES)return 0;
+static POT_CAMERA_CODE int pot_picture_unpack(uint8_t *p,const uint32_t *clip,unsigned frame,
+                                     unsigned frames,unsigned limit){
+ if(!clip||((uintptr_t)p&3u)||frame>=frames)return 0;
  unsigned count=clip[2];
- if(clip[0]!=POT_CAMERA_MAGIC||clip[1]!=POT_CAMERA_FRAMES||!count||count>65535u||
-    clip[3]!=16u+16u*count+2u*POT_CAMERA_FRAMES*POT_CAMERA_BLOCKS||
-    clip[3]>POT_CAMERA_LIMIT)return 0;
+ if(clip[0]!=POT_CAMERA_MAGIC||clip[1]!=frames||!count||count>65535u||
+    clip[3]!=16u+16u*count+2u*frames*POT_CAMERA_BLOCKS||
+    clip[3]>limit)return 0;
  const PotCameraWord *dict=(const PotCameraWord *)(clip+4u);
  const PotCameraIndex *map=(const PotCameraIndex *)(dict+count*4u)+frame*POT_CAMERA_BLOCKS;
  PotCameraWord *out=(PotCameraWord *)(void *)p;
@@ -31,4 +34,7 @@ static POT_CAMERA_CODE int pot_camera_unpack(uint8_t *p,const uint32_t *clip,uns
  }
  hd_rect(p,0,135,HD_W,25,HD_INK);
  return 1;
+}
+static inline int pot_camera_unpack(uint8_t *p,const uint32_t *clip,unsigned frame){
+ return pot_picture_unpack(p,clip,frame,POT_CAMERA_FRAMES,POT_CAMERA_LIMIT);
 }

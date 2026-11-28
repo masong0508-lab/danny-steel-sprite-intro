@@ -104,7 +104,7 @@ jobs:
           trap 'rm -rf "$opening_capture"' EXIT
           {
             printf 'Source commit: %s\n' "$GITHUB_SHA"
-            /tmp/danny_opening_film danny_steel_title.gba danny_steel_title.elf "$opening_capture" 30 --read-dialogue
+            /tmp/danny_opening_film danny_steel_title.gba danny_steel_title.elf "$opening_capture" 34 --read-dialogue
             python3 tools/encode_opening_film.py "$opening_capture"
           } | tee docs/screenshots/opening_capture.txt
           cp "$opening_capture/opening.mp4" docs/screenshots/opening.mp4
@@ -129,10 +129,15 @@ jobs:
           # reported separately so they cannot inflate the motion's rate.
           for name, low, high in (("seeded_city", 0, 180), ("shop_approach", 180, 240),
                                   ("descent", 240, 420), ("standing", 420, 990),
+                                  ("sun_walk", 0, 132), ("shadow_traffic", 132, 216),
                                   ("floor", 990, 1514), ("authored_roll", 1514, 1561),
                                   ("final_hold", 1561, 65536)):
+              montage_phase = name in ("sun_walk", "shadow_traffic")
               indices = [i for i, row in enumerate(timeline)
-                         if low <= int(row["cinema_frame"]) < high]
+                         if ((low <= int(row["montage_tick"]) < high) if montage_phase else
+                             (int(row["montage_tick"]) < 0 and low <= int(row["film_tick"]) < high))]
+              if montage_phase and len(indices) < high-low-3:
+                  raise RuntimeError("Incomplete montage phase: " + name)
               flips = [i for i in indices if i > 0 and
                        timeline[i]["display_page"] != timeline[i-1]["display_page"]]
               gaps = [b-a for a, b in zip(flips, flips[1:])]

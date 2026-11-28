@@ -162,6 +162,11 @@ static inline void pot_montage_traffic(uint8_t *p,unsigned tick){
  hd_rect(p,0,135,240,25,HD_INK);
 }
 static inline void pot_montage_draw(uint8_t *p,unsigned tick){
- if(tick<CINE_OPEN_SUN_TICKS)pot_montage_walk(p,tick);
- else pot_montage_traffic(p,tick-CINE_OPEN_SUN_TICKS);
+ if(tick<CINE_OPEN_SUN_TICKS){
+#if defined(DANNY_OPENING_CACHE) && defined(__arm__) && !defined(HOST_TEST)
+  extern const uint32_t pot_montage_cache_words[];
+  if(pot_picture_unpack(p,pot_montage_cache_words,tick/2u,POT_MONTAGE_FRAMES,POT_MONTAGE_LIMIT))return;
+#endif
+  pot_montage_walk(p,tick);
+ }else pot_montage_traffic(p,tick-CINE_OPEN_SUN_TICKS);
 }

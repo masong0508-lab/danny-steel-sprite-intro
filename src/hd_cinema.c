@@ -199,7 +199,6 @@ static void close_actor(uint8_t *p,const Story *s,int x,int feet,int who,unsigne
    joint measurements. Scene time never depends on dialogue-page rendering. */
 #include "hd_potheads_film.h"
 #include "hd_opening_aerial.h"
-#include "hd_potheads_montage.h"
 static void potheads_open(uint8_t *p,unsigned t){
  if(t<CINE_OPEN_CITY_TICKS){
   roto_cache_begin_frame(0);

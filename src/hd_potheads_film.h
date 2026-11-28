@@ -5,6 +5,7 @@
 #include "roto_codec.h"
 #include "roto_cache.h"
 #include "potheads_camera_cache.h"
+#include "hd_potheads_montage.h"
 #define POT_CACHE_DESCENT CINE_OPEN_DESCENT_TICKS
 #define POT_CACHE_TICKS (POT_TRACE_LAST_TICK+CINE_OPEN_ROLL_TICKS+1u)
 #define POT_CACHE_LAST (POT_CACHE_TICKS-1u)

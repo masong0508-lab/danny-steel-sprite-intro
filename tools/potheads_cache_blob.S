@@ -12,3 +12,9 @@ pot_film_cache_words:
 pot_camera_cache_words:
 .incbin "build/potheads-camera-cache.bin"
 .size pot_camera_cache_words, .-pot_camera_cache_words
+.balign 4
+.global pot_montage_cache_words
+.type pot_montage_cache_words,%object
+pot_montage_cache_words:
+.incbin "build/potheads-montage-cache.bin"
+.size pot_montage_cache_words, .-pot_montage_cache_words

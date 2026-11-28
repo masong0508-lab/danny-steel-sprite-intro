@@ -30,6 +30,7 @@ OPENING_CACHE ?= 1
 ifeq ($(OPENING_CACHE),1)
 CACHE_BIN := build/potheads-opening-cache.bin
 CAMERA_BIN := build/potheads-camera-cache.bin
+MONTAGE_BIN := build/potheads-montage-cache.bin
 CACHE_ASM := tools/potheads_cache_blob.S
 CFLAGS += -DDANNY_OPENING_CACHE
 endif
@@ -41,9 +42,11 @@ $(CACHE_BIN): tools/build_potheads_cache.c tools/build_potheads_cache.sh $(HDR) 
 	HOST_CC="$(HOST_CC)" sh tools/build_potheads_cache.sh
 $(CAMERA_BIN): $(CACHE_BIN)
 	@test -f $@ || HOST_CC="$(HOST_CC)" sh tools/build_potheads_cache.sh
+$(MONTAGE_BIN): $(CAMERA_BIN)
+	@test -f $@ || HOST_CC="$(HOST_CC)" sh tools/build_potheads_cache.sh
 endif
 
-$(TARGET).elf: $(SRC) $(HDR) $(INC) $(ART) $(CACHE_BIN) $(CAMERA_BIN) $(CACHE_ASM) Makefile
+$(TARGET).elf: $(SRC) $(HDR) $(INC) $(ART) $(CACHE_BIN) $(CAMERA_BIN) $(MONTAGE_BIN) $(CACHE_ASM) Makefile
 	$(CC) $(CFLAGS) $(SRC) $(CACHE_ASM) $(LDFLAGS) -o $@
 
 $(TARGET).gba: $(TARGET).elf
@@ -52,6 +55,6 @@ $(TARGET).gba: $(TARGET).elf
 	else echo "warning: gbafix not found; ROM header not fixed"; fi
 
 clean:
-	rm -f $(TARGET).elf $(TARGET).gba $(TARGET).map build/potheads-opening-cache.bin build/potheads-camera-cache.bin build/potheads_cache_export
+	rm -f $(TARGET).elf $(TARGET).gba $(TARGET).map build/potheads-opening-cache.bin build/potheads-camera-cache.bin build/potheads-montage-cache.bin build/potheads_cache_export
 
 .PHONY: all clean
