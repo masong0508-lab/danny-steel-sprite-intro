@@ -60,6 +60,6 @@
 
 - [x] Integrate separately reviewed tasks and add their meaningful regressions to required workflows.
 - [x] Run the complete host gate, ordinary ARM/cache/memory build, matching-ROM opening/runtime/cadence probes and gallery preservation comparison.
-- [ ] Obtain a fresh whole-change review and resolve all material findings.
-- [ ] Publish directly to main, wait for exact-source required workflows, and verify official ROM/ZIP/source/capture identity.
-- [ ] Save new deliverables, record exact hashes/measurements/limitations and next priorities in the handoff, and push the release record to main.
+- [x] Obtain a fresh whole-change review and resolve all material findings.
+- [x] Publish directly to main, wait for exact-source required workflows, and verify official ROM/ZIP/source/capture identity.
+- [x] Save new deliverables, record exact hashes/measurements/limitations and next priorities in the handoff, and push the release record to main.

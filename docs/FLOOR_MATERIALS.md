@@ -51,8 +51,8 @@ The native regression test checks source-observed material windows, the
 returning face, actual palm pixels and support flags, the absence of late waist,
 subtitle rows, buffer guards, the entire first hold, moving roll footprints
 and the final empty stage. The existing body-raster test separately verifies
-shoe coverage at the sole. Its expected regions were selected from the source
-before implementing the corresponding corrections. The baseline failed the
+shoe coverage at the sole. The material test's expected regions were selected
+from the source before implementing the corresponding corrections. The baseline failed the
 missing-material probes; each fix was then checked in the production painter.
 Both the build and standalone rotoscope workflows run this test.
 

@@ -53,16 +53,62 @@ reaches all seven captions, with zero dropped inputs, no memory writes and
 no emulator errors. Sun retains 90 pictures in 180 video frames and traffic
 103 in 206, each with a two-video-frame complete interval.
 
-### Publication status
+### Verified main release
 
-Both isolated task reviews approve the final code with no deferred findings.
-The final integrated revision passes all 76 host workflow groups, the ordinary
-devkitARM 16.1.0 build, RAM/cache checks, native gallery comparison and the
-actual-ROM runtime, presentation and complete-opening probes. Whole-change
-review and exact-source main workflows are the remaining release gates.
-The local candidate is not the download to deliver; verify the official
-ROM/ZIP/source/capture identities and replace this status with the published
-commit and artifact record.
+Source **`8e813883e9f1d24222e3396240ef0800b1f83b2c`** was published directly
+to main with expected-head protection and a normal fast-forward from `5d49db9`.
+Its tree `6530d5314f42ec6147d97b5a265d018387a6165a` matches the independently
+reviewed preparation. Both task reviews and the whole-change review approved
+the code; the sole test-attribution wording correction is included. No review
+finding remains deferred. There were zero open pull requests at publication;
+previous milestones, source history and preparation branches remain intact.
+
+All three exact-source workflows passed:
+
+- [Build GBA ROM](https://github.com/masong0508-lab/danny-steel-sprite-intro/actions/runs/46324501466): all 76 host groups, devkitARM 16.1.0 build, RAM gates and playable package.
+- [Capture and campaign replay](https://github.com/masong0508-lab/danny-steel-sprite-intro/actions/runs/46324501420): actual-ROM cadence/input checks, complete opening, both Spare Chair routes, the relocated workshop and Lending Shelf through SRAM reload.
+- [Source rotoscope regression](https://github.com/masong0508-lab/danny-steel-sprite-intro/actions/runs/46324501417): source provenance, native material/contact/crop checks, fallback layers, insert timing and every production cutscene tick.
+
+Capture publisher `a6e9ed8d4ff5598222a3e7d994022f0a9598536f` and playable
+publisher `15c33bdaf12d9f7f691ad51effce3aed5f1fbd36` add only capture and
+distribution files on top of that source. All four official campaign routes
+report zero dropped input or emulator errors. The Lending Shelf route retains
+its twelve completed rounds, four saved takes, edited master, choices and
+single reward after returning through the real menu and loading the slot.
+The relocated laundry route completes its three rounds twice and keeps one
+reward across reload. Existing save layouts and content remain intact.
+
+| Official artifact | Bytes | SHA-256 |
+| --- | ---: | --- |
+| `dist/danny_steel_title.gba` | 6,546,564 | `8f51a58fbb9788c43487bf8940b929b85fa8699303bd6b0cb5d5dc7647fde4ab` |
+| `dist/Danny-Steel-GBA-Playable.zip` | 1,882,151 | `dc801fd0e4e766e7cc948574cc177f154146a2f289e10c12592f71a450c2b4d6` |
+
+The standalone ROM equals the ZIP member byte for byte. ZIP CRCs, checksum
+manifest, exact source stamp and GBA title/logo/header checksum pass. The
+opening record's ROM hash and CRC `b8d9666b` match the downloaded cartridge.
+Its matching ELF SHA-256 is
+`714b6dd7a1cc5ad011293127b681fc92eec5a93920a89b001261babfc3d57f02`;
+the capture verified 6,546,376 ELF/ROM bytes, excluding only the 188 gbafix
+header bytes. Both encoded-film hashes and the compiler record hash agree.
+All four locally verified cache banks occur byte-identically in the official
+ROM. The official build confirms static IWRAM 24,328 and EWRAM 190,768 bytes.
+
+The official mGBA 0.10.2 capture keeps the complete 38.005943-second opening,
+2,270 video frames and seven dialogue pages. No input is dropped and the
+observer writes no game memory. Sun presents 90 pictures in 180 video frames;
+traffic presents 103 in 206. Both measure 29.863750 page changes/s and maximum
+complete intervals of two video frames. The final combined official cadence
+is opening 29.764, town 14.932, stationary first person 28.968 and walking
+first person 15.031 page changes/s. These emulator measurements retain the
+scene and hardware limitations stated above.
+
+New verified downloads are `Danny-Steele-Floor-and-Town-8e81388.gba` and
+`Danny-Steele-Floor-and-Town-8e81388.zip`; both have been saved and earlier
+release files remain available. The ZIP includes the standard ROM filename,
+controls and checksums. The local candidate has the same size and exact cache
+banks but a different complete ROM hash; the delivered files are the verified
+official build. The [updated opening](screenshots/opening.mp4) and
+[capture metadata](screenshots/opening_film.json) are committed on main.
 
 ### Next development priority
 
