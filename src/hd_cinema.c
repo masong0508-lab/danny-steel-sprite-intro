@@ -1,4 +1,6 @@
 #include "hd_canvas.h"
+#include "hd_actor_acting.h"
+#include "hd_city_canvas.h"
 #include "hd_neighborhood_panels.h"
 #include <string.h>
 
@@ -161,21 +163,64 @@ static void bus(uint8_t *p,int x,int y,unsigned t){
  hd_pixel(p,x+104,y+30,HD_PAPER);
 }
 /* All narrative characters share one connected skeletal renderer. */
-static void actor(uint8_t *p,int x,int feet,int who,unsigned t,int emotion){
- hd_actor_stage(p,x,feet,who,t,emotion);
+static int scene_speaking(const Story *s,int role,int emotion){
+ /* The authored gesture and script speaker are independent: a person can
+    reach, walk or look worried while speaking. Silent listeners keep the
+    same pose but never inherit the speaker's mouth animation. */
+ if(!s->dialogue)return emotion==1;
+ int count=0;const StoryPage *pages=story_pages(s,&count);
+ if(!pages||s->page>=(unsigned)count)return 0;
+ return hd_acting_speaker_role(pages[s->page].speaker)==(unsigned)role;
+}
+/* Match the established blocking: Danny occupies screen-left in the
+   cafe, archive and consultation, while the counterpart faces him.
+   The bus approaches from left; the letter and canvas sit to his right.
+   Other scenes retain their original acting rather than guessing a target. */
+static int scene_eyeline(const Story *s,int who){
+ switch(s->cinema){
+ case CINE_MARA:case CINE_STAY:return who==1?2:who==2?-2:0;
+ case CINE_FOLLOWUP:
+  return who==1?(story_mara_available(s)?2:-2):who==2?-2:0;
+ case CINE_BORE:return who==1?2:who==3?-2:0;
+ case CINE_CLINIC:case CINE_LAST_CLINIC:
+  /* Mara turns back to Danny to hear his question after the diagnosis. */
+  return who==5 || (who==2 && story_chair_scene(s))?-2:2;
+ case CINE_LETTER:case CINE_ART:return who==1?2:0;
+ case CINE_BUS:return who==1?-2:0;
+ default:return 0;
+ }
+}
+static void actor(uint8_t *p,const Story *s,int x,int feet,int who,unsigned t,int emotion){
+ hd_actor_stage_directed(p,x,feet,who,t,emotion,scene_speaking(s,who,emotion),scene_eyeline(s,who));
+}
+static void close_actor(uint8_t *p,const Story *s,int x,int feet,int who,unsigned t,int emotion){
+ int facing=scene_eyeline(s,who),gaze=facing;
+ if(!gaze)gaze=emotion==7?-1:emotion==5?1:0;
+ hd_actor_closeup_facing(p,x,feet,who,t,emotion,scene_speaking(s,who,emotion),gaze,facing);
 }
 
 /* The opening uses one continuous projected set and compact source-video
    joint measurements. Scene time never depends on dialogue-page rendering. */
-#include "hd_potheads_set.h"
-#include "hd_potheads_actor.h"
-#include "hd_potheads_fixed.h"
+#include "hd_potheads_film.h"
+#include "hd_opening_aerial.h"
 static void potheads_open(uint8_t *p,unsigned t){
- PotCamera camera=pot_camera(t);
- if(t>=180u)pot_scene_fixed(p);
- else pot_scene(p,&camera,t);
- pot_dancer(p,&camera,t);
- hd_rect(p,0,135,HD_W,25,HD_INK); /* preserve source-camera crop */
+ if(t<CINE_OPEN_CITY_TICKS){
+  roto_cache_begin_frame(0);
+  pot_aerial_draw(p,t);return;
+ }
+ if(t<CINE_OPEN_DANCE_TICK){
+  roto_cache_begin_frame(0);
+  unsigned local=t-CINE_OPEN_CITY_TICKS;
+#if defined(DANNY_OPENING_CACHE) && defined(__arm__) && !defined(HOST_TEST)
+  if(pot_camera_cached(p,local))return;
+#endif
+  pot_camera_live(p,local);return;
+ }
+ t-=CINE_OPEN_DANCE_TICK;
+#if defined(DANNY_OPENING_CACHE) && defined(__arm__) && !defined(HOST_TEST)
+ if(pot_film_cached(p,t))return;
+#endif
+ pot_film_live(p,t);
 }
 
 static void cafe(uint8_t *p,unsigned t){
@@ -275,7 +320,48 @@ static void interior(uint8_t *p,unsigned t,int variant){
  hd_rect(p,140,25,85,6,HD_SHADOW);
  hd_rect(p,141,25,83,2,HD_GOLD);
 }
-static void archive(uint8_t *p,unsigned t,unsigned page){
+static void stamp_sleeve(uint8_t *p,int ax,int ay,int bx,int by){
+ int dx=bx-ax,dy=by-ay;
+ int horizontal=dx*dx>dy*dy;
+ for(int k=-2;k<=2;k++){
+  int xo=horizontal?0:k,yo=horizontal?k:0;
+  unsigned cloth=k==-2?HD_STONE_DARK:k==2?HD_PLASTER_LIT:HD_STONE_LIT;
+  hd_line(p,ax+xo,ay+yo,bx+xo,by+yo,cloth);
+ }
+}
+static void archive_stamp(uint8_t *p,const Story *s,unsigned t,unsigned page){
+ int elapsed=story_bore_stamp_elapsed(s);
+ unsigned f=elapsed<0?(page>=2u?100u:0u):(unsigned)elapsed;
+ int x=183,foot=93;
+ if(f<24u){x=ease(183,163,f,0,24);foot=ease(93,69,f,0,24);}
+ else if(f<42u){x=163;foot=ease(69,89,f,24,18);}
+ else if(f<52u){x=163;foot=89;}
+ else if(f<74u){x=163;foot=ease(89,69,f,52,22);}
+ else if(f<100u){x=ease(163,183,f,74,26);foot=ease(69,93,f,74,26);}
+ if(f>=42u){
+  hd_ellipse(p,163,89,5,3,HD_RED_SHADE);
+  hd_pixel(p,163,88,HD_GOLD);
+ }
+ if(page>=1u){
+  /* At rest the elbow points out; it extends as the stamp is raised and
+     folds back on contact. Both sleeve segments follow the actual hand. */
+  int sx=183,sy=hd_acting_anchor(135,t,0).torso-42;
+  int travel=183-x,rise=93-foot;
+  int elbow_x=166+rise/2-travel/3;
+  int elbow_y=91+travel*3/5-rise;
+  stamp_sleeve(p,sx,sy,elbow_x,elbow_y);
+  stamp_sleeve(p,elbow_x,elbow_y,x-2,foot-10);
+  hd_line(p,x-4,foot-11,x,foot-10,HD_PAPER);
+  hd_ellipse(p,x-2,foot-8,4,3,HD_SKIN);
+  hd_line(p,x-4,foot-9,x-1,foot-9,HD_SKIN_LIT);
+ }
+ hd_rect(p,x-5,foot-3,11,3,HD_INK);
+ hd_rect(p,x-4,foot-3,9,1,HD_COPPER);
+ hd_rect(p,x-2,foot-8,5,5,HD_BARK);
+ hd_ellipse(p,x,foot-9,4,2,HD_BARK);
+ hd_line(p,x-2,foot-10,x+1,foot-10,HD_COPPER);
+}
+static void archive(uint8_t *p,const Story *s,unsigned t,unsigned page){
  interior(p,t,0);
  hd_rect(p,144,37,77,63,HD_INK);
  for(int i=0;i<7;i++){
@@ -296,19 +382,10 @@ static void archive(uint8_t *p,unsigned t,unsigned page){
  hd_rect(p,152,83,18,1,HD_STONE);
  hd_rect(p,152,86,16,1,HD_STONE);
  hd_rect(p,152,89,11,1,HD_STONE);
- if(page>=2u){
-  hd_ellipse(p,163,89,5,3,HD_RED_SHADE);
-  hd_pixel(p,163,88,HD_GOLD);
- }
- hd_rect(p,178,84,10,7,HD_INK);
- hd_rect(p,180,82,6,5,HD_BARK);
- actor(p,ease(64,76,t,8,60),137,1,t,page==0?2:page>=2?3:1);
- actor(p,193,135,3,t,page&1u?1:3);
- if(page>=1u){
-  hd_line(p,176,107,165,97,HD_STONE_LIT);
-  hd_line(p,175,106,165,96,HD_PLASTER_LIT);
-  hd_ellipse(p,164,96,3,2,HD_SKIN);
- }
+ actor(p,s,ease(64,76,t,8,60),137,1,t,page==0?2:page>=2?3:1);
+ if(page>=1u)hd_actor_clerk_at_stamp(p,193,135,t,scene_speaking(s,3,1));
+ else actor(p,s,193,135,3,t,3);
+ archive_stamp(p,s,t,page);
  hd_line(p,126,32,237,32,HD_STONE_DARK);
  hd_text(p,143,14,"BORE / THE ARCHIVE",HD_PAPER,1,0);
 }
@@ -361,7 +438,7 @@ static void record_room(uint8_t *p,const Story *s,unsigned t){
  }
  for(int j=0;j<5;j++)
   hd_rect(p,136+j*17,76,11,2,HD_RED_SHADE);
- actor(p,38,136,1,t,t<80?2:3);
+ actor(p,s,38,136,1,t,t<80?2:3);
 }
 static void rooftop(uint8_t *p,const Story *s,unsigned t,unsigned page){
  dusk(p,t,0);
@@ -397,39 +474,10 @@ static void rooftop(uint8_t *p,const Story *s,unsigned t,unsigned page){
  unsigned warm=s->project_style&STORY_STYLE_ART_WARM;
  hd_rect(p,151,52,67,51,HD_BARK);
  hd_rect(p,155,56,59,43,HD_PAPER);
- if(phase==0u){
-  hd_rect(p,158,59,53,32,HD_PLASTER);
-  hd_line(p,158,89,210,89,HD_STONE);
-  hd_line(p,160,85,177,78,HD_STONE_LIT);
-  hd_line(p,177,78,190,83,HD_STONE_LIT);
-  hd_line(p,190,83,207,76,HD_STONE_LIT);
-  hd_line(p,160,95,208,95,HD_MORTAR);
- }else{
-  /* First layer: atmosphere. Second: masonry silhouettes. Third:
-     individual windows. Fourth: illuminated streets and final frame. */
-  hd_rect(p,158,59,53,32,warm?HD_COPPER:HD_GLASS);
-  hd_rect(p,158,59,53,5,warm?HD_GOLD:HD_GLASS_LIT);
-  hd_rect(p,158,82,53,9,warm?HD_BRICK_LIT:HD_REFLECT);
-  hd_ellipse(p,195,67,7,7,HD_LAMP);
-  if(phase>=2u){
-   for(int i=0;i<9;i++){
-    int x=158+i*6,h=(i*13)%17+7;
-    hd_rect(p,x,91-h,6,h,HD_STONE_DARK);
-    hd_rect(p,x,91-h,5,1,warm?HD_COPPER:HD_STONE_LIT);
-    if(phase>=3u){
-     hd_rect(p,x+2,87-h,2,2,HD_LAMP);
-     if(i&1)hd_pixel(p,x+2,89-h,HD_GOLD);
-    }
-   }
-  }
-  hd_rect(p,157,90,55,7,phase>=3u?HD_LEAF:HD_STONE);
-  if(phase>=STORY_PROJECT_DONE){
-   hd_line(p,159,94,209,94,HD_GOLD);
-   hd_line(p,162,93,174,92,HD_PAPER);
-   hd_line(p,190,96,205,95,HD_COPPER);
-   hd_rect(p,152,53,65,1,HD_GOLD);
-   hd_rect(p,152,101,65,1,HD_COPPER);
-  }
+ hd_city_painting(p,158,59,53,38,phase,warm!=0u,0u);
+ if(phase>=STORY_PROJECT_DONE){
+  hd_rect(p,152,53,65,1,HD_GOLD);
+  hd_rect(p,152,101,65,1,HD_COPPER);
  }
  hd_rect(p,169,105,7,35,HD_BARK);
  hd_line(p,171,113,156,147,HD_BARK);
@@ -439,10 +487,18 @@ static void rooftop(uint8_t *p,const Story *s,unsigned t,unsigned page){
  /* Advance to the same canvas edge before touching it. The brush
     extends from the raised hand and pigments appear only on contact. */
  int painter=ease(78,128,t,7,78);
- int reaction=page>=1u&&t>=192u;
- if(reaction)hd_actor_closeup(p,106,143,1,t,5);
- else actor(p,painter,142,1,t,t<92u?2:3);
- if(t>=92u){
+ int rehearsal=story_chair_scene(s);
+ int reaction=page>=1u&&t>=(rehearsal?96u:192u);
+ if(reaction)close_actor(p,s,106,143,1,t,5);
+ else actor(p,s,painter,142,1,t,t<92u?2:rehearsal?7:3);
+ if(rehearsal){
+  /* The question rests on the easel shelf without advancing the painting. */
+  hd_rect(p,183,110,25,13,HD_PAPER);
+  hd_line(p,186,113,203,113,HD_STONE_DARK);
+  hd_line(p,186,116,200,116,HD_STONE);
+  hd_line(p,186,119,194,119,HD_STONE);
+  hd_line(p,181,124,211,124,HD_BARK);
+ }else if(t>=92u){
   /* Foreground reaction shots do not ERASE the work that was painted
      before the camera cut. Only the physically absent brush is hidden. */
   if(!reaction){
@@ -452,12 +508,42 @@ static void rooftop(uint8_t *p,const Story *s,unsigned t,unsigned page){
   }
   int strokes=(int)((t-92u)/32u);
   if(strokes>6)strokes=6;
-  for(int j=0;j<strokes;j++){
+  for(int j=0;j<strokes&&phase<STORY_PROJECT_DONE;j++){
    int px=160+j*7;
    hd_line(p,px,78-(j&1)*3,px+5,76+(j&1)*3,
            j&1?HD_COPPER:HD_RED_SHADE);
   }
  }
+}
+static void consultation_chair(uint8_t *p){
+ /* Tubular legs, upholstered back with a handhold, and a projecting seat. */
+ hd_line(p,104,99,101,132,HD_STONE_DARK);
+ hd_line(p,122,98,125,128,HD_STONE_DARK);
+ hd_line(p,106,114,105,133,HD_STONE_LIT);
+ hd_line(p,125,113,129,130,HD_STONE);
+ hd_rect(p,101,89,24,12,HD_WET);
+ hd_rect(p,102,90,22,9,HD_GLASS);
+ hd_rect(p,105,90,16,1,HD_REFLECT);
+ hd_rect(p,108,92,8,2,HD_ROAD);
+ hd_line(p,103,111,121,109,HD_STONE_DARK);
+ hd_line(p,104,112,123,110,HD_GLASS);
+ hd_line(p,105,113,125,111,HD_GLASS);
+ hd_line(p,105,114,126,112,HD_REFLECT);
+ hd_line(p,106,115,126,113,HD_WET);
+}
+static void folded_umbrella(uint8_t *p,int x,int y){
+ /* The ferrule points left; the bound pleats open towards a wooden crook. */
+ hd_line(p,x,y+2,x+26,y-1,HD_STONE_LIT);
+ hd_line(p,x+3,y+2,x+20,y-4,HD_ROAD_COOL);
+ hd_line(p,x+4,y+2,x+20,y-3,HD_GLASS);
+ hd_line(p,x+5,y+2,x+21,y-2,HD_REFLECT);
+ hd_line(p,x+5,y+2,x+22,y-1,HD_GLASS);
+ hd_line(p,x+7,y+2,x+21,y,HD_WET);
+ hd_line(p,x+15,y-2,x+16,y+1,HD_COPPER);
+ hd_line(p,x+21,y-1,x+29,y-2,HD_GOLD);
+ hd_line(p,x+29,y-2,x+30,y-5,HD_COPPER);
+ hd_line(p,x+30,y-5,x+28,y-7,HD_COPPER);
+ hd_line(p,x+28,y-7,x+26,y-6,HD_GOLD);
 }
 static void clinic(uint8_t *p,const Story *s,unsigned t,int last){
  interior(p,t,2);
@@ -502,23 +588,32 @@ static void clinic(uint8_t *p,const Story *s,unsigned t,int last){
  hd_line(p,169,69,178,76,HD_RED_SHADE);
  hd_line(p,178,76,189,61,HD_RED_SHADE);
  /* No unverified living-person appearance while Mara is missing. */
- int missing=hd_mara_absent(s);
+ int missing=!story_clinic_mara_present(s);
  /* Shot/reverse-shot follows the person who is ACTUALLY speaking:
     first visit: doctor / Danny / doctor.
     last visit: doctor / Mara / Danny, but never invent a rescued Mara. */
- int doctor_close=(s->page==1u || (!last&&s->page==3u))&&t>=120u;
- int danny_close=(last?(s->page==3u||(missing&&s->page==2u)):s->page==2u)&&t>=150u;
- int mara_close=last&&!missing&&s->page==2u&&t>=150u;
- if(danny_close)hd_actor_closeup(p,78,145,1,t,last?5:7);
- else actor(p,68,135,1,t,last?7:1);
+ int chapter=story_chair_scene(s);
+ int doctor_close=(chapter?scene_speaking(s,5,0):
+                   (s->page==1u || (!last&&s->page==3u)))&&t>=120u;
+ int danny_close=(chapter?scene_speaking(s,1,0):
+                  (last?(s->page==3u||(missing&&s->page==2u)):s->page==2u))&&t>=150u;
+ int mara_close=last&&!missing&&(chapter?scene_speaking(s,2,0):s->page==2u)&&t>=150u;
+ if(chapter&&last)consultation_chair(p);
+ if(chapter&&last&&!missing){
+  hd_rect(p,116,100,23,9,HD_PAPER);
+  hd_line(p,119,102,134,102,HD_STONE);
+  hd_line(p,119,105,131,105,HD_STONE);
+ }
+ if(danny_close)close_actor(p,s,78,145,1,t,last?5:7);
+ else actor(p,s,68,135,1,t,last?7:1);
  if(last&&!missing){
-  if(mara_close)hd_actor_closeup(p,125,145,2,t,5);
-  else actor(p,115,136,2,t,5);
+  if(mara_close)close_actor(p,s,125,145,2,t,5);
+  else actor(p,s,115,136,2,t,5);
  }
  if(doctor_close){
-  hd_actor_closeup(p,184,142,5,t,1);
+  close_actor(p,s,184,142,5,t,1);
  }else{
-  actor(p,198,133,5,t,1);
+  actor(p,s,198,133,5,t,1);
   /* In a wide shot, the doctor makes contact with the chart. */
   hd_line(p,181,106,157,102,HD_PLASTER_LIT);
   hd_ellipse(p,157,101,3,2,HD_SKIN);
@@ -535,7 +630,10 @@ void hd_cinema_draw(uint8_t *p,const Story *s,unsigned t){
  unsigned sc=s->cinema,page=s->page;
  switch(sc){
   case CINE_OPEN:
-   potheads_open(p,t);
+   if(story_opening_insert_active(s)){
+    roto_cache_begin_frame(0);
+    pot_montage_draw(p,(unsigned)story_opening_insert_elapsed(s));
+   }else potheads_open(p,story_opening_film_tick(s,t));
    break;
   case CINE_LETTER:{
    street(p,t,1);
@@ -560,18 +658,30 @@ void hd_cinema_draw(uint8_t *p,const Story *s,unsigned t){
    hd_line(p,188,94,177,103,HD_COPPER);
    hd_rect(p,176,97,3,2,HD_RED_SHADE);
    int reaction=page>=3u&&t>=150u;
-   if(reaction)hd_actor_closeup(p,132,143,1,t,7);
-   else actor(p,dx,145,1,t,t<85u?2:page==0?1:3);
+   if(reaction)close_actor(p,s,132,143,1,t,7);
+   else actor(p,s,dx,145,1,t,t<85u?2:page==0?1:3);
    if(!reaction&&t>=85u&&page>=1u){
     hd_line(p,dx+23,96,166,97,HD_SKIN);
     hd_pixel(p,166,97,HD_SKIN_LIT);
    }
    break;
   }
-  case CINE_BORE:archive(p,t,page);break;
+  case CINE_BORE:archive(p,s,t,page);break;
   case CINE_MARA:
   case CINE_STAY:{
    cafe(p,t);
+   if(story_show_scene(s)){
+    /* Authored poster and framed city art appear in the actual cafe set. */
+    unsigned poster=(s->project_style&STORY_SHOW_WARM_POSTER)?HD_COPPER:HD_GLASS_LIT;
+    unsigned frame=(s->project_style&STORY_SHOW_WARM_FRAME)?HD_BARK:HD_INK;
+    hd_rect(p,18,34,51,39,HD_INK);hd_rect(p,20,36,47,35,HD_PAPER);
+    hd_rect(p,23,39,41,16,poster);
+    hd_text(p,24,43,"SHOW",HD_PAPER,1,0);
+    hd_text(p,24,59,"DANNY",HD_INK,1,0);
+    hd_rect(p,175,36,47,32,frame);
+    hd_city_painting(p,178,39,41,26,s->art_steps,
+                     !!(s->project_style&STORY_STYLE_ART_WARM),0u);
+   }
    /* Background commuter: connected legs and depth BEFORE the actors. */
    int passer=235-(int)((t/5u)%80u);
    int stride=((t/8u)&1u)?2:-2;
@@ -587,12 +697,25 @@ void hd_cinema_draw(uint8_t *p,const Story *s,unsigned t){
    table(p,121,110,t);
    int danny=ease(78,91,t,11,60);
    int mara=ease(178,164,t,18,63);
-   actor(p,danny,141,1,t,t<70?2:page>=1?5:1);
-   int reaction=page>=3u&&t>=145u;
-   if(reaction)hd_actor_closeup(p,178,145,2,t,page>=4u?1:5);
-   else actor(p,mara,141,2,t,t<82?2:page>=2?3:1);
+   int chapter=story_chair_scene(s);
+   int danny_close=chapter&&t>=96u&&scene_speaking(s,1,0);
+   int reaction=chapter?(t>=96u&&scene_speaking(s,2,0)):(page>=3u&&t>=145u);
+   if(chapter&&(s->flags&STORY_CHAIR_AGREED)){
+    if(s->flags&STORY_CHAIR_OUTSIDE)folded_umbrella(p,123,107);
+    else{
+     hd_rect(p,113,104,23,8,HD_PAPER);
+     hd_line(p,115,106,132,107,HD_STONE_DARK);
+     hd_line(p,115,109,129,110,HD_STONE);
+     hd_line(p,137,103,147,108,HD_GOLD);
+     hd_pixel(p,147,108,HD_INK);
+    }
+   }
+   if(danny_close)close_actor(p,s,85,145,1,t,5);
+   else actor(p,s,danny,141,1,t,t<70?2:page>=1?5:1);
+   if(reaction)close_actor(p,s,178,145,2,t,page>=4u?1:5);
+   else actor(p,s,mara,141,2,t,t<82?2:page>=2?3:1);
    /* Body gestures have real table targets instead of floating cups. */
-   if(t>=86u&&page>=1u){
+   if(!danny_close&&t>=86u&&page>=1u){
     hd_line(p,danny+18,108,114,99,HD_SKIN);
     hd_pixel(p,114,99,HD_SKIN_LIT);
    }
@@ -622,8 +745,8 @@ void hd_cinema_draw(uint8_t *p,const Story *s,unsigned t){
     hd_line(p,bx+68,113,bx+92,113,HD_LAMP);
    }
    int danny=ease(192,165,t,20,78);
-   if(page>=2u&&t>=170u)hd_actor_closeup(p,162,143,1,t,7);
-   else actor(p,danny,142,1,t,t<100u?2:page>=2?7:0);
+   if(page>=2u&&t>=170u)close_actor(p,s,162,143,1,t,7);
+   else actor(p,s,danny,142,1,t,t<100u?2:page>=2?7:0);
    break;
   }
   case CINE_MUSIC:record_room(p,s,t);break;
@@ -631,7 +754,7 @@ void hd_cinema_draw(uint8_t *p,const Story *s,unsigned t){
   case CINE_NOTICE:{
    street(p,t,1);
    int x=ease(68,91,t,13,71);
-   actor(p,x,142,1,t,t<80?2:7);
+   actor(p,s,x,142,1,t,t<80?2:7);
    /* Phone aligns with Danny's raised hand at (x+19,85). */
    hd_rect(p,x+18,75,11,20,HD_INK);
    hd_rect(p,x+20,77,7,16,HD_GLASS_LIT);
@@ -699,20 +822,23 @@ void hd_cinema_draw(uint8_t *p,const Story *s,unsigned t){
    /* Shot/reverse-shot is tied to spoken meaning. Page 0 establishes
       the appointment, then Mara's offer, then Danny asking for company.
       Background actors remain grounded when the foreground reacts. */
-   int absent=hd_mara_absent(s);
-   int mara_close=!absent&&page==1u&&t>=91u;
-   int danny_close=page>=2u&&t>=172u;
+   int absent=!story_mara_available(s);
+   int chapter=story_chair_scene(s);
+   if(chapter&&!absent&&(s->flags&STORY_CHAIR_OUTSIDE))
+    folded_umbrella(p,7,105);
+   int mara_close=!absent&&(chapter?scene_speaking(s,2,0):page==1u)&&t>=96u;
+   int danny_close=(chapter?scene_speaking(s,1,0):page>=2u)&&t>=(chapter?96u:172u);
    if(absent){
     /* The single actor cannot duplicate himself or silently confirm
        Mara's safety while the unanswered-phone plot is unresolved. */
     if(page>=1u&&t>=91u)
-     hd_actor_closeup(p,176,145,1,t,7);
-    else actor(p,danny,142,1,t,t<89u?2:7);
+     close_actor(p,s,176,145,1,t,7);
+    else actor(p,s,danny,142,1,t,t<89u?2:7);
    }else{
-    if(danny_close)hd_actor_closeup(p,157,145,1,t,7);
-    else actor(p,danny,142,1,t,t<89u?2:page>=2u?7:0);
-    if(mara_close)hd_actor_closeup(p,176,145,2,t,5);
-    else actor(p,mara,142,2,t,t<104u?2:5);
+    if(danny_close)close_actor(p,s,157,145,1,t,7);
+    else actor(p,s,mara_close?124:danny,142,1,t,t<89u?2:page>=2u?7:0);
+    if(mara_close)close_actor(p,s,176,145,2,t,5);
+    else actor(p,s,mara,142,2,t,t<104u?2:5);
    }
    break;
   }

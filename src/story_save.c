@@ -12,6 +12,7 @@ int story_save_decode(const uint8_t *raw,uint8_t *normalized){
     if(raw[len-1u]!=(uint8_t)check)return 0;
     uint8_t b[STORY_SAVE_BYTES]={0};
     memcpy(b,raw,len);
+    b[9]=len<STORY_SAVE_BYTES?(uint8_t)(b[9]&STORY_FULL):story_restore_flags(b[9]);
     if(len==13u)b[12]=b[13]=b[14]=0;
     /* Versions 1/2 had immediate ending choices. Retain quest milestones,
        but restore the old game to a playable, numbered-day state. */

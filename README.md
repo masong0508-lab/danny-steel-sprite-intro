@@ -1,5 +1,7 @@
 # THE LAST DAYS of danny steel
 
+**Continuing development:** read [the active development handoff](docs/DEVELOPMENT_HANDOFF.md) for the verified baseline, current cutscene work, build gates and next steps before making further changes.
+
 A small, original bittersweet comedy-adventure, with a BORE-universe continuity-office cameo. The GBA build preserves the existing DippInn logo, animated sprite introduction, drifting-painting title and bossa-nova audio. The GBA menu and overhead Old Quarter now use native 240x160 artwork with a rainy-city, record-sleeve design instead of low-resolution placeholder swipes. **NEW GAME** now enters a playable opening chapter instead of returning to the title.
 
 ## Campaign, narrative and route clarity (November 23 pass)
@@ -49,6 +51,15 @@ is drawn as five large bands rather than one rectangle per scanline.
 See the [updated capture gallery](docs/SCREENSHOT_GALLERY.md) and
 [art direction notes](docs/INKED_OLD_QUARTER.md).
 
+## Danny's in-game appearance
+
+The native walking sprites, cinematic actor, portrait expressions,
+Potheads rotoscope and illustrated neighborhood scenes now share
+reference-based dark swept hair, shorter temples, a warm connected
+beard and dark headphones. Danny's red coat, satchel, work uniform
+and original measured motion remain. The private source media are not
+published. See [the likeness pass](docs/DANNY_LIKENESS.md).
+
 ## Fourteen illustrated Old Quarter stories
 
 After the letter, BORE stamp and Mara promise, press START then SELECT.
@@ -61,6 +72,12 @@ recording completion. Rescue and medical appointments take priority.
 cartridge pixels. 84 new dialogue pages and the route, journal, and save
 logic bring the expansion beyond one MiB of new authored data and code.
 No extra framebuffer or image RAM. See [expansion details](docs/NEIGHBORHOOD_STORIES.md).
+
+Each site also has two rooms and a three-round workshop. At the door, press
+B when the street HUD shows **B WORKSHOP**. You can always enter by pressing
+START, SELECT, then R at the door, including sites with a B risk action.
+R on the street still opens notes or a neighborhood revisit.
+[Workshop locations and controls](docs/INTERACTIVE_INTERIORS.md)
 
 ## Playable chapter: Old Quarter
 
@@ -326,9 +343,9 @@ Erasing an early demo does not erase a different completed master.
 ### Unlockable BORE Advanced Studio — Bogotchi-style hierarchy
 After four normal recording sessions, the BORE desk offers **LISTEN**
 (the original simple mode) or **STUDIO**. The latter opens six readable
-SONG/NOTES/ORDER/LYRICS/CHOIR/PERFORM tabs. The 8-step note grid and
-four-phrase order control genuine PSG playback; tempo and digital
-harmony are editable, while lyrics are displayed **text cues**, not
+SONG/NOTES/ORDER/LYRICS/MIXER/PERFORM tabs. The 8-step note grid and
+four-phrase order control genuine PSG playback; tempo and four instrument
+levels are editable, while lyrics are displayed **text cues**, not
 sampled vocals. L/R changes tabs, D-pad edits, A changes a value,
 SELECT previews, B exits. Every slot saves its own arrangement in
 a checksummed 24-byte extension without changing the main SRAM format.
@@ -336,3 +353,5 @@ See docs/BORE_ADVANCED_STUDIO.md.
 
 
 The new ambient street observations describe five areas of Old Quarter; A on a neutral approach to the Last Bus prioritizes the marked objective. A skillful FACTS parry can restore a point of focus, while CARE prevents one missed hit. These actions are optional and preserve the same save and story layout.
+
+The basic studio now offers Song, Notes, Mixer and Live before the four-take unlock. START then A opens the goal picker directly. See docs/STUDIO_CAMPAIGN_ACCESS.md.

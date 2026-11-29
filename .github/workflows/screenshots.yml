@@ -7,11 +7,15 @@ on:
       - "tools/story_gallery.c"
       - "tools/frame_cadence.c"
       - "tools/runtime_probe.c"
+      - "tools/campaign_probe.c"
       - "tools/opening_film.c"
       - "tools/encode_opening_film.py"
       - "Makefile"
       - "src/**"
       - "assets/neighborhood/**"
+      - "assets/interiors/**"
+      - "tools/build_interiors.js"
+      - "tests/interior_driver.h"
       - "tools/build_neighborhood_panels.js"
       - "tests/potheads_open_test.c"
   workflow_dispatch:
@@ -32,8 +36,7 @@ jobs:
       - uses: actions/checkout@v4
       - name: Install screenshot tools and mGBA core
         run: |
-          sudo apt-get update -qq
-          sudo apt-get install -y -qq libmgba-dev libpng-dev imagemagick ffmpeg
+          sh tools/install_emulator_deps.sh libmgba-dev libpng-dev imagemagick ffmpeg liblz4-dev
       - name: Build mGBA headless picture capture
         run: |
           git clone --depth 1 https://github.com/JohnnySun/gba-rom-debugger.git /tmp/gba-rom-debugger
@@ -48,7 +51,7 @@ jobs:
             src/hd_perspective.c src/hd_studio.c src/hd_cinema.c \
             src/hd_actor.c src/hd_special.c src/hd_ending.c \
             src/hd_arena.c src/hd_arena_art.c \
-            tools/story_gallery.c -o /tmp/danny_story_gallery
+            src/hd_interior.c tools/story_gallery.c -Itests -o /tmp/danny_story_gallery
           /tmp/danny_story_gallery docs/screenshots
           for f in docs/screenshots/*.ppm; do
             convert "$f" -filter point -resize 200% "${f%.ppm}.png"
@@ -57,6 +60,7 @@ jobs:
       - name: Compile this revision's playable ROM for mGBA capture
         run: |
           set -euo pipefail
+          sh tools/build_potheads_cache.sh
           docker pull devkitpro/devkitarm
           arm_image_id="$(docker image inspect --format '{{.Id}}' devkitpro/devkitarm)"
           {
@@ -104,7 +108,7 @@ jobs:
           trap 'rm -rf "$opening_capture"' EXIT
           {
             printf 'Source commit: %s\n' "$GITHUB_SHA"
-            /tmp/danny_opening_film danny_steel_title.gba danny_steel_title.elf "$opening_capture" 24 --read-dialogue
+            /tmp/danny_opening_film danny_steel_title.gba danny_steel_title.elf "$opening_capture" 34 --read-dialogue
             python3 tools/encode_opening_film.py "$opening_capture"
           } | tee docs/screenshots/opening_capture.txt
           cp "$opening_capture/opening.mp4" docs/screenshots/opening.mp4
@@ -127,13 +131,24 @@ jobs:
           phase_cadence = []
           # Windows follow the observed cinema clock. Held final images are
           # reported separately so they cannot inflate the motion's rate.
-          for name, low, high in (("descent", 0, 180), ("standing", 180, 750),
-                                  ("floor", 750, 1274), ("final_hold", 1274, 65536)):
+          for name, low, high in (("seeded_city", 0, 180), ("shop_approach", 180, 240),
+                                  ("descent", 240, 420), ("standing", 420, 990),
+                                  ("sun_walk", 0, 132), ("shadow_traffic", 132, 216),
+                                  ("floor", 990, 1514), ("authored_roll", 1514, 1561),
+                                  ("final_hold", 1561, 65536)):
+              montage_phase = name in ("sun_walk", "shadow_traffic")
               indices = [i for i, row in enumerate(timeline)
-                         if low <= int(row["cinema_frame"]) < high]
+                         if ((low <= int(row["montage_tick"]) < high) if montage_phase else
+                             (int(row["montage_tick"]) < 0 and low <= int(row["film_tick"]) < high))]
+              if montage_phase and len(indices) < high-low-3:
+                  raise RuntimeError("Incomplete montage phase: " + name)
               flips = [i for i in indices if i > 0 and
                        timeline[i]["display_page"] != timeline[i-1]["display_page"]]
-              gaps = [b-a for a, b in zip(flips, flips[1:])]
+              # An inserted shot splits the standing phase into two
+              # intervals; do not count the time spent in another shot.
+              present = set(indices)
+              gaps = [b-a for a, b in zip(flips, flips[1:])
+                      if all(k in present for k in range(a,b+1))]
               seconds = len(indices) / capture["video_rate_hz"]
               phase_cadence.append({
                   "phase": name, "cinema_tick_range": [low, high],
@@ -179,10 +194,31 @@ jobs:
               }
           Path("docs/screenshots/opening_film.json").write_text(json.dumps(report, indent=2) + "\n")
           PY
+      - name: Play both Spare Chair branches and a relocated workshop through cartridge save and reload
+        run: |
+          set -euo pipefail
+          gcc -std=c11 -O2 -Wall -Wextra -Werror -Isrc \
+            tools/campaign_probe.c src/story.c src/studio.c -lmgba -o /tmp/danny_campaign_probe
+          campaign_capture="$(mktemp -d)"
+          trap 'rm -rf "$campaign_capture"' EXIT
+          for plan in notes outside; do
+            {
+              printf 'Source commit: %s\n' "$GITHUB_SHA"
+              /tmp/danny_campaign_probe danny_steel_title.gba danny_steel_title.elf "$campaign_capture/$plan" "$plan"
+            } | tee "docs/screenshots/campaign_${plan}.txt"
+          done
+          {
+            printf 'Source commit: %s\n' "$GITHUB_SHA"
+            /tmp/danny_campaign_probe danny_steel_title.gba danny_steel_title.elf "$campaign_capture/workshops" workshops
+          } | tee "docs/screenshots/campaign_workshops.txt"
+          for shot in workshop-room workshop-result resumed-slot; do
+            cp "$campaign_capture/workshops/$shot.png" "docs/screenshots/cartridge-workshop-${shot#workshop-}.png"
+          done
       - name: Verify dimensions and save contact sheet
         run: |
           identify -format '%f %wx%h\n' docs/screenshots/*.png
-          # Only authored gallery frames; include lettered rest/choir variants.
+          # Only authored gallery frames; include lettered rest/mixer variants.
+          rm -f docs/screenshots/17a_advanced_studio_choir.png
           montage docs/screenshots/[0-9][0-9]*_*.png -tile 3x -geometry 480x320+6+6 \
             -background '#171919' docs/screenshots/contact_sheet.png
       # The repository stores the images directly; Actions artifact upload is

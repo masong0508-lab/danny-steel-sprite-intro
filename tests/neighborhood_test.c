@@ -3,9 +3,9 @@
 #include <assert.h>
 #include <stdio.h>
 #include <string.h>
-enum {A=1,B=2,SELECT=4,START=8,RIGHT=16,LEFT=32,UP=64,DOWN=128};
+enum {A=1,B=2,SELECT=4,START=8,RIGHT=16,LEFT=32,UP=64,DOWN=128,R=256};
 static struct {uint8_t before[32],pixels[HD_BYTES],after[32];} frame;
-static const uint32_t expected[42]={0x6cc5e718u,0x67b1e486u,0x4538944au,0xf4dcb912u,0xeda58ceeu,0x9cf17cf9u,0xd16043a2u,0x94b58ac3u,0x56dcb2d3u,0x4327b9f2u,0x5abfec0au,0xefc6e7dau,0xed3d29d9u,0xf4ef2be9u,0x13b49d61u,0x6329e719u,0x1f114d87u,0x899ab820u,0xf8fc8c40u,0x39213a9du,0xbba760ecu,0xc4d6fec3u,0x3a64be30u,0x067dee6au,0xebae1bf6u,0x6e9559d8u,0x277e6c81u,0xc8632edcu,0xf7ef860du,0x315dbc80u,0x7ace5ca4u,0x21d958c1u,0xb649faccu,0xf7c4eac7u,0x2c605bd1u,0xf506f15au,0x81fdae4eu,0x89b1a44au,0xd29ee1f5u,0x97c01747u,0xb1274c82u,0xec0b816fu};
+static const uint32_t expected[42]={0x056c5df2u,0x8449fa74u,0x8d74dd3eu,0xc3f67fa4u,0x2a18805cu,0xfe1cf3ffu,0x4b9beeb3u,0xf123cef3u,0x3bab5b09u,0x8acf5cb8u,0x9f763248u,0xe12023aau,0x69ba85bdu,0xc6b39afdu,0xd3a9314fu,0xa0101a89u,0x3758c266u,0x63986615u,0x10042bc7u,0x6d29b22du,0x665b4936u,0x98f498f5u,0x1dd1e0c6u,0x723bf0b6u,0x89812402u,0x9ebc31f2u,0x225b169eu,0x8217b567u,0x4825199bu,0x4211abbeu,0xab41d88du,0x199ff238u,0x325110afu,0x0abe555eu,0x4aa9f709u,0xb2ff2d7eu,0x8c83a74cu,0x4d2ec278u,0x79576d30u,0x58715a3bu,0xdca0c072u,0x25dcd425u};
 static void press(Story *s,unsigned k){story_tick(s,0);story_tick(s,(uint16_t)k);story_tick(s,0);}
 static void done(Story *s){for(unsigned i=0;i<16&&s->dialogue;i++)press(s,A);assert(!s->dialogue);}
 static void render(Story *s,unsigned id){
@@ -52,6 +52,9 @@ int main(void){
   assert(story_neighborhood_at(&s)==(int)i);
   assert(!strcmp(story_action_hint(&s),"A STORY"));
   press(&s,A);assert(story_neighborhood_panel(&s)==(int)i*3);
+  assert(!strcmp(story_dialogue_back(&s),"B CANCEL"));
+  Story last=s;int pages=0;story_pages(&last,&pages);last.page=(uint8_t)(pages-1);
+  assert(!strcmp(story_dialogue_accept(&last),"A CHOOSE"));
   render(&s,i*3u);press(&s,A|B);assert(!s.dialogue&&!s.activity);
   assert(!(s.neighborhood_seen&(1u<<i)));
   press(&s,A);done(&s);assert(s.activity==STORY_ACT_NEIGHBORHOOD);
@@ -60,9 +63,32 @@ int main(void){
    press(&s,A);done(&s);assert(s.activity==STORY_ACT_NEIGHBORHOOD);
    if(b)press(&s,RIGHT);
    press(&s,A);assert(story_neighborhood_panel(&s)==(int)(i*3+1+b));render(&s,i*3u+1u+b);
+   Story ending=s;int outcome_pages=0;story_pages(&ending,&outcome_pages);
+   ending.page=(uint8_t)(outcome_pages-1);
+   assert(!strcmp(story_dialogue_accept(&ending),"A SAVE"));
    if(b==0){press(&s,B);assert(!(s.neighborhood_seen&(1u<<i)));press(&s,A);done(&s);press(&s,A);}
    done(&s);assert(!s.activity&&!s.dialogue&&s.cinema==CINE_NONE);
    assert(s.neighborhood_seen&(1u<<i));assert(!!(s.neighborhood_right&(1u<<i))==b);
+  }
+  /* Both outcome-specific follow-ups reuse the actual matching panel,
+     never overwrite the selected outcome, and link to a completed site. */
+  static const unsigned pair[14]={9,7,12,13,11,10,8,1,6,0,5,4,2,3};
+  for(unsigned b=0;b<2u;b++){
+   Story v=s;v.neighborhood_seen=(uint16_t)(1u<<i);
+   v.neighborhood_right=b?v.neighborhood_seen:0u;
+   assert(story_neighborhood_revisit(&v)==(int)i);
+   press(&v,R);int n=0;const StoryPage *p=story_pages(&v,&n);
+   assert(n==2&&p&&p[0].line1[0]);unsigned dialogue=v.dialogue;
+   assert(story_neighborhood_panel(&v)==(int)(i*3+1+b));render(&v,i*3u+1u+b);
+   done(&v);assert(v.neighborhood_seen==(1u<<i)&&v.neighborhood_right==(b?(1u<<i):0u));
+   v.neighborhood_seen|=(uint16_t)(1u<<pair[i]);
+   press(&v,R);p=story_pages(&v,&n);
+   assert(v.dialogue==dialogue&&n==3&&p[2].line1[0]);
+   press(&v,B);assert(!v.dialogue&&!v.activity);
+   assert(v.neighborhood_seen==((1u<<i)|(1u<<pair[i]))&&v.energy==energy&&v.bond==bond&&v.work==work);
+   v.life_stage=STORY_LIFE_CLINIC;assert(story_neighborhood_revisit(&v)<0);
+   v.life_stage=STORY_LIFE_NONE;v.rescue_stage=STORY_RESCUE_MISSING;
+   assert(story_neighborhood_revisit(&v)<0);
   }
   assert(story_neighborhood_count(&s)==i+1u);
   assert(s.neighborhood_target==0u);
@@ -72,7 +98,20 @@ int main(void){
  uint8_t raw[NEIGHBORHOOD_EXT_LEN];neighborhood_save_encode(&s,raw);
  Story loaded;story_new(&loaded,0);assert(neighborhood_save_decode(&loaded,raw));
  assert(loaded.neighborhood_seen==s.neighborhood_seen&&loaded.neighborhood_right==s.neighborhood_right);
+ loaded.flags=STORY_ALL;done(&loaded);stand(&loaded,4);
+ assert(story_neighborhood_revisit(&loaded)==4);press(&loaded,R);
+ {int n=0;story_pages(&loaded,&n);assert(n==3&&story_neighborhood_panel(&loaded)==14);}
+ done(&loaded);
  for(unsigned i=0;i<sizeof raw;i++){raw[i]^=1u;assert(!neighborhood_save_decode(&loaded,raw));raw[i]^=1u;}
+ for(unsigned id=0;id<=STORY_TRACK_MAX;id++){
+  s.neighborhood_target=(uint8_t)id;neighborhood_save_encode(&s,raw);
+  assert(raw[2]==2u&&raw[8]==id&&neighborhood_save_decode(&loaded,raw));
+  assert(loaded.neighborhood_target==id);
+ }
+ raw[8]=STORY_TRACK_MAX+1u;raw[9]=neighborhood_crc(raw);
+ Story unchanged=loaded;assert(!neighborhood_save_decode(&loaded,raw));assert(!memcmp(&loaded,&unchanged,sizeof loaded));
+ raw[2]=1u;raw[8]=0xB6u;raw[9]=neighborhood_crc(raw);
+ assert(neighborhood_save_decode(&loaded,raw)&&!loaded.neighborhood_target);
  loaded.slot=1;assert(!neighborhood_save_decode(&loaded,raw));
  memset(raw,0xff,sizeof raw);assert(!neighborhood_save_decode(&loaded,raw));
  s.neighborhood_target=3;s.rescue_stage=STORY_RESCUE_MISSING;

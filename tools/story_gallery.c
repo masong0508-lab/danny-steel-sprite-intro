@@ -8,6 +8,7 @@
 #include "story_draw.h"
 #include "studio.h"
 #include "hd_canvas.h"
+#include "interior_driver.h"
 #include <assert.h>
 #include <stdint.h>
 #include <stdio.h>
@@ -28,6 +29,8 @@ static void write_frame(const char *name,const Story *s,unsigned t){
                   s->ending==STORY_END_NEUTRAL ||
                   s->ending==STORY_END_BAD))){
   hd_ending_draw(canvas,s,s->finale_frame);
+ }else if(s->activity==STORY_ACT_INTERIOR){
+  hd_interior_draw(canvas,s,t);
  }else if(s->activity==STORY_ACT_STUDIO){
   hd_studio_draw(canvas,s,t);
  }else if(!s->ended && !s->battle && s->life_stage!=STORY_LIFE_FINALE &&
@@ -72,6 +75,110 @@ static void stand(Story *s,int x,int y,int facing){
  s->x=(uint8_t)x;s->y=(uint8_t)y;s->facing=(uint8_t)facing;
  s->prev_x=s->x;s->prev_y=s->y;s->cooldown=0;
 }
+/* Stage travel beside the public actor tiles. A advances the real scripts.
+   The first clinic history and the day-two boundary are the only time skips. */
+static void face_station(Story *s,char station){
+ static const int dx[]={1,0,-1,0},dy[]={0,1,0,-1};
+ for(int y=0;y<STORY_H;y++)for(int x=0;x<STORY_W;x++){
+  if(story_tile(x,y)!=station)continue;
+  for(int i=0;i<4;i++){
+   int f=(i+3)%4,ax=x-dx[f],ay=y-dy[f];
+   if(story_solid(ax,ay))continue;
+   stand(s,ax,ay,f);
+   if(story_neighborhood_at(s)<0)return;
+  }
+ }
+ assert(0 && "station must have a walkable approach");
+}
+static void finish_one_dialogue(Story *s){
+ unsigned initial=s->dialogue;
+ assert(initial);
+ for(int i=0;i<32 && s->dialogue==initial;i++)press(s,1u);
+ assert(s->dialogue!=initial);
+}
+static void chapter_picture(Story *s,unsigned outside,const char *beat,
+                            unsigned page,unsigned target_tick){
+ assert(story_chair_scene(s));
+ unsigned initial=s->dialogue;
+ for(unsigned i=0;i<page && s->page<page && s->dialogue==initial;i++)press(s,1u);
+ assert(s->dialogue==initial && s->page==page);
+ for(unsigned i=0;i<target_tick && s->cinema_frame<target_tick;i++)story_tick(s,0u);
+ assert(s->cinema_frame>=target_tick);
+ char name[72];
+ snprintf(name,sizeof name,"43%c_%s_%s",outside?'b':'a',
+          outside?"outside":"notes",beat);
+ write_frame(name,s,s->cinema_frame);
+}
+static void capture_spare_chair(unsigned outside){
+ Story s;
+ story_new_seeded(&s,0,0);
+ finish_one_dialogue(&s);
+ s.flags=STORY_ALL;s.life_stage=STORY_LIFE_CLINIC;s.day_number=2;
+ face_station(&s,'K');press(&s,1u);
+ assert(s.cinema==CINE_CLINIC);
+ finish_one_dialogue(&s);
+ face_station(&s,'F');press(&s,1u);
+ assert(s.activity==STORY_ACT_CHAIR_CAFE);
+ press(&s,1u);
+ if(outside)press(&s,16u);
+ const char *option=story_chair_menu_option(&s,outside);
+ assert(option && !strcmp(option,outside?"WAIT OUTSIDE":"TAKE NOTES"));
+ write_frame(outside?"43b_outside_01_choice":"43a_notes_01_choice",&s,s.cinema_frame);
+ press(&s,1u);
+ chapter_picture(&s,outside,"02_agreement",0,149);
+ finish_one_dialogue(&s);
+
+ face_station(&s,'R');press(&s,1u);
+ assert(s.activity==STORY_ACT_CHAIR_ROOF);
+ press(&s,1u);
+ chapter_picture(&s,outside,"03_rooftop",1,155);
+ finish_one_dialogue(&s);
+ assert(s.flags&STORY_CHAIR_PREPARED);
+ s.day_frame=STORY_DAY_FRAMES-1;
+ story_tick(&s,0u);
+ assert(s.day_number==3 && s.cinema==CINE_NOTICE);
+ chapter_picture(&s,outside,"04_notice",1,155);
+ finish_one_dialogue(&s);
+
+ face_station(&s,'K');press(&s,1u);
+ assert(s.cinema==CINE_FOLLOWUP);
+ chapter_picture(&s,outside,"05_threshold",0,83);
+ finish_one_dialogue(&s); /* Stop at the chained doctor's first page. */
+ assert(s.cinema==CINE_LAST_CLINIC && s.page==0u);
+ assert(story_clinic_mara_present(&s)==!outside);
+ chapter_picture(&s,outside,"06_consultation",0,55);
+ if(!outside)chapter_picture(&s,outside,"07_doctor",1,163);
+ chapter_picture(&s,outside,"08_question",2,183);
+ if(!outside)chapter_picture(&s,outside,"09_danny",3,212);
+ finish_one_dialogue(&s);
+ face_station(&s,'F');press(&s,1u);
+ assert(s.activity==STORY_ACT_CHAIR_CAFE);
+ press(&s,1u);
+ chapter_picture(&s,outside,"10_reflection",0,143);
+ finish_one_dialogue(&s);
+}
+static void capture_bore_stamp(void){
+ Story s;
+ story_new_seeded(&s,0,0);
+ finish_one_dialogue(&s);
+ face_station(&s,'L');press(&s,1u);
+ assert(s.flags&STORY_HOME);
+ finish_one_dialogue(&s);
+ face_station(&s,'C');press(&s,1u);
+ assert(s.cinema==CINE_BORE && story_bore_stamp_elapsed(&s)<0);
+ press(&s,1u);press(&s,1u);
+ static const struct {int tick;const char *name;} shots[]={
+  {8,"44a_bore_stamp_lift"},{44,"44b_bore_stamp_contact"},{80,"44c_bore_stamp_ink"}
+ };
+ for(unsigned i=0;i<sizeof shots/sizeof *shots;i++){
+  assert(story_bore_stamp_elapsed(&s)>=0);
+  for(int j=0;j<shots[i].tick && story_bore_stamp_elapsed(&s)<shots[i].tick;j++)
+   story_tick(&s,0u);
+  assert(story_bore_stamp_elapsed(&s)==shots[i].tick);
+  write_frame(shots[i].name,&s,s.cinema_frame);
+ }
+}
+
 int main(int argc,char **argv){
  if(argc!=2)return fprintf(stderr,"usage: gallery OUTDIR\n"),2;
  snprintf(outdir,sizeof(outdir),"%s",argv[1]);
@@ -83,37 +190,48 @@ int main(int argc,char **argv){
  s.cinema_frame=0;
  write_frame("05a_potheads_aerial",&s,0);
  s.cinema_frame=90;
- write_frame("05b_potheads_descent",&s,90);
- s.cinema_frame=180;
- write_frame("05c_potheads_closeup",&s,180);
- s.cinema_frame=180;
- write_frame("05_story_arrival",&s,180);
+ write_frame("05aa_potheads_seeded_city_pan",&s,90);
+ s.cinema_frame=179;
+ write_frame("05ab_potheads_near_aerial",&s,179);
+ s.cinema_frame=220;
+ write_frame("05ac_potheads_shop_approach",&s,220);
+ s.cinema_frame=330;
+ write_frame("05b_potheads_descent",&s,330);
  s.cinema_frame=420;
- s.page=1;
- write_frame("05d_potheads_dance",&s,420);
- s.cinema_frame=600;
- s.page=2;
- write_frame("05e_potheads_gratitude",&s,600);
- s.cinema_frame=720;
- s.page=3;
- write_frame("05f_potheads_after_hours",&s,720);
- /* Native renderer frames cover the entire authored floor routine and exit.
-    The companion opening.mp4 is captured separately from the running ROM. */
- s.cinema_frame=780;
- write_frame("05fa_potheads_inverted",&s,780);
- s.cinema_frame=860;
- s.page=4;
- write_frame("05fb_potheads_bridge",&s,860);
- s.cinema_frame=990;
- write_frame("05fc_potheads_support_change",&s,990);
- s.cinema_frame=1110;
- s.page=5;
- write_frame("05fd_potheads_leg_sweep",&s,1110);
+ write_frame("05c_potheads_closeup",&s,420);
+ write_frame("05_story_arrival",&s,420);
+ s.cinema_frame=660;s.page=1;
+ write_frame("05d_potheads_dance",&s,660);
+ s.page=2;s.studio_cursor=STORY_OPENING_INSERT_TAG;
+ s.studio_tab=33u;s.cinema_frame=572u;
+ write_frame("05e_potheads_gratitude",&s,572u);
+ s.studio_tab=105u;s.cinema_frame=644u;
+ write_frame("05ea_potheads_sun_reveal",&s,644u);
+ s.studio_tab=131u;s.cinema_frame=670u;
+ write_frame("05eb_potheads_sun_flash",&s,670u);
+ s.studio_tab=(uint8_t)(CINE_OPEN_SUN_TICKS+18u+1u);s.cinema_frame=690u;
+ write_frame("05ec_potheads_shadow_traffic",&s,690u);
+ s.studio_tab=(uint8_t)(CINE_OPEN_SUN_TICKS+64u+1u);s.cinema_frame=736u;
+ write_frame("05ed_potheads_traffic_rear",&s,736u);
+ s.studio_tab=s.studio_cursor=0u;
+ s.cinema_frame=960;s.page=3;
+ write_frame("05f_potheads_after_hours",&s,960);
+ s.cinema_frame=1020;
+ write_frame("05fa_potheads_inverted",&s,1020);
+ s.cinema_frame=1100;s.page=4;
+ write_frame("05fb_potheads_bridge",&s,1100);
  s.cinema_frame=1230;
- s.page=6;
- write_frame("05fe_potheads_right_exit",&s,1230);
- s.cinema_frame=1273;
- write_frame("05ff_potheads_final",&s,1273);
+ write_frame("05fc_potheads_support_change",&s,1230);
+ s.cinema_frame=1350;s.page=5;
+ write_frame("05fd_potheads_leg_sweep",&s,1350);
+ s.cinema_frame=1470;s.page=6;
+ write_frame("05fe_potheads_right_exit",&s,1470);
+ s.cinema_frame=CINE_OPEN_SOURCE_END;
+ write_frame("05ff_potheads_final",&s,CINE_OPEN_SOURCE_END);
+ s.cinema_frame=CINE_OPEN_SOURCE_END+12u;
+ write_frame("05fg_potheads_authored_roll",&s,CINE_OPEN_SOURCE_END+12u);
+ s.cinema_frame=CINE_OPEN_END;
+ write_frame("05fh_potheads_after_roll",&s,CINE_OPEN_END);
  done(&s);
  /* Engine-produced performance frames; these are not Photoshop mockups.
     Additional story scenes share camera rigs and all their world props. */
@@ -284,8 +402,17 @@ int main(int argc,char **argv){
  write_frame("16_advanced_studio_order",&s,135);
  s.studio_tab=STUDIO_LYRICS;
  write_frame("17_advanced_studio_lyrics",&s,148);
- s.studio_tab=STUDIO_CHOIR;
- write_frame("17a_advanced_studio_choir",&s,148);
+ s.studio_tab=STUDIO_MIX;s.studio_cursor=1;
+ write_frame("17a_advanced_studio_mixer",&s,148);
+ {Story basic=s;basic.song_steps=1u;basic.activity_choice=0;
+  write_frame("17b_basic_studio_mixer",&basic,148);}
+ /* Native gallery snapshots of the actual new activity painters. */
+ {Story art=s;art.activity=STORY_ACT_PAINT;art.cinema=CINE_ART;art.art_steps=2u;
+  art.activity_choice=STORY_PAINT_WARM|1u;art.studio_tab=2u;
+  write_frame("17c_rooftop_workshop",&art,100);
+  art.activity=0;art.cinema=CINE_NONE;art.paused=1;art.choice=STORY_FIELD_GUIDE_ACTIVE;
+  write_frame("17d_field_guide_map",&art,100);
+ }
  /* Additional actual in-game plot states exercise the expanded native
     cinematics; no art is fabricated for the screenshot pipeline. */
  s.activity=0;s.activity_choice=0;s.dialogue=0;s.ended=0;
@@ -369,6 +496,23 @@ int main(int argc,char **argv){
  }
  s.paused=1;s.choice=STORY_NEIGHBORHOOD_JOURNAL;
  write_frame("42_neighborhood_journal",&s,90);
+ /* Actual entrances, physical room movement, and puzzle screens. */
+ story_new(&s,0);s.dialogue=0;s.cinema=CINE_NONE;s.flags=STORY_ALL;
+ for(unsigned id=0;id<14u;id++){
+  char name[64];in_open(&s,id);
+  snprintf(name,sizeof name,"45_workshop_%02u_entry",id+1u);write_frame(name,&s,90);
+  in_seek(&s,'>');in_press(&s,IN_A);
+  snprintf(name,sizeof name,"45_workshop_%02u_workroom",id+1u);write_frame(name,&s,90);
+  for(unsigned step=0;step<3u;step++){
+   in_seek(&s,(char)('1'+step));in_press(&s,IN_A);
+   snprintf(name,sizeof name,"45_workshop_%02u_game_%u",id+1u,step+1u);write_frame(name,&s,90);
+   in_solve(&s,id,step);in_press(&s,IN_A);
+  }
+  in_press(&s,IN_B);assert(!s.activity);
+ }
+ capture_spare_chair(0);
+ capture_spare_chair(1);
+ capture_bore_stamp();
  puts("Actual Danny Steel story renderer gallery generated");
  return 0;
 }

@@ -6,14 +6,14 @@
  *        [--read-dialogue] (or use --seconds NUMBER instead of seconds)
  * Encode: python3 tools/encode_opening_film.py NEW_DIRECTORY
  *
- * The default is 24 seconds. Every emulated video interval is retained,
+ * The default is 34 seconds. Every emulated video interval is retained,
  * including repeated displayed pages. PPM pixels come from mGBA's completed
  * 240x160 video buffer, never from a host version of the game's renderer.
  * ELF symbols are read-only startup/verification probes. This tool neither
  * writes game memory nor loads a save, cheat, patch or user configuration.
  * By default only START, A (New Game), A (slot one), and releases are sent.
  * --read-dialogue adds six one-video-frame A taps after the cinematic clock
- * reaches 150,300,480,810,1020,1200. Each tap advances one caption naturally;
+ * reaches 210,540,936,1266,1476,1656. Each tap advances one caption naturally;
  * none is sent on the final page. Clock continuity is checked throughout.
  * Audio is emulated normally but not included in this film.
  */
@@ -33,9 +33,9 @@
 #include <string.h>
 #include <sys/stat.h>
 
-enum { WIDTH=240, HEIGHT=160, KEY_A=1, KEY_START=8, DEFAULT_SECONDS=24,
+enum { WIDTH=240, HEIGHT=160, KEY_A=1, KEY_START=8, DEFAULT_SECONDS=34,
        DIALOGUE_STEPS=6 };
-static const unsigned dialogue_beats[DIALOGUE_STEPS]={150u,300u,480u,810u,1020u,1200u};
+static const unsigned dialogue_beats[DIALOGUE_STEPS]={210u,540u,936u,1266u,1476u,1656u};
 typedef struct { uint32_t address, size; } Symbol;
 typedef struct { Symbol game, ticks, active, read, write, dropped; } Symbols;
 typedef struct {
@@ -322,7 +322,7 @@ static int metadata(const char *directory, const char *rom_path,
             "  \"displayed_page_flips\": %u,\n  \"changed_video_frames\": %u,\n"
             "  \"first_dialogue_page\": %u,\n  \"last_dialogue_page\": %u,\n"
             "  \"read_dialogue\": %s,\n  \"dialogue_presses\": %u,\n"
-            "  \"dialogue_cues\": %s,\n  \"max_cinema_clock_error_ticks\": %u,\n"
+            "  \"max_cinema_clock_error_ticks\": %u,\n"
             "  \"input_samples_dropped\": %u,\n"
             "  \"game_memory_writes\": false,\n  \"audio_included\": false,\n"
             "  \"capture_start\": \"first complete video frame beginning with the opening runtime active\",\n"
@@ -332,14 +332,16 @@ static int metadata(const char *directory, const char *rom_path,
             (double)frequency/cycles,requested_seconds,(double)frames*cycles/frequency,
             first->video,last->video,first->game.cinema_frame,last->game.cinema_frame,
             flips,changed,first->game.page,last->game.page,read_dialogue?"true":"false",
-            dialogue_presses,read_dialogue?"[150, 300, 480, 810, 1020, 1200]":"[]",
-            max_clock_error,last->dropped);
+            dialogue_presses,max_clock_error,last->dropped);
     for (unsigned i=0;i<input_count;i++)
         fprintf(file,"    {\"video_frame\": %u, \"keys\": %u, \"cinema_frame\": %u, "
                 "\"dialogue_page\": %u, \"cue_cinema_frame\": %u}%s\n",
                 inputs[i].video,inputs[i].keys,inputs[i].cinema_frame,
                 inputs[i].dialogue_page,inputs[i].cue,i+1u<input_count?",":"");
-    fputs("  ]\n}\n",file);
+    fputs("  ],\n  \"dialogue_cues\": [",file);
+    if(read_dialogue)for(unsigned i=0;i<DIALOGUE_STEPS;i++)
+        fprintf(file,"%s%u",i?", ":"",dialogue_beats[i]);
+    fputs("]\n}\n",file);
     int ok=!ferror(file);
     if (fclose(file)) ok=0;
     return ok;
@@ -347,7 +349,7 @@ static int metadata(const char *directory, const char *rom_path,
 
 static void usage(const char *program) {
     fprintf(stderr,"usage: %s ROM MATCHING_ELF NEW_DIRECTORY [seconds] [--read-dialogue]\n"
-            "       seconds defaults to 24; --seconds NUMBER is also accepted\n",program);
+            "       seconds defaults to %d; --seconds NUMBER is also accepted\n",program,DEFAULT_SECONDS);
 }
 static int options(int argc, char **argv, double *seconds, unsigned *read_dialogue) {
     unsigned duration_seen=0;
@@ -394,7 +396,7 @@ int main(int argc, char **argv) {
     }
     FILE *timeline=output_file(argv[3],"frames.csv");
     if (!timeline) { free(rom_path); free(elf_path); return 2; }
-    fputs("frame,seconds,video_frame,cinema_frame,clock_ticks,dialogue_page,queue_depth,display_page,input_dropped\n",timeline);
+    fputs("frame,seconds,video_frame,cinema_frame,clock_ticks,dialogue_page,queue_depth,display_page,input_dropped,film_tick,montage_tick\n",timeline);
     mLogSetDefaultLogger(&logger);
     struct mCore *core=mCoreFind(rom_path);
     if (!core) { fputs("No GBA core for ROM\n",stderr); fclose(timeline); return 2; }
@@ -492,9 +494,12 @@ int main(int argc, char **argv) {
         previous_page=page;
         memcpy(previous,capture->completed_pixels,WIDTH*HEIGHT*sizeof(*previous));
         if (!write_frame(argv[3],frame,capture->completed_pixels)) goto finish;
-        if (fprintf(timeline,"%u,%.12f,%u,%u,%u,%u,%u,%u,%u\n",frame,
+        int montage=story_opening_insert_active(&last.game)?
+                    story_opening_insert_elapsed(&last.game):-1;
+        if (fprintf(timeline,"%u,%.12f,%u,%u,%u,%u,%u,%u,%u,%u,%d\n",frame,
                     (double)frame*cycles/frequency,last.video,last.game.cinema_frame,
-                    last.ticks,last.game.page,last.depth,page?1u:0u,last.dropped)<0) goto finish;
+                    last.ticks,last.game.page,last.depth,page?1u:0u,last.dropped,
+                    story_opening_film_tick(&last.game,last.game.cinema_frame),montage)<0) goto finish;
     }
     if (held_cue) keys(core,&symbols,0u,held_cue);
     if (read_dialogue && last.game.cinema_frame>=dialogue_beats[DIALOGUE_STEPS-1u]+12u &&

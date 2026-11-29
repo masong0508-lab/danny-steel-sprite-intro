@@ -1,6 +1,8 @@
 #include "hd_canvas.h"
+#include "hd_iso_bounds.h"
 #include "hd_isometric_atlas.h"
 #include "hd_world_atlas.h"
+#include "hd_scene_geometry.h"
 #include <assert.h>
 #include <stdint.h>
 #include <stdio.h>
@@ -116,6 +118,73 @@ static void verify_iso_copies(void){
  }
  printf("isometric ROM copies: %u exact golden-byte clipping/alignment cases\n",cases);
 }
+static void verify_tree_copies(void){
+ /* Fixed hashes from the original per-pixel tree painter. A bad span
+    cannot become its own source of truth for the clipping checks. */
+ static const uint32_t original_hash[3][2]={
+  {0xc3b471a0u,0xf215ec67u},{0x54300a99u,0xf7dadd94u},
+  {0xeaf92de6u,0xbbf0b358u}
+ };
+ enum { WIDTH=32,HEIGHT=38,GUARD=64 };
+ static _Alignas(4) uint8_t expected[HD_BYTES+GUARD*2+4];
+ static _Alignas(4) uint8_t actual[HD_BYTES+GUARD*2+4];
+ static const int xs[]={-33,-32,-31,-3,0,1,104,208,209,239,240};
+ static const int ys[]={-39,-38,-37,-1,0,64,122,123,159,160};
+ uint8_t original[WIDTH*HEIGHT];
+ unsigned cases=0;
+ for(unsigned kind=0;kind<3u;kind++)for(unsigned phase=0;phase<2u;phase++){
+  memset(guarded.pixel,64,HD_BYTES);
+  hd_world_tree_art(guarded.pixel,120,100,kind,phase);
+  uint32_t hash=2166136261u;
+  for(int y=0;y<HEIGHT;y++)for(int x=0;x<WIDTH;x++){
+   uint8_t ink=guarded.pixel[(64+y)*HD_W+104+x];
+   original[y*WIDTH+x]=ink;
+   hash=(hash^ink)*16777619u;
+  }
+  assert(hash==original_hash[kind][phase]);
+  for(unsigned align=0;align<4u;align++)
+   for(unsigned xi=0;xi<sizeof xs/sizeof xs[0];xi++)
+    for(unsigned yi=0;yi<sizeof ys/sizeof ys[0];yi++){
+     memset(expected,0xA7,sizeof expected);
+     memset(actual,0xA7,sizeof actual);
+     uint8_t *want=expected+GUARD+align,*got=actual+GUARD+align;
+     memset(want,HD_INK,HD_BYTES);memset(got,HD_INK,HD_BYTES);
+     int left=xs[xi],top=ys[yi];
+     for(int y=0;y<HEIGHT;y++)for(int x=0;x<WIDTH;x++){
+      int xx=left+x,yy=top+y;
+      uint8_t ink=original[y*WIDTH+x];
+      if(ink<64u&&(unsigned)xx<HD_W&&(unsigned)yy<HD_H)
+       want[yy*HD_W+xx]=ink;
+     }
+     hd_world_tree_art(got,left+WIDTH/2,top+36,kind,phase);
+     assert(memcmp(expected,actual,sizeof expected)==0);
+     cases++;
+    }
+ }
+ printf("isometric trees: %u exact golden-byte transparency/alignment cases\n",cases);
+}
+static void verify_landscape_horizon(void){
+ enum { SKY_BYTES=52*HD_W };
+ static uint8_t sky[SKY_BYTES];
+ Story s;story_new(&s,0);
+ s.x=s.prev_x=50;s.y=s.prev_y=7;s.dialogue=0;s.cinema=CINE_NONE;
+ clear();hd_isometric_draw(guarded.pixel,&s,100u);checksum_with(1000u);
+ memcpy(sky,guarded.pixel,sizeof sky);
+ /* Change Danny's facing without touching the fixed overhead camera. */
+ for(unsigned facing=1;facing<4u;facing++){
+  s.facing=(uint8_t)facing;
+  clear();hd_isometric_draw(guarded.pixel,&s,100u);checksum_with(1000u);
+  assert(memcmp(sky,guarded.pixel,sizeof sky)==0);
+ }
+ /* On the first animation tick the camera is still at the previous cell. */
+ s.facing=2;s.x=49;s.anim=4;
+ clear();hd_isometric_draw(guarded.pixel,&s,100u);checksum_with(1000u);
+ assert(memcmp(sky,guarded.pixel,sizeof sky)==0);
+ s.x=s.prev_x=47;s.anim=0;
+ clear();hd_isometric_draw(guarded.pixel,&s,100u);checksum_with(1000u);
+ assert(memcmp(sky,guarded.pixel,sizeof sky)!=0);
+ puts("overhead countryside horizon follows position, independent of facing");
+}
 /* Exhaustively prove the monotone visible-span traversal visits exactly
    the same world tiles in the same painter order as the original loops.
    This host-only test also exercises negative/off-map coordinates. */
@@ -176,8 +245,33 @@ static void verify_visible_spans(void){
  assert(views==STORY_W*STORY_H);
  puts("isometric visible spans: all 432 camera cells preserve original tile order and pixels");
 }
+extern int hd_iso_furniture_index_valid(void);
+static void verify_visible_prefixes(void){
+ unsigned samples=0;
+ for(int sx=-2048;sx<=320;sx++)for(int sy=-480;sy<=180;sy+=7){
+  int ref=0;
+  while(sx+16*ref<=-32||sy+8*ref<=-18)ref++;
+  assert(hd_iso_ground_prefix(sx,sy)==ref);
+  samples++;
+ }
+ for(int sx=-2048;sx<=320;sx++){
+  int a=0,b=0;
+  while(sx+32*a<=-48)a++;
+  while(sx+32*b<-64)b++;
+  assert(hd_iso_prefix(sx,-48,5u)==a);
+  assert(hd_iso_prefix(sx,-65,5u)==b);
+ }
+ for(unsigned seed=0;seed<STORY_WORLD_LAYOUTS;seed++){
+  story_world_set(seed);assert(hd_iso_furniture_index_valid());
+ }
+ story_world_set(0);
+ printf("Isometric clipping: %u exact prefixes and furniture lookup in all %u worlds\n",samples,STORY_WORLD_LAYOUTS);
+}
 int main(void){
+ verify_visible_prefixes();
  verify_iso_copies();
+ verify_tree_copies();
+ verify_landscape_horizon();
  verify_visible_spans();
  Story s;story_new(&s,0);
  s.cinema=CINE_NONE;s.dialogue=0;s.activity=0;s.battle=0;
@@ -238,9 +332,9 @@ int main(void){
    assert(views[f]!=views[g]); /* directions remain distinguishable */
  }
  assert(checks>=24u);
- /* Actual walkable steps into and out of the shop lane. Explicit screen
-    anchors cover both signs of fractional depth and all three gait
-    offsets, so a destination-only cutaway cannot regress moving actors. */
+ /* Actual walkable steps into and out of the shop lane. Every layer
+    now follows the fractional camera, and Danny remains centered. The
+    old anchors still describe the equivalent untranslated geometry. */
  const int walks[][8]={
   {20,11,19,11,3,108,82,0},{20,11,19,11,2,112,84,0},
   {20,11,19,11,1,116,86,0},{19,11,20,11,3,132,94,1},
@@ -255,8 +349,10 @@ int main(void){
   s.x=(uint8_t)w[0];s.y=(uint8_t)w[1];
   s.prev_x=(uint8_t)w[2];s.prev_y=(uint8_t)w[3];
   s.anim=(uint8_t)w[4];s.facing=(uint8_t)w[7];
-  readable_player(&s,100u,w[5],w[6]);
-  readable_player(&s,107u,w[5],w[6]);
+  HdSceneCamera camera=hd_scene_camera(&s);
+  assert(120+camera.iso_x==w[5]&&88+camera.iso_y==w[6]);
+  readable_player(&s,100u,120,88);
+  readable_player(&s,107u,120,88);
  }
  /* Route cues must be tied to the objective's real town tile. With
     identical weather and camera, changing story progress changes the

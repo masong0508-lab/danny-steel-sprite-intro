@@ -1,4 +1,5 @@
 #include "hd_canvas.h"
+#include "hd_actor_acting.h"
 
 /* Native character drawing uses a handful of filled planes, not a scaled
    bitmap. Endpoints are the same world-space acting anchors used by the
@@ -36,7 +37,9 @@ static void limb(uint8_t *p,int sx,int sy,int ex,int ey,int wx,int wy,
 /* Roles: Danny 1, Mara 2, archivist 3, witness 4, doctor 5.
    Gestures: listening 0, speaking 1, walking 2, reaching 3, reflective 5,
    worried 7. The foot and hand positions remain shared with the scenes. */
-void hd_actor_stage(uint8_t *p,int x,int feet,int role,unsigned frame,int emotion){
+static void stage_actor(uint8_t *p,int x,int feet,int role,unsigned frame,
+                        int emotion,int speaking,int gaze,int prop_arm){
+ gaze=(gaze>0)-(gaze<0);
  int walk=emotion==2;
  unsigned phase=(frame/4u)&7u;
  static const int8_t strides[8]={-5,-3,0,3,5,3,0,-3};
@@ -46,7 +49,9 @@ void hd_actor_stage(uint8_t *p,int x,int feet,int role,unsigned frame,int emotio
  int other_lift=walk?lifts[(phase+4u)&7u]:0;
  /* Contact and passing beats alternate; at least one foot stays planted. */
  if(lift&&other_lift){if(phase&4u)other_lift=0;else lift=0;}
- int fy=feet+(walk?0:(int)((frame/38u)&1u));
+ HdActingAnchor anchor=hd_acting_anchor(feet,frame,walk);
+ int fy=anchor.torso,ground=anchor.ground;
+ int mouth=hd_acting_mouth(frame,(unsigned)role,speaking?1:0);
  unsigned coat=role==1?HD_RED:role==2?HD_GLASS:
                role==3?HD_STONE_LIT:role==4?HD_LEAF_DARK:HD_PLASTER_LIT;
  unsigned dark=role==1?HD_RED_SHADE:role==2?HD_ROAD_COOL:
@@ -57,14 +62,14 @@ void hd_actor_stage(uint8_t *p,int x,int feet,int role,unsigned frame,int emotio
                role==4?HD_BARK:HD_INK;
  hd_ellipse(p,x+1,feet+1,15,2,HD_SHADOW);
  /* Full trouser legs, bent knees and planted soles replace stick ankles. */
- limb(p,x-5,fy-24,x-6+stride/2,fy-13,x-6+stride,fy-4-lift,
+ limb(p,x-5,fy-24,x-6+stride/2,ground-13,x-6+stride,ground-4-lift,
       5,HD_INK,HD_BRICK_DARK,HD_ROAD_COOL);
- limb(p,x+5,fy-24,x+6-stride/2,fy-13,x+6-stride,
-      fy-4-other_lift,5,HD_INK,HD_STONE_DARK,HD_ROAD);
- hd_rect(p,x-10+stride,fy-4-lift,10,4,HD_INK);
- hd_rect(p,x+2-stride,fy-4-other_lift,11,4,HD_INK);
- hd_rect(p,x-9+stride,fy-2-lift,6,1,HD_STONE_DARK);
- hd_rect(p,x+4-stride,fy-2-other_lift,7,1,HD_STONE_DARK);
+ limb(p,x+5,fy-24,x+6-stride/2,ground-13,x+6-stride,
+      ground-4-other_lift,5,HD_INK,HD_STONE_DARK,HD_ROAD);
+ hd_rect(p,x-10+stride,ground-4-lift,10,4,HD_INK);
+ hd_rect(p,x+2-stride,ground-4-other_lift,11,4,HD_INK);
+ hd_rect(p,x-9+stride,ground-2-lift,6,1,HD_STONE_DARK);
+ hd_rect(p,x+4-stride,ground-2-other_lift,7,1,HD_STONE_DARK);
  /* Sloping shoulders, a narrow waist and uneven hem define the garment. */
  plane(p,x,fy-47,-5,5,-13,12,6,HD_INK);
  plane(p,x,fy-42,-13,12,-10,10,21,HD_INK);
@@ -95,11 +100,13 @@ void hd_actor_stage(uint8_t *p,int x,int feet,int role,unsigned frame,int emotio
  limb(p,x+10,fy-42,elx,ely,wx,wy,4,dark,coat,light);
  hd_rect(p,wx-2,wy-1,5,4,HD_SKIN);
  hd_rect(p,wx-1,wy,3,1,HD_SKIN_LIT);
- int other_x=x-17+(walk?stride:0),other_y=fy-28+(walk?lift*2:0);
- limb(p,x-10,fy-42,x-14+(walk?stride/2:0),fy-35,
-      other_x,other_y,4,dark,coat,light);
- hd_rect(p,other_x-2,other_y-1,5,5,HD_SKIN);
- hd_pixel(p,other_x-1,other_y,HD_SKIN_LIT);
+ if(!prop_arm){
+  int other_x=x-17+(walk?stride:0),other_y=fy-28+(walk?lift*2:0);
+  limb(p,x-10,fy-42,x-14+(walk?stride/2:0),fy-35,
+       other_x,other_y,4,dark,coat,light);
+  hd_rect(p,other_x-2,other_y-1,5,5,HD_SKIN);
+  hd_pixel(p,other_x-1,other_y,HD_SKIN_LIT);
+ }
  /* Neck, collar and hair are behind the tapered jaw. */
  hd_rect(p,x-3,fy-51,7,7,HD_BRICK_LIT);
  hd_rect(p,x-2,fy-49,4,4,HD_SKIN);
@@ -150,6 +157,14 @@ void hd_actor_stage(uint8_t *p,int x,int feet,int role,unsigned frame,int emotio
   hd_rect(p,x-9,fy-61,2,8,HD_STONE_DARK);
   hd_rect(p,x+7,fy-61,2,5,HD_STONE);
   hd_line(p,x-6,fy-63,x+4,fy-63,HD_STONE_DARK);
+ }else if(role==1){
+  /* Danny's full swept crown and short temple hair. */
+  plane(p,x,fy-69,-4,2,-8,7,4,HD_HAIR);
+  plane(p,x,fy-65,-9,9,-8,7,4,HD_HAIR);
+  hd_line(p,x-5,fy-67,x+2,fy-68,HD_BARK);
+  hd_line(p,x-6,fy-65,x-1,fy-66,HD_BRICK);
+  hd_rect(p,x-8,fy-61,2,6,HD_HAIR);
+  hd_rect(p,x+7,fy-62,2,5,HD_HAIR);
  }else{
   plane(p,x,fy-67,-4,2,-9,7,4,hair);
   plane(p,x,fy-63,-10,7,-7,5,3,hair);
@@ -162,6 +177,12 @@ void hd_actor_stage(uint8_t *p,int x,int feet,int role,unsigned frame,int emotio
   hd_line(p,x-5,fy-42,x+8,fy-24,HD_COPPER);
   hd_rect(p,x+5,fy-26,7,8,HD_BARK);
   hd_rect(p,x+6,fy-25,5,2,HD_COPPER);
+  hd_line(p,x-7,fy-47,x-6,fy-42,HD_INK);
+  hd_line(p,x+7,fy-47,x+6,fy-42,HD_INK);
+  hd_ellipse(p,x-6,fy-42,3,3,HD_INK);
+  hd_ellipse(p,x+6,fy-42,3,3,HD_INK);
+  hd_pixel(p,x-6,fy-43,HD_ROAD_COOL);
+  hd_pixel(p,x+6,fy-43,HD_STONE_DARK);
  }else if(role==5){
   hd_line(p,x-5,fy-44,x-1,fy-36,HD_PAPER);
   hd_line(p,x+5,fy-44,x+1,fy-36,HD_PAPER);
@@ -169,12 +190,23 @@ void hd_actor_stage(uint8_t *p,int x,int feet,int role,unsigned frame,int emotio
   hd_rect(p,x+4,fy-33,4,4,HD_PAPER);
   hd_pixel(p,x+5,fy-32,HD_RED);
  }
- int blink=(frame%111u)>=105u;
- if(!blink){
+ int blink=hd_acting_eye(frame,(unsigned)role);
+ if(blink==0){
   hd_rect(p,x-5,fy-57,3,1,HD_INK);
   hd_rect(p,x+3,fy-57,3,1,HD_INK);
-  hd_pixel(p,x-4,fy-56,HD_PAPER);
-  hd_pixel(p,x+4,fy-56,HD_SKIN_LIT);
+  if(gaze){
+   hd_pixel(p,x-4+gaze,fy-56,HD_INK);
+   hd_pixel(p,x+4+gaze,fy-56,HD_INK);
+   hd_pixel(p,x-4-gaze,fy-56,HD_SKIN_LIT);
+  }else{
+   hd_pixel(p,x-4,fy-56,HD_PAPER);
+   hd_pixel(p,x+4,fy-56,HD_SKIN_LIT);
+  }
+ }else if(blink==1){
+  hd_rect(p,x-5,fy-57,3,1,HD_BARK);
+  hd_rect(p,x+3,fy-57,3,1,HD_BARK);
+  hd_pixel(p,x-4+gaze,fy-56,HD_INK);
+  hd_pixel(p,x+4+gaze,fy-56,HD_INK);
  }else{
   hd_line(p,x-5,fy-56,x-2,fy-56,HD_BARK);
   hd_line(p,x+3,fy-56,x+5,fy-56,HD_BARK);
@@ -191,9 +223,24 @@ void hd_actor_stage(uint8_t *p,int x,int feet,int role,unsigned frame,int emotio
   hd_line(p,x-6,fy-60,x-2,fy-59,HD_BARK);
   hd_line(p,x+2,fy-59,x+6,fy-60,HD_BARK);
  }
- hd_rect(p,x-2,fy-50,5,1,HD_BARK);
- if(emotion==1&&((frame/11u)&1u))hd_rect(p,x-1,fy-50,3,2,HD_BRICK_DARK);
- else hd_rect(p,x-1,fy-49,3,1,HD_SKIN_LIT);
+ if(role==1){
+  /* Sideburns connect to the warm tapered jaw and mustache. */
+  hd_line(p,x-7,fy-57,x-6,fy-51,HD_HAIR);
+  hd_line(p,x+7,fy-57,x+6,fy-51,HD_HAIR);
+  plane(p,x,fy-52,-6,6,-5,5,4,HD_HAIR);
+  plane(p,x,fy-48,-5,5,-2,3,3,HD_BARK);
+  hd_line(p,x-4,fy-49,x+3,fy-49,HD_BRICK);
+  hd_line(p,x-3,fy-48,x+2,fy-47,HD_COPPER);
+  hd_rect(p,x-3,fy-51,7,1,HD_HAIR);
+  hd_rect(p,x-2,fy-50,5,1,HD_BRICK_DARK);
+  if(mouth==2)hd_rect(p,x-1,fy-50,3,2,HD_INK);
+  else if(mouth==1)hd_rect(p,x-1,fy-50,3,1,HD_INK);
+ }else{
+  hd_rect(p,x-2,fy-50,5,1,HD_BARK);
+  if(mouth==2)hd_rect(p,x-1,fy-50,3,2,HD_BRICK_DARK);
+  else if(mouth==1)hd_rect(p,x-1,fy-50,3,1,HD_INK);
+  else hd_rect(p,x-1,fy-49,3,1,HD_SKIN_LIT);
+ }
  if(emotion==5){
   hd_line(p,x+21,fy-39,x+9,fy-42,HD_SKIN);
   hd_line(p,x+21,fy-38,x+9,fy-41,HD_SKIN_LIT);
@@ -203,8 +250,17 @@ void hd_actor_stage(uint8_t *p,int x,int feet,int role,unsigned frame,int emotio
  }
 }
 
-void hd_actor_closeup(uint8_t *p,int x,int base,int role,
-                      unsigned frame,int emotion){
+void hd_actor_stage_directed(uint8_t *p,int x,int feet,int role,unsigned frame,
+                             int emotion,int speaking,int gaze){
+ stage_actor(p,x,feet,role,frame,emotion,speaking,gaze,0);
+}
+void hd_actor_clerk_at_stamp(uint8_t *p,int x,int feet,unsigned frame,int speaking){
+ /* The desk shot supplies the complete working sleeve from its shoulder. */
+ stage_actor(p,x,feet,3,frame,0,speaking,-2,1);
+}
+
+void hd_actor_closeup_directed(uint8_t *p,int x,int base,int role,
+                      unsigned frame,int emotion,int speaking,int gaze){
  unsigned jacket=role==1?HD_RED:role==2?HD_GLASS:
                  role==3?HD_STONE_LIT:role==4?HD_LEAF_DARK:HD_PLASTER_LIT;
  unsigned shadow=role==1?HD_RED_SHADE:role==2?HD_ROAD_COOL:
@@ -214,6 +270,7 @@ void hd_actor_closeup(uint8_t *p,int x,int base,int role,
  unsigned hair=role==2?HD_BARK:role==3?HD_STONE_DARK:
                role==4?HD_BARK:HD_INK;
  int y=base-(int)((frame/27u)&1u);
+ int mouth=hd_acting_mouth(frame,(unsigned)role,speaking?1:0);
  /* The torso reaches the lower matte. Broad shadow shapes describe the
     shoulder and chest; a few seams are kept off the lit fabric planes. */
  plane(p,x,y-51,-12,12,-32,31,13,HD_INK);
@@ -278,6 +335,18 @@ void hd_actor_closeup(uint8_t *p,int x,int base,int role,
   hd_rect(p,x+11,y+5,16,14,HD_BARK);
   hd_rect(p,x+12,y+6,14,3,HD_COPPER);
   hd_rect(p,x+17,y+9,4,3,HD_GOLD);
+  /* Headphones lie around the neck behind the head. */
+  hd_line(p,x-12,y-48,x-15,y-40,HD_INK);
+  hd_line(p,x+12,y-48,x+15,y-40,HD_INK);
+  hd_line(p,x-15,y-40,x-11,y-34,HD_ROAD_COOL);
+  hd_line(p,x+15,y-40,x+11,y-34,HD_ROAD_COOL);
+  hd_ellipse(p,x-12,y-34,6,8,HD_INK);
+  hd_ellipse(p,x+12,y-34,6,8,HD_INK);
+  hd_ellipse(p,x-12,y-34,4,6,HD_ROAD);
+  hd_ellipse(p,x+12,y-34,4,6,HD_ROAD);
+  hd_line(p,x-15,y-38,x-15,y-32,HD_STONE_DARK);
+  hd_line(p,x+14,y-38,x+14,y-32,HD_ROAD_COOL);
+  hd_pixel(p,x+15,y-32,HD_GLASS_LIT);
  }else if(role==2){
   /* Mara's scarf has its own folded teal silhouette, with the pendant
      sitting in front of the cloth instead of floating at the neckline. */
@@ -320,6 +389,22 @@ void hd_actor_closeup(uint8_t *p,int x,int base,int role,
  }
  /* Hand-authored forehead, cheek and jaw planes replace the balloon
     face. One broad lit plane and one quiet shadow preserve the volumes. */
+ if(role==1){
+  /* Taller forehead, soft cheeks and rounded jaw from the photo. */
+  plane(p,x,y-98,-9,8,-18,17,13,HD_BARK);
+  plane(p,x,y-85,-18,17,-16,18,25,HD_BARK);
+  plane(p,x,y-60,-16,18,-7,8,16,HD_BARK);
+  plane(p,x,y-96,-8,7,-16,15,12,HD_SKIN);
+  plane(p,x,y-84,-16,15,-14,16,24,HD_SKIN);
+  plane(p,x,y-60,-14,16,-6,7,14,HD_SKIN);
+  plane(p,x,y-89,-8,0,-13,0,14,HD_SKIN_LIT);
+  plane(p,x,y-75,-12,0,-9,1,13,HD_SKIN_LIT);
+  plane(p,x,y-83,12,15,10,16,23,HD_BRICK_LIT);
+  hd_rect(p,x-19,y-75,4,10,HD_SKIN);
+  hd_rect(p,x-19,y-72,2,5,HD_BRICK_LIT);
+  hd_rect(p,x+16,y-73,3,8,HD_BRICK_LIT);
+  hd_pixel(p,x-9,y-68,HD_BRICK);
+ }else{
  plane(p,x,y-96,-8,8,-18,17,12,HD_BARK);
  plane(p,x,y-84,-18,17,-16,18,24,HD_BARK);
  plane(p,x,y-60,-16,18,-6,8,15,HD_BARK);
@@ -335,6 +420,7 @@ void hd_actor_closeup(uint8_t *p,int x,int base,int role,
  hd_rect(p,x-19,y-71,2,5,HD_BRICK_LIT);
  hd_rect(p,x+16,y-73,4,8,HD_BRICK_LIT);
  hd_pixel(p,x+17,y-70,HD_SKIN);
+ }
  if(role==2){
   plane(p,x,y-102,-8,9,-20,18,10,hair);
   plane(p,x,y-92,-20,18,-18,-3,11,hair);
@@ -364,6 +450,18 @@ void hd_actor_closeup(uint8_t *p,int x,int base,int role,
   plane(p,x,y-86,13,17,15,18,12,HD_STONE);
   hd_line(p,x-12,y-96,x+4,y-97,HD_STONE_DARK);
   hd_line(p,x-14,y-91,x-4,y-93,HD_ROAD_COOL);
+ }else if(role==1){
+  plane(p,x,y-110,-5,4,-13,11,6,HD_HAIR);
+  plane(p,x,y-104,-13,11,-20,18,8,HD_HAIR);
+  plane(p,x,y-96,-20,18,-17,15,8,HD_HAIR);
+  plane(p,x,y-91,-18,-13,-16,-14,16,HD_HAIR);
+  plane(p,x,y-91,13,18,14,16,14,HD_HAIR);
+  plane(p,x,y-106,-9,-2,-14,-6,8,HD_BARK);
+  hd_line(p,x-11,y-102,x-5,y-107,HD_BRICK);
+  hd_line(p,x-5,y-105,x+1,y-108,HD_BARK);
+  hd_line(p,x+1,y-107,x+8,y-104,HD_BRICK);
+  hd_line(p,x+6,y-103,x+13,y-100,HD_BARK);
+  hd_line(p,x-16,y-97,x-10,y-102,HD_BARK);
  }else{
   plane(p,x,y-104,-4,3,-14,12,7,hair);
   plane(p,x,y-97,-14,12,-21,17,8,hair);
@@ -377,9 +475,9 @@ void hd_actor_closeup(uint8_t *p,int x,int base,int role,
  }
  /* Narrow lids and displaced pupils provide a gaze without giant white
     square eyes. Highlights occupy one pixel, never an entire eyeball. */
- int gaze=emotion==7?-1:emotion==5?1:0;
- int blink=((frame+(unsigned)role*17u)%127u)>=122u;
- if(blink){
+ gaze=gaze<-2?-2:gaze>2?2:gaze;
+ int blink=hd_acting_eye(frame,(unsigned)role);
+ if(blink==2){
   hd_line(p,x-12,y-74,x-5,y-73,HD_BARK);
   hd_line(p,x+5,y-73,x+12,y-74,HD_BARK);
  }else{
@@ -387,19 +485,30 @@ void hd_actor_closeup(uint8_t *p,int x,int base,int role,
      white rectangles on every face. Each gaze retains its animation. */
   int eye_gap=role==2?1:0;
   int right=x+5+eye_gap;
-  hd_rect(p,x-12,y-75,7,2,HD_PAPER);
-  hd_rect(p,right,y-75,7,2,HD_SKIN_LIT);
-  hd_rect(p,x-9+gaze,y-75,2,2,HD_INK);
-  hd_rect(p,right+3+gaze,y-75,2,2,HD_INK);
+  int eye_y=y-75+(blink==1),eye_h=blink==1?1:2;
+  hd_rect(p,x-12,eye_y,7,eye_h,HD_PAPER);
+  hd_rect(p,right,eye_y,7,eye_h,HD_SKIN_LIT);
+  hd_rect(p,x-9+gaze,eye_y,2,eye_h,HD_INK);
+  hd_rect(p,right+3+gaze,eye_y,2,eye_h,HD_INK);
   hd_line(p,x-13,y-74,x-12,y-76,HD_BARK);
   hd_line(p,x-12,y-76,x-6,y-76,HD_INK);
   hd_line(p,right,y-76,right+6,y-76,HD_INK);
-  hd_pixel(p,x-9+gaze,y-75,HD_GLASS);
-  hd_pixel(p,right+3+gaze,y-75,HD_GLASS);
+  if(blink==0){
+   hd_pixel(p,x-9+gaze,eye_y,HD_GLASS);
+   hd_pixel(p,right+3+gaze,eye_y,HD_GLASS);
+  }else{
+   hd_line(p,x-12,y-75,x-6,y-75,HD_BARK);
+   hd_line(p,right,y-75,right+6,y-75,HD_BARK);
+  }
   hd_line(p,x-12,y-72,x-7,y-72,HD_BRICK_LIT);
   hd_line(p,right+1,y-72,right+5,y-72,HD_BRICK_LIT);
  }
- if(emotion==7){
+ if(role==1){
+  hd_line(p,x-13,y-82,x-6,y-82+(emotion==7?2:0),HD_HAIR);
+  hd_line(p,x-12,y-81,x-5,y-81+(emotion==7?1:0),HD_BARK);
+  hd_line(p,x+4,y-81+(emotion==7?1:0),x+13,y-82,HD_HAIR);
+  hd_line(p,x+5,y-80+(emotion==7?1:0),x+12,y-81,HD_BARK);
+ }else if(emotion==7){
   hd_line(p,x-13,y-81,x-5,y-79,HD_BARK);
   hd_line(p,x+5,y-79,x+13,y-82,HD_BARK);
  }else{
@@ -433,9 +542,32 @@ void hd_actor_closeup(uint8_t *p,int x,int base,int role,
  }else{
   hd_line(p,x-13,y-70,x-8,y-69,HD_SKIN);
  }
- if(emotion==1&&((frame/10u)&1u)){
+ if(role==1){
+  /* The beard is a connected silhouette, not scattered stubble dots. */
+  plane(p,x,y-76,-16,-14,-15,-11,10,HD_HAIR);
+  plane(p,x,y-76,14,16,10,16,10,HD_HAIR);
+  plane(p,x,y-66,-15,-11,-14,-7,9,HD_HAIR);
+  plane(p,x,y-66,11,16,8,15,9,HD_HAIR);
+  plane(p,x,y-60,-14,16,-11,13,10,HD_HAIR);
+  plane(p,x,y-50,-11,13,-6,7,8,HD_HAIR);
+  plane(p,x,y-57,-9,8,-7,7,12,HD_BRICK);
+  plane(p,x,y-51,-5,5,-3,4,7,HD_COPPER);
+  hd_line(p,x-10,y-54,x-7,y-47,HD_BRICK);
+  hd_line(p,x+9,y-54,x+7,y-46,HD_BARK);
+  hd_line(p,x-3,y-48,x-2,y-44,HD_BRICK);
+  hd_line(p,x+1,y-49,x+2,y-44,HD_BRICK);
+  hd_line(p,x-6,y-60,x-2,y-61,HD_HAIR);
+  hd_line(p,x-2,y-61,x+1,y-60,HD_HAIR);
+  hd_line(p,x+1,y-60,x+6,y-59,HD_HAIR);
+  hd_rect(p,x-5,y-57,11,3,HD_BRICK_LIT);
+  if(mouth==2){
+   hd_rect(p,x-3,y-56,7,2,HD_INK);
+   hd_rect(p,x-2,y-54,5,1,HD_BRICK_LIT);
+  }else if(mouth==1)hd_rect(p,x-2,y-56,5,1,HD_INK);
+  else hd_line(p,x-4,y-56,x+5,y-56+(emotion==5?1:0),HD_BARK);
+ }else if(mouth){
   hd_line(p,x-5,y-56,x+6,y-56,HD_BARK);
-  hd_rect(p,x-3,y-55,8,3,HD_BRICK_DARK);
+  hd_rect(p,x-3,y-55,8,mouth==2?3:1,HD_BRICK_DARK);
   hd_rect(p,x-1,y-52,5,1,HD_SKIN_LIT);
  }else if(emotion==5){
   hd_line(p,x-5,y-55,x+6,y-54,HD_BARK);
@@ -449,11 +581,7 @@ void hd_actor_closeup(uint8_t *p,int x,int base,int role,
   hd_line(p,x-5,y-55,x+5,y-55,HD_BARK);
   hd_rect(p,x-2,y-52,5,1,HD_SKIN_LIT);
  }
- if(role==1){
-  hd_line(p,x-10,y-55,x-7,y-50,HD_BRICK_LIT);
-  hd_line(p,x+8,y-52,x+11,y-57,HD_BARK);
-  hd_rect(p,x-1,y-48,5,1,HD_BRICK_LIT);
- }
+ /* Danny's warm chin and connected mustache are already painted. */
  /* Fingers lie in front of the cheek at the end of a real forearm. */
  if(emotion==5){
   plane(p,x,y-56,-9,-4,-11,-5,7,HD_SKIN);
@@ -462,4 +590,31 @@ void hd_actor_closeup(uint8_t *p,int x,int base,int role,
   plane(p,x,y-66,12,15,13,18,9,HD_SKIN);
   hd_line(p,x+13,y-65,x+14,y-59,HD_SKIN_LIT);
  }
+}
+
+#include "hd_actor_portrait.h"
+
+void hd_actor_closeup_facing(uint8_t *p,int x,int base,int role,unsigned frame,
+                            int emotion,int speaking,int gaze,int facing){
+ if(!facing){
+  hd_actor_closeup_directed(p,x,base,role,frame,emotion,speaking,gaze);
+  return;
+ }
+ PortraitView view={p,x,base-111-(int)((frame/27u)&1u),facing>0?1:-1};
+ portrait_turned(&view,role,frame,emotion,speaking,gaze);
+}
+
+/* Compatibility callers retain the original face and gesture semantics. */
+void hd_actor_stage_spoken(uint8_t *p,int x,int feet,int role,unsigned frame,int emotion,int speaking){
+ hd_actor_stage_directed(p,x,feet,role,frame,emotion,speaking,0);
+}
+void hd_actor_closeup_spoken(uint8_t *p,int x,int base,int role,unsigned frame,int emotion,int speaking){
+ hd_actor_closeup_directed(p,x,base,role,frame,emotion,speaking,emotion==7?-1:emotion==5?1:0);
+}
+/* Unscripted montage/gallery callers retain their existing pose semantics. */
+void hd_actor_stage(uint8_t *p,int x,int feet,int role,unsigned frame,int emotion){
+ hd_actor_stage_spoken(p,x,feet,role,frame,emotion,emotion==1);
+}
+void hd_actor_closeup(uint8_t *p,int x,int base,int role,unsigned frame,int emotion){
+ hd_actor_closeup_spoken(p,x,base,role,frame,emotion,emotion==1);
 }

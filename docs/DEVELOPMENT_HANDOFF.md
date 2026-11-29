@@ -1,0 +1,255 @@
+# Danny Steele — active development handoff
+
+**Updated:** 2026-11-27. Read this file first when resuming in a new chat.
+This is a persistent source-controlled handoff, not a claim that the
+entire game or every cutscene is complete.
+
+## Repository and verified baseline
+
+- Repository: `masong0508-lab/danny-steel-sprite-intro`.
+- Work branch: `expand/danny-hidden-world-tools-random-new-game-20261127`
+  (PR [#68](https://github.com/masong0508-lab/danny-steel-sprite-intro/pull/68)).
+  The PR remains stacked/draft, not merged to main.
+- Last fully verified source before this pass:
+  `d94176f18013e5591dc122960da1a376596b3a2b`.
+  Screenshot-only follow-up: `a0cdce7beb5dbc595cb2691a802e4f540989e4be`.
+  The prior City Studies ROM is 3,779,324 bytes; SHA256
+  `daf5d68e088e9df5b36bc350eeef64260f0b4ecca17d84938637440726abd28c`.
+  [Verified GBA build](https://github.com/masong0508-lab/danny-steel-sprite-intro/actions/runs/46083747348),
+  [emulator capture](https://github.com/masong0508-lab/danny-steel-sprite-intro/actions/runs/46083747536),
+  [ROM artifact](https://github.com/masong0508-lab/danny-steel-sprite-intro/actions/runs/46083747348/artifacts/15239130475).
+- Previous measured page flips/s: opening 29.466, overhead 14.932,
+  first-person stationary 28.968, first-person walking 15.031.
+  IWRAM static 23,664 / 24,576 allowed; EWRAM 190,768 / 196,608 allowed.
+  Prior opening cache: 1,153,160 bytes, 638 pictures, 11 seek records.
+  These are measured prior results, not projections for new code.
+
+## Current change set: opening-film quality
+
+User priority: clean up the ugly sign warping and body's silhouette and
+proportions; keep the real reference timing and motion, make the opening
+look as polished as possible, and optimize ROM and RAM instead of
+dropping quality.
+
+- `src/potheads_sign_geometry.h`: bounded display-only corner correction
+  and single projective texture map; keep actual arrow tip and crop.
+- `src/potheads_sign_render.h`: single print projection replaces
+  diagonal split; extreme folds remain material-only.
+- `src/hd_potheads_actor.h`: shared-axis torso silhouette, proportional
+  cloth hem, tapered tight-bend limbs. Measured joint and contact tracks
+  remain immutable.
+- `tools/build_potheads_cache.c`: additional compression span candidates;
+  padded-length comparison and smaller raw-packet tie-break. No decoder
+  or save-format changes.
+- `tests/potheads_sign_geometry_test.c` and
+  `tests/potheads_sign_body_raster_test.c`: added projection and contour
+  checks. Fresh CI is required. See [Sign/body notes](POTHEADS_SIGN_BODY_PASS.md).
+
+## Reference provenance and asset limitations
+
+The original `307530.mp4` was previously verified as 548 frames, 1280x720,
+SHA256 `9181173802c83b52e945ea2f7043eb3367ecbf78401c0f76bdf9911fca8971b8`.
+It is not in the public repository. Library searches in this session did
+not recover it or the owner-private cloth/leg/upper-body matte packages.
+If the original or private assets become available, verify their SHA256
+and inspect the actual footage, especially overhead turns, sign release,
+hand plants, inversions, and the final right-edge crop. Do not silently
+invent new observations. `tools/references/potheads_trace.json` is the
+existing reviewed 120-key source-guided annotation; regenerate
+`src/potheads_motion.h` only via `tools/build_potheads_trace.py`.
+Private matte headers remain optional, separate from the source-only
+release. See [opening](POTHEADS_OPENING.md), [costume](POTHEADS_SOURCE_COSTUME.md),
+[lower body](POTHEADS_LOWER_BODY_TRACE.md) and [upper body](POTHEADS_UPPER_BODY_TRACE.md).
+
+## Next action checklist (resume in this order)
+
+1. Query PR #68 current head and Actions **for that source SHA**. Screenshot
+   bot commits are harmless only if the diff is exclusively docs/screenshots.
+   Read failing job logs; correct failures on the existing branch. Do not
+   weaken the strict compiler, palette, guard, RAM, or cache budget gates.
+2. Build the ordinary source-only GBA ROM; validate all 120 exact pose
+   keys, full source timeline, 30-Hz cached frame equality, seek recovery,
+   1.2 MiB ROT3 limit, palette/crop guards, all host gameplay tests and real
+   emulator inputs. The projective live fallback is costlier than the
+   old affine painter; the actual release uses the offline baked cache.
+   Verify cache size and measured cadence rather than assuming improvement.
+3. Inspect actual generated opening.mp4/GIF or extract representative
+   frames at 0–3.3, 3.3–7.1, 7.0–7.6, 9.5–10.9, 11–13.3 and 16.5–18.22
+   source-relative seconds (add 180 cinema ticks for descent). Compare with
+   the previous verified ROM and raw reference if recovered. Check sign
+   corner correspondence, flat print, wrist grip, proportion consistency,
+   clothing folds, planted palms/soles, leg/head occlusion and no jitter
+   or fabricated uncropped anatomy. The new geometry tests do not prove
+   subjective visual quality.
+4. If warping remains, calibrate actual board corner correspondence from
+   source frames, rather than treating the approximate envelope as a
+   calibrated physical rectangle. If body still looks wrong, recover
+   owner-private mattes and re-review difficult poses; prioritize silhouette
+   and source timing over additional procedural embellishment. Keep the
+   exact sign-release tick and final cropped departure.
+5. Record final source SHA, workflow IDs, exact ROM/cache sizes, memory,
+   emulator results and any remaining visual problems here. Download the
+   matching artifact, verify SHA256 and deliver .gba + playable ZIP only
+   after required build and emulator checks pass. Do not label older ROMs
+   as new. Do not merge an unverified branch to main.
+6. After the opening quality pass, continue city and countryside gameplay,
+   especially slow overhead and moving first-person rendering. Target
+   30 FPS where feasible without losing artwork or save compatibility.
+
+## Gameplay invariants to retain
+
+New Game automatically chooses a persistent randomized layout from a
+192-world shuffled pool. Existing saves keep their layout. World
+manipulation stays hidden: pause during safe roaming, then enter
+UP UP DOWN DOWN LEFT RIGHT LEFT RIGHT B A START. No ordinary seed picker
+or terrain controls; exiting tools relocks them. Preserve five-stop
+city sketch walk, hikes, music/art, story/endings and current save codec.
+See [city studies](CITY_STUDIES_AND_RENDERING.md) and
+[seeded world design](SEEDED_CITY_AND_DEBUG_LAND.md).
+
+## Updating this handoff
+
+Before ending each work session or changing chats, commit actual progress
+and append the source SHA, tested artifact, CI outcomes, limitations and
+the single most important next task to this document. If a check is
+pending, say pending. The source tree, not chat history, is authoritative.
+
+## Checkpoint: projective sign pass and cadence correction
+
+The first source revision `82f09929f00a0e99c876826f81d7cdec7d27eaef`
+has [passed rotoscope regression](https://github.com/masong0508-lab/danny-steel-sprite-intro/actions/runs/46094856710)
+and [emulator capture](https://github.com/masong0508-lab/danny-steel-sprite-intro/actions/runs/46094856657).
+The generated cache shrank from 1,153,160 to 1,139,980 bytes, with
+all 638 exact pictures and 11 cue records retained. Opening benchmark
+regressed from 29.466 to 26.579 page flips/s (max gap 16 video frames).
+Overhead 14.932, stationary first-person 28.968, walking 15.031;
+emulator input verification zero failures. Full host/build run
+[46094856665](https://github.com/masong0508-lab/danny-steel-sprite-intro/actions/runs/46094856665)
+was still in progress when the follow-up correction was prepared.
+The reason for the cadence change is not yet proven.
+
+The follow-up removes repeated software divisions from the projective
+face: seed each scanline once and update rounded rational coordinates
+exactly using integer comparisons. It also permits bounded sequential
+ROT3 catch-up for up to eight samples and 49,152 total decoded/compressed
+bytes (work cap, not a RAM allocation). The ordinary two-sample and
+scripted cue paths are unchanged. Added exact quotient and eight-sample
+cache-replay regressions. Recheck actual ROM cadence and cache bytes
+against the baseline before delivery. No claim yet that the speed
+regression has been resolved. The old ROM's decoded frames also confirm
+blank-looking clipped overhead boards and angular floor-work silhouettes;
+these remain visual review targets, especially if private source is
+recovered. Do not invent hidden lettering or limb positions.
+
+The independent geometry model checked 3,164 sign camera projections,
+1,292 readable projective faces, 572 bounded corner corrections and
+19,729 UV samples without any orientation flips caused by the corrections.
+This supplements rather than replaces the C and emulator checks.
+
+## Checkpoint: cadence recovery and secondary art pass
+
+Source `9732d5593aa5ac9ecdc8e092b75089ca6c0c74ce` passed the dedicated
+rotoscope and emulator capture workflows (46095145651, 46095145534).
+Opening presentation recovered to 28.968 page flips/s (prior 26.579,
+verified baseline 29.466); 638 exact pictures, 11 seeks and 1,139,980
+cache bytes retained. Emulator runtime verification: zero failures.
+Full build 46095145491 failed at the sign test because GCC reported a
+possibly uninitialized test output `v`, not a geometry assertion. The
+follow-up initializes both test outputs and adds both sign/body tests to
+the dedicated workflow. Do not suppress compiler warnings or ship that
+failed build. Screenshot-only head `b0fb7bdc10f3fb007462237e398a8778d743ff66`
+is the parent of this correction.
+
+Visual follow-up: a 36x13 compact native wordmark at moderately readable
+angles; a convex bounded shade strip on material-only sign faces, never
+across a source crop edge; bevelled costume hem, inset light plane and
+proportional folded collar replacing angular shoulder spikes. The existing
+120 keys, measured silhouette envelope, contacts, timing and optional
+private assets remain unchanged. Added explicit texture/contour and
+material-strip bounds tests. New ROM and performance are pending fresh
+workflow results. Original footage/mattes are still unavailable in this
+session; this is authored source-guided art, not a new manual trace.
+
+## Checkpoint: verified narrow-angle/soft-costume pass and next refinement
+
+Source `eb300577ba4bb493f5188ff5a93dc5ab6e93013c` passed all three workflows:
+[host + GBA build](https://github.com/masong0508-lab/danny-steel-sprite-intro/actions/runs/46095421578),
+[emulator capture](https://github.com/masong0508-lab/danny-steel-sprite-intro/actions/runs/46095421582),
+and [rotoscope regression](https://github.com/masong0508-lab/danny-steel-sprite-intro/actions/runs/46095421614).
+[Verified ROM archive](https://github.com/masong0508-lab/danny-steel-sprite-intro/actions/runs/46095421578/artifacts/15243348078).
+ROM SHA256 from real capture: `81f769fa4f1ec3658cec857bff72aa1d0db307be0756157d6b8d8b679913f53f`;
+capture ELF/ROM load bytes 3,755,844. Cache 1,125,440 / 1,258,291 bytes, 638 pictures,
+11 seeks. EWRAM static 190,768 / 196,608; IWRAM static 23,664 / 24,576.
+Opening page flips/s 29.167, overhead 14.932, stationary first-person
+28.968, walking 15.031. Runtime verification zero failures. Rotoscope
+195,074 UV checks, 4,140 connected limbs, 525 normalized torso sections.
+Screenshot-only successor `a8346128ce7f8daac2eb7781682262de0a169104` contains
+the captured images reviewed in this session. The baseline is now a
+genuine tested ROM, but angular limbs/hip blob remain in the floor poses.
+
+Next source pass: replace the oversized cross-hip stroke with a compact
+six-point pelvic garment yoke derived from measured hips and knee directions;
+preserve missing/cropped hips. Layer continuous limb material before
+seams, add short-segment fallback, and keep pants width constant across
+near-leg/support switches. Add a subtle material plane only on an observed
+external arrow extension; never invent a tip or clipped print.
+Preserve source trace, 638 cache samples and private matte paths. New
+raster bounds and crop regressions added. Verify both workflows, actual
+ROM cache and cadence before delivery; the new candidate is not yet tested.
+
+## Checkpoint: live terrain and city renderer continuation
+
+Latest recorded actual emulator source: `45e3213a7c934530e0897869e9db6d920ac9fd73`, capture-only successor `01b01db538867d286b23bd0973930f4b91489ebb`. Its cadence report records 29.167 opening, 14.932 overhead, 28.968 stationary and 15.031 moving first-person page flips/s; no new FPS claim until a matching candidate is built and measured. The previously delivered d94176f ROM was independently rechecked: 3,779,324 bytes, matching SHA256, header checksum, ZIP CRC and byte-identical packaged ROM.
+
+Source candidate `7ed8f2155561a8cda9b5b0ed9b1a143f186594cc`:
+- Urban horizon now acquires the live terrain mesh once rather than for each rural sample; 528 lateral offsets and 2,585 projected rises are immutable, exact C integer quotients (3,641 ROM bytes, no new work RAM). The 3,113 entries were independently checked by integer remainder bounds; a host validator has been added to the native perspective equivalence suite. Height and live terrain edits still drive silhouettes.
+- Rural ray samples skip the landmark/debug-state query outside the marker footprint and reuse the already bounded rural/urban classification; the unchanged footprint and palette preserve the intended pixels.
+- Isometric building rendering resolves canonical parcel coordinates once for district and Potheads identity; the landscape depth pass no longer computes a ground hash it never uses. No terrain, story, save, map or rotoscope asset changes.
+- Status: source commits pushed to existing PR #68; fresh host, devkitARM memory, emulator capture and cadence results are not yet verified. Do not publish a new ROM or claim a measured speed increase until they pass. In particular the horizon changes primarily benefit the eastern city and terrain; the old-quarter stationary/walking cadence still needs direct profiling and optimization.
+
+## Checkpoint: opening-film refinement after the delivered 45e3213 build
+Baseline `45e3213a7c934530e0897869e9db6d920ac9fd73` was actually delivered (3,771,488-byte ROM, SHA256 `566b71e8b1c615a6357c36701e986640e12f21163e5bbd274970d5e461d73c17`). All three required workflows passed (46096315224, 46096315255, 46096315249); opening 29.167 page flips/s, cache 1,139,248 bytes, EWRAM 190,768 / 196,608, IWRAM 23,664 / 24,576. The ROM and ZIP were rechecked, and 14 real cached frames were decoded from its cartridge for this pass: coarse oblique lettering, blank genuinely uncertain sign faces, and angular dark folded trouser joints remain visible. Original private footage/mattes have not been recovered; no new trace or visual approval of the candidate is claimed.
+
+The continuation preserves the 120 measured keys, source contacts, existing pelvic contour, tip shading, sign release, crop and private matte paths. Compatible held unclipped sign envelopes receive a bounded one-trace-unit in-between corner adjustment; only same-winding faces with bounded local area and unchanged observed-tip half-plane relationships qualify. Independent arithmetic model: 231 eligible ticks, 196 changed, 30 rejected, 5 unchanged. Large projected faces retain detailed art, medium ones use the heavier compact wordmark, genuinely thin/cropped faces remain material-only. Folded short and reversed limbs replace black parallel rails with a bounded material ribbon and preserve the original joint/contact coordinates; trouser shadows use slate instead of near-black. Host cache builder tries a deeper LZ4 parse only on the selected packet and only keeps it when padded size decreases; every chosen packet still decodes and reproduces its exact native frame. Sign print scanline edge equations now advance by addition, stopping after leaving the convex face; independent cross-product and UV checks exercise the exact span. No new runtime image buffer or decoder format.
+
+Dedicated regression passed for pre-final source `a9677f181a044db608725f47e0fefc4a514e86c4` ([run 46193920739](https://github.com/masong0508-lab/danny-steel-sprite-intro/actions/runs/46193920739)), including continuity, geometry, folded fabric and all-tick painter tests. Fresh source-specific build, capture and regression are required for the final continuation commit; compare cadence/cache/RAM to the baseline before ROM delivery. Inspect fresh output instead of claiming the candidate has already improved visual quality.
+
+## Checkpoint: seeded city flyover and authored exit (November 28)
+Recovered exact 307530.mp4 from Library: 55,498,598 bytes, 548 frames, 1280x720, SHA256 9181173802c83b52e945ea2f7043eb3367ecbf78401c0f76bdf9911fca8971b8. Recovered private V4 matte package and three motion studies; none uploaded to public source. The original source video and 120 pose keys remain unchanged. Actual source frames show a genuinely bent sign around frames 105–115 and costume draping toward shoulders in inversions; no invented source observations. The new city opening is live, generated from the selected world and rotated to the actual storefront; 0–179 ticks ease across city and zoom, 180–239 match-cut to a closer projected set, 240–419 retain the original down-pan, 420–1513 retain the reference choreography, 1514–1560 add an explicitly authored drop/roll-out based only on visible final landmarks, 1561+ holds the empty set/bag. The local film cache stays seed-independent and uses its existing format. Caption cues, shift replays, screenshot routes and host regression use the same clock. No visual approval or new FPS claim until matching CI and inspection.
+
+Opening music continuation: the dedicated POTHEADS arrangement follows the same cinematic ticks, beginning sparse in the city flyover, adding syncopation and bass during the dance and easing out during the simulated roll. Phase changes never restart the motif. Streets and farce use paired swing without changing overall tempo; accompaniment gates avoid indefinite droning, and late updates coalesce ordinary PSG attacks rather than firing stale drum hits. Master gain transitions step gradually. Existing title, studio and long ending melody remain separate. New host tests cover timing conservation, phase changes and gain ramping. Actual ROM audio/visual quality and final CI remain unverified.
+
+### Camera performance correction
+The emulator capture for 0ca3836b5a57da4ff6949e3f5bb822de2dc13943 (run 46195850122) measured 21.303 page flips/s in the route window; phase-specific seeded city 23.023, live approach 11.946, old descent 9.633, standing 29.334, floor 29.978, authored roll 29.228. Zero input loss; max clock error one tick. The previous source 83ad18b also had a 9.363-FPS complete descent despite its shorter route benchmark. The new benchmark includes different phases; these are not like-for-like. Actual rendered frames showed overly grid-like roofs and large blank city edges. This is a release blocker, not a successful smoothness result. New candidate: continuous roof material spans, real neighboring countryside, roof-edge-only detail, shop-centered framing; 120 independently addressable lossless CAM1 camera pictures (shared 16-byte block dictionary, strict 1 MiB independent cap), original 1.2 MiB ROT3 cap unchanged and now only contains settled dance + authored roll. No new runtime framebuffer or persistent RAM. The build tool verifies all camera pictures in reverse order against live native art and checks the existing ROT3 decoder/seek/catch-up. Recheck phase cadence and visual composition on the matching cartridge before delivery. The extra ROM-only camera bank is a deliberate speed/storage trade-off; report measured size, not estimates.
+
+## Caption-cued daylight montage
+Verified baseline bd50aef, ROM 4,409,180 bytes SHA256 a6010ceb621e334083fb36b376b1d77748e056d5f9ed0f31531f52f56ab659c3. Actual uploaded references examined: 3788.mp4 SHA256 7688ddf74e62f78cb395a42db9c5d898d04840bbc72c1ee679fcb1d992c63804 (103 frames; observed silver sedan side and rear, white SUV, road shadow); 3791.mp4 SHA256 68d9122f858627051035796b393cbd15c42643bba731c6f080689cce44a5fdb5 (90 frames; hood, glasses, strap, sign and sun flare). Native car art redrawn from inspected forms, cropped roof and background SUV completed with authored detail; no raw footage/plates/logos committed. Full walking motion and flick are authored, not claimed observed. Actual third caption triggers 132 ticks (2.2 s) walking/flash then 84 ticks (1.4 s) shadow traffic, continuous music, resumes held underlying source clock. A and B remain explicit skips, slow readers get same insert. Two transient editor bytes, no save layout or Story growth. Added all-tick cue, palette/guard, caption isolation and late-reader tests. Next: bake walking bank for cadence, actual capture with phase measurements, review visual output, then only deliver exact new passing ROM. No new visual approval or FPS claim.
+The 66-picture sun walk now uses the same lossless independently addressable camera decoder in a separate 768 KiB ROM cap; original CAM1 and ROT3 limits unchanged. Traffic stays procedural and live. Host cache exporter verifies all 66 pictures against the native painter in reverse order. The 34-second actual-ROM capture uses natural caption taps and records separate montage ticks and underlying dance ticks; capture must contain both complete inserted scenes. All candidate measurements and the visual review remain pending.
+Actual source 876ecfc capture (46202469949) verified sun shot 132 video frames, 2.210s, 29.864 page flips/s, traffic 84 frames, 1.406s, 17.065 page flips/s. Zero dropped input, one-tick clock error. Inspected five actual engine frames: sign and figure readable, but motion/pose and street detail too basic and live traffic rendering slow. Successor: authored profile-to-three-quarter lens/jaw shapes, alternating foot lift, wider planted pose, board fully covering solar disc before dip, richer facade/utility details. Nine ROM-only static street/actor plates (399,600 bytes including per-pixel shadow/occlusion flags, cap 409,600), DMA into existing canvas; all cars still move live and are shadowed by actual ground-shadow silhouette. Same-lane sprites cannot overlap. Host build compares every 84 independently composed traffic tick to direct native rendering. Added ROT3 seek at sample 60 for typical return from insert and corrected phase-gap accounting across separate shots. Recheck actual traffic cadence, build/RAM/cache budgets and fresh art before delivery; 17 FPS candidate withheld.
+## November 28 — source-framing rotoscope overhaul
+User rejected the c6c0929 cartoon-like full-body montage despite successful workflows and measured 29.864 page flips/s in both inserted phases. Reopened both exact attached videos, sampled native 240x135 review frames, measured close-up contours on 3791 frame 70, simplified 36 silhouette/material shade paths (320 vertices) and added six bounded authored costume folds. Low-angle crop, large hood, dark wraparound glasses, beard, shoulder strap/cable and slanted inverted sign printing now match actual reference composition; source frame 20–85 camera anchors are estimates interpolated into the 132-tick first shot. The footage is a close-up, not a full-body walk: camera/torso motion and authored final sign dip replace the invented stiff full-body walk. Source-guided backlight and a single flash remain. The 3788 shot now shows the actual tilted pavement and long cast shadow (corresponding measured contour keys at frames 0 and 80), not a separate generic standing person. Native sedan side/rear shape and material-plane traces from frames 20/60, authored wheel details, top-of-frame travel and real shadow lookup; procedural spacing validated for all ticks. No source photos, original RGB pixels, plates, logos or video committed. Existing caption trigger, 132+84-tick durations, original dance cache, music and previous city work retained. Shared palette and static RAM unchanged by design; exact-pixel cache checks and full cartridge/emulator/visual review are still required. User explicitly rejected prior artwork: do not deliver c6c0929 or any earlier ROM as the new version.
+
+
+## November 28 — The Spare Chair campaign milestone
+
+Implemented an optional companion chapter between the clinic visits. After the first visit, the cafe offers MAKE PLAN / CAFE TIME, then TAKE NOTES / WAIT OUTSIDE. The rooftop offers a question rehearsal without blocking care. The day-three notice is a phone call; the actual clinic arrival has a cancellable steps conversation, followed by the matching consultation cast and question. A pencil or shared umbrella carries into the optional REFLECT / CAFE TIME aftermath. The notebook names the saved plan. Late first appointments, unprepared visits, the direct legacy visit, rescue priority, ordinary cafe work, neighborhood revisits and all endings remain accessible.
+
+State uses three high bits of flags (agreement 0x20, outside 0x40, prepared 0x80), preserving STORY_FULL=31, Story=62 bytes and v5 record=31 bytes. Earlier record versions clear the new bits; orphan outside/prepared bits are normalized. Four new dialogue IDs keep the table within uint8_t. Current script audit: 269 arrays, 712 pages, lines within 24 ASCII characters.
+
+Later cinematic closeups now turn the whole authored head, neck and shoulders toward their partner, with distinct Danny, Mara, doctor, clerk and witness identities. Existing neutral-facing portrait pixels remain. This is authored geometric acting, not a new footage trace. BORE uses a one-shot caption-cued stamp with one connected working arm, a seal only at contact and a bounded action clock that still works after the scene clock saturates. Companion attendance matches native and fallback renderers. Original source-guided opening, measured dance, daylight/traffic durations, caches and music are preserved.
+
+First-person turn edges now act during a translation cooldown. Chapter menu, dialogue and notebook exits hold back only the directions already held through dismissal until release; fresh direction input remains responsive. The fixed overhead horizon no longer rotates with Danny. Diamond and tree work use ROM spans validated against independent former pixels. Do not claim a handheld frame-rate gain: the earlier locally measured overhead window remained 11.946 page flips/s despite host speed improvements. The final source-specific cadence is still pending at this checkpoint.
+
+The execution environment switched during validation and the transient checkout vanished. Source was reconstructed from retained implementation records over b47e4b5, then reviewed again. Independent review now reports no remaining blocking finding. Focused recovered campaign, save, input, stamp and real-dialogue cast tests pass, including 576 destination checks across 192 worlds and a 65,535-tick stamp wait. Recovered renderer tests pass 46,592 diamond, 2,640 tree and 3,456 perspective golden cases. Twenty-one new native host gallery images were visually inspected; these are not emulator scanout. An intermediate recovered offline GCC12 cartridge built at 5,204,536 bytes, with static IWRAM 24,120/24,576 and EWRAM 190,768/196,608. This intermediate binary predates the final notebook input fix and is not a release artifact.
+
+Next required delivery steps: finish the full 71-group host workflow; build the committed source with devkitARM; run both clean-boot, normal-input campaign probes through real menu/SRAM resume; inspect exact-ROM scanout; confirm source-specific CI and opening metadata; deliver only the matching ROM and ZIP with hashes. Preserve draft PR #68, do not merge. Raw reference footage and private matte packages are not in git.
+
+
+### Verified Spare Chair delivery
+Game-source commit: `762abb63779387cb35c792a188a8ceabd120a68e`. Final test/build commit: `4157eacab247b797355354dbd1a184534bd8ec53`; its only non-screenshot change is updating the pre-existing daily-choice test to select CAFE TIME through the intentional new plan menu. All former resource, dialogue and cancellation assertions remain. Independent review approved that correction. Final build workflow [46221259633](https://github.com/masong0508-lab/danny-steel-sprite-intro/actions/runs/46221259633) passed all 71 host groups and the ARM/RAM/cache gates. Capture workflow [46220811215](https://github.com/masong0508-lab/danny-steel-sprite-intro/actions/runs/46220811215) passed runtime verification, the complete opening, and both clean-boot campaign branches including real menu/SRAM resume, natural day rollovers, three cancellations, ordinary cafe time and reflection, with zero dropped inputs or emulator errors.
+
+Downloaded Actions artifact 15293429983 and independently verified its outer SHA256, both ZIP CRCs, GBA header, packaged-vs-standalone byte equality and README source stamp. Delivered ROM: **5,388,380 bytes**, SHA256 **4b882242cd613d1f9ecf6bf6e6e0a716767a570d653d5f9de6e45a60a1e18e35**. It is byte-for-byte identical to the official captured ROM. Playable ZIP: 1,631,387 bytes, SHA256 ed4521f7c630220ed997afb959bf5db7ec22685eb6168e2e5bd4595fecaef90a. Compiler devkitARM16.1.0, image digest sha256:116afba8df8453961de2936ffab20dd441edf4d682856c1ec8b0e53d7ed0bbf5. Static IWRAM **24,328/24,576**, EWRAM **190,768/196,608**; original gates unchanged. CAM1 896,928 bytes, daylight 546,004, traffic plates 399,600, ROT3 872,060, all exact-frame checks passed.
+
+Official mGBA 0.10.2 page-flip rates: opening 29.764, overhead 11.946, first-person stationary 28.968, walking 15.031. These are specified route windows, not all-scene FPS claims. Both official campaign runs used generated world 8 and completed the plan/consultation/reflection without injected state. Separately, an exact-source-equivalent GNU ARM 12.2.1 offline build (ROM 1aa61d0ff9738bea30917d55a201f1cd9574e531b44f1a77f56a91fd7f26cab1) passed both routes in mGBA 0.10.5 on world 70; its 159 manifest inputs were matched to the published source. The preview PNG and two 144-frame clinic-entry MP4s are actual scanout from this separately identified offline build, not the official artifact. Do not conflate its hashes with the delivered devkitARM ROM.
+
+Final deliverables: Danny-Steel-4157eac.gba, Danny-Steel-4157eac-Playable.zip, verification JSON and actual emulator preview media. The branch remains the existing unmerged draft PR #68. The branch's dist files are not the release authority; use the exact verified Actions artifact/delivered filenames above. Remaining work: reduce the overhead/walking rendering cost, expand later campaign chapters and place-based consequences, and develop longer full-body cinematic performances. This milestone starts that larger campaign and does not claim it is finished.

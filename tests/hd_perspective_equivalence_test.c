@@ -5,33 +5,43 @@
 
 /* Host-only validator is deliberately excluded from the cartridge. */
 int hd_first_person_anchor_map_valid(void);
+int hd_city_horizon_tables_valid(void);
 unsigned hd_debug_road_rom_category(int tx,int ty,unsigned cx,unsigned cy);
 unsigned hd_debug_packed_road_row_category(int tx,int ty,unsigned cx,unsigned cy);
+unsigned hd_debug_packed_road_column_category(int tx,int ty,unsigned cx,unsigned cy);
 static unsigned original_road_texel(unsigned x,unsigned y){
  uint32_t n=(x+31u)*1664525u+(y+79u)*1013904223u;
  n^=n>>13;n*=2246822519u;return (unsigned)(n^(n>>11));
 }
 static void verify_original_road_material_rom(void){
  unsigned checks=0u,nonroad=0u;
- for(int ty=0;ty<STORY_H;ty++)for(int tx=0;tx<STORY_W;tx++){
+ for(int ty=0;ty<STORY_CORE_H;ty++)for(int tx=0;tx<STORY_CORE_W;tx++){
   int road=story_tile(tx,ty)=='.';
   for(unsigned cy=0;cy<16u;cy++)for(unsigned cx=0;cx<16u;cx++){
    unsigned got=hd_debug_road_rom_category(tx,ty,cx,cy);
    unsigned word=hd_debug_packed_road_row_category(tx,ty,cx,cy);
-   if(!road){assert(got==255u&&word==255u);nonroad++;continue;}
+   unsigned column=hd_debug_packed_road_column_category(tx,ty,cx,cy);
+   if(!road){assert(got==255u&&word==255u&&column==255u);nonroad++;continue;}
    unsigned n=original_road_texel((unsigned)tx*16u+cx,
                                   (unsigned)ty*16u+cy);
    unsigned want=(n&31u)==0u?0u:(n&7u)==1u?1u:2u;
-   assert(got==want&&word==want);checks++;
+   assert(got==want&&word==want&&column==want);checks++;
   }
  }
  assert(checks==240u*256u&&nonroad==192u*256u);
  assert(hd_debug_road_rom_category(-1,0,0,0)==255u);
  assert(hd_debug_road_rom_category(24,0,0,0)==255u);
- puts("packed road ROM: 61440 exact original shade categories, every map tile guarded");
+ puts("packed road ROM: 61440 exact row AND column shade categories, every map tile guarded");
 }
 void hd_debug_wall_store_span(uint8_t *canvas,int x,int y,int width,uint8_t ink);
 void hd_debug_invalidate_wall_cache(void);
+unsigned hd_debug_background_hits(void);
+unsigned hd_debug_floor_replays(void);
+void hd_debug_legacy_scenery(int enabled);
+void hd_debug_reference_restore(int enabled);
+void hd_debug_reference_floor(int enabled);
+void hd_debug_reference_ray(int enabled);
+void hd_debug_reference_shades(int enabled);
 
 /* Captured from the original shipped PR14 painter before changing its
    ray reuse, floor ordering or instruction placement. Each value covers
@@ -121,9 +131,133 @@ static void verify_camera_shade_cache(void){
  assert(cases==120u);
  printf("camera wall-shade cache: %u cold/warm native full-frame matches\\n",cases);
 }
+static void verify_coherent_restore(void){
+ static uint8_t reference[HD_BYTES];
+ Story s;story_new(&s,0);s.dialogue=0;s.cinema=CINE_NONE;s.flags=STORY_FULL;
+ unsigned cases=0;
+ /* Every scene and direction, including the walk phases, must match
+    the independently repainted one-column occlusion path. */
+ for(unsigned facing=0;facing<4u;facing++)
+  for(int y=1;y<STORY_H-1;y++)for(int x=1;x<STORY_CITY_W;x++){
+   if(story_solid(x,y))continue;
+   s.x=(uint8_t)x;s.y=(uint8_t)y;s.facing=(uint8_t)facing;s.view=1;
+   s.prev_x=s.x;s.prev_y=s.y;s.anim=0;
+   hd_debug_reference_restore(1);hd_debug_reference_floor(1);hd_debug_reference_ray(1);hd_debug_reference_shades(1);hd_debug_invalidate_wall_cache();
+   memset(&canvas,0xA6,sizeof canvas);hd_first_person_draw(canvas.pixels,&s,71u);
+   memcpy(reference,canvas.pixels,HD_BYTES);
+   hd_debug_reference_restore(0);hd_debug_reference_floor(0);hd_debug_reference_ray(0);hd_debug_reference_shades(0);
+   memset(&canvas,0xA6,sizeof canvas);hd_first_person_draw(canvas.pixels,&s,71u);
+   assert(!memcmp(reference,canvas.pixels,HD_BYTES));
+   for(unsigned i=0;i<HD_BYTES;i++)assert(canvas.pixels[i]<64u);
+   for(unsigned i=0;i<32u;i++)assert(canvas.before[i]==0xA6u&&canvas.after[i]==0xA6u);
+   cases++;
+  }
+ /* Every walkable tile, including both legacy sealed-room samples,
+    has all four facings tested against the reference painter. */
+ assert(cases==3068u);
+ printf("coherent scenery: %u exact new floor/cache versus reference restored frames\n",cases);
+}
+static void verify_background_replay(void){
+ static uint8_t reference[HD_BYTES];
+ const int sites[][2]={{20,11},{12,13},{18,13},{14,15},{8,12},{11,8}};
+ const unsigned ticks[]={2u,5u,13u,22u,39u,42u,43u,179u,180u,181u,216u,217u,UINT32_MAX-4u,UINT32_MAX};
+ Story s;story_new(&s,0);s.dialogue=0;s.cinema=CINE_NONE;s.flags=STORY_FULL;s.anim=0;
+ unsigned start=hd_debug_background_hits(),cases=0;
+ for(unsigned place=0;place<sizeof sites/sizeof sites[0];place++){
+  s.x=(uint8_t)sites[place][0];s.y=(uint8_t)sites[place][1];s.prev_x=s.x;s.prev_y=s.y;
+  assert(!story_solid(s.x,s.y));
+  for(unsigned f=0;f<4u;f++){
+   s.facing=(uint8_t)f;
+   hd_debug_invalidate_wall_cache();
+   /* Cache must survive changes to the live foreground, but not camera
+      or sky changes; water animation always remains exact. */
+   for(unsigned k=0;k<sizeof ticks/sizeof ticks[0];k++){
+    unsigned t=ticks[k];s.art_steps=(uint8_t)(k%5u);s.song_steps=(uint8_t)((k+2u)%5u);
+    s.rescue_stage=(uint8_t)((k&1u)?STORY_RESCUE_MISSING:STORY_RESCUE_NONE);
+    memset(&canvas,0xA6,sizeof canvas);hd_first_person_draw(canvas.pixels,&s,t);
+    memcpy(reference,canvas.pixels,HD_BYTES);
+    hd_debug_reference_floor(1);
+    memset(&canvas,0xA6,sizeof canvas);hd_first_person_draw(canvas.pixels,&s,t);
+    assert(!memcmp(reference,canvas.pixels,HD_BYTES));
+    hd_debug_reference_floor(0);
+    for(unsigned i=0;i<32u;i++)assert(canvas.before[i]==0xA6u&&canvas.after[i]==0xA6u);
+    cases++;
+   }
+   /* A sequence of truly consecutive renders exercises actual hits. */
+   hd_debug_invalidate_wall_cache();
+   for(unsigned t=1;t<=13u;t++){
+    memset(&canvas,0xA6,sizeof canvas);hd_first_person_draw(canvas.pixels,&s,t);
+   }
+   memcpy(reference,canvas.pixels,HD_BYTES);
+   hd_debug_invalidate_wall_cache();hd_first_person_draw(canvas.pixels,&s,13u);
+   assert(!memcmp(reference,canvas.pixels,HD_BYTES));cases++;
+  }
+ }
+ assert(hd_debug_background_hits()>start);
+ printf("Static environment replay: %u exact dynamic/pose comparisons, %u actual cache hits\n",
+        cases,hd_debug_background_hits()-start);
+}
+static void verify_floor_revisits(void){
+ static uint8_t prior[3][HD_BYTES];
+ const unsigned pos[][2]={{19,11},{20,11},{20,12}};
+ Story s;story_new(&s,0);s.dialogue=0;s.cinema=CINE_NONE;s.flags=STORY_FULL;s.anim=0;s.facing=3;
+ unsigned initial=hd_debug_floor_replays(),cases=0;
+ hd_debug_invalidate_wall_cache();
+ /* Each view occurs first cold, then is admitted on revisit, then must
+    be replayed. The clock and creative/relationship state keep moving. */
+ for(unsigned round=0;round<4u;round++){
+  for(unsigned i=0;i<3u;i++){
+   s.x=(uint8_t)pos[i][0];s.y=(uint8_t)pos[i][1];s.prev_x=s.x;s.prev_y=s.y;
+   assert(!story_solid(s.x,s.y));
+   unsigned tick=round*181u+i*43u;
+   s.art_steps=(uint8_t)((round+i)%5u);
+   s.song_steps=(uint8_t)((round+i+1u)%5u);
+   s.rescue_stage=(uint8_t)((round&1u)?STORY_RESCUE_MISSING:STORY_RESCUE_NONE);
+   memset(&canvas,0xA6,sizeof canvas);hd_first_person_draw(canvas.pixels,&s,tick);
+   memcpy(prior[i],canvas.pixels,HD_BYTES);
+   hd_debug_reference_floor(1);
+   memset(&canvas,0xA6,sizeof canvas);hd_first_person_draw(canvas.pixels,&s,tick);
+   assert(!memcmp(prior[i],canvas.pixels,HD_BYTES));
+   hd_debug_reference_floor(0);
+   cases++;
+  }
+ }
+ assert(hd_debug_floor_replays()>initial);
+ /* Wet views must be regenerated as their glint phase changes. */
+ hd_debug_invalidate_wall_cache();
+ unsigned dry_hits=hd_debug_floor_replays();
+ for(unsigned round=0;round<4u;round++){
+  for(unsigned i=0;i<2u;i++){
+   s.x=(uint8_t)(18u+i);s.y=13u;s.prev_x=s.x;s.prev_y=s.y;s.facing=1u;
+   assert(!story_solid(s.x,s.y));
+   unsigned tick=round*9u+i;
+   memset(&canvas,0xA6,sizeof canvas);hd_first_person_draw(canvas.pixels,&s,tick);
+   memcpy(prior[i],canvas.pixels,HD_BYTES);
+   hd_debug_reference_floor(1);
+   memset(&canvas,0xA6,sizeof canvas);hd_first_person_draw(canvas.pixels,&s,tick);
+   assert(!memcmp(prior[i],canvas.pixels,HD_BYTES));
+   hd_debug_reference_floor(0);cases++;
+  }
+ }
+ assert(hd_debug_floor_replays()==dry_hits);
+ printf("Floor revisits: %u exact changing-state frames, %u dry cache replays, no wet replays\n",
+        cases,dry_hits-initial);
+}
 int main(void){
+ assert(hd_city_horizon_tables_valid());
+ puts("City horizon: 3113 exact signed lateral offsets and projected rises");
+ verify_floor_revisits();
+ verify_background_replay();
  verify_original_road_material_rom();
  verify_halfword_wall_spans();
+ verify_camera_shade_cache();
+ verify_coherent_restore();
+ /* Keep the original independent 3,456 golden-image regression on
+    its original geography, after the expanded world reference checks. */
+ story_debug_core_map(1);
+ hd_debug_invalidate_wall_cache();
+ hd_debug_legacy_scenery(1);
+ hd_debug_reference_restore(1);
  verify_camera_shade_cache();
  assert(hd_first_person_anchor_map_valid());
  Story s;story_new(&s,0);
@@ -133,7 +267,7 @@ int main(void){
  for(unsigned facing=0;facing<4;facing++)
   for(unsigned mode=0;mode<3;mode++){
    uint32_t hash=2166136261u;
-   for(int y=1;y<STORY_H-1;y++)for(int x=1;x<STORY_W-1;x++){
+   for(int y=1;y<STORY_CORE_H-1;y++)for(int x=1;x<STORY_CORE_W-1;x++){
     if(story_solid(x,y))continue;
     s.x=(uint8_t)x;s.y=(uint8_t)y;s.facing=(uint8_t)facing;
     s.prev_x=(uint8_t)(x-dx[facing]);
@@ -153,6 +287,9 @@ int main(void){
    assert(hash==original_hash[facing][mode]);
   }
  assert(cases==3456u);
+ hd_debug_legacy_scenery(0);
+ hd_debug_reference_restore(0);
+ story_debug_core_map(0);hd_debug_invalidate_wall_cache();
 
  /* Independently check the depth inequality at every possible sampled
     wall distance and floor row, including original height clamp edges. */

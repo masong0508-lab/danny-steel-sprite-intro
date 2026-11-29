@@ -208,7 +208,13 @@ static void actor(uint8_t *p,int x,int foot,int role,unsigned t,int gesture){
   rect(p,x-8,brow+1,3,12,14);rect(p,x+6,brow+2,3,11,14);
   rect(p,x-6,brow-2,13,2,11);
  }else if(role==1){
-  rect(p,x-7,brow+1,7,2,3);pixel(p,x+4,brow-1,14);
+  rect(p,x-5,brow-2,9,3,14);
+  rect(p,x-7,brow,14,3,14);
+  rect(p,x-7,brow+2,3,5,14);
+  rect(p,x-6,foot-32+bob,2,4,14);
+  rect(p,x+5,foot-32+bob,2,4,14);
+  rect(p,x-5,foot-30+bob,11,3,23);
+  rect(p,x-3,foot-27+bob,7,2,14);
  }else rect(p,x+4,brow+3,4,6,hair);
  if((t%97)<92){
   rect(p,x-4,foot-35+bob,2,1,3);
@@ -409,7 +415,7 @@ static void recordshop(uint8_t *p,unsigned t){
    only for performers entering a new shot; it never restarts clouds, vinyl,
    studio meters or the city clock. The public API uses a shared clock. */
 static void cinema_draw_stage(uint8_t *p,unsigned scene,unsigned tick,
-                              unsigned beat,unsigned page,unsigned final){
+                              unsigned beat,unsigned page,unsigned final,unsigned mara_present){
  if(scene>=CINE_COUNT)scene=CINE_NONE;
  unsigned t=tick;
  int focus=(int)(page&3u);
@@ -541,13 +547,13 @@ static void cinema_draw_stage(uint8_t *p,unsigned scene,unsigned tick,
   int dx=travel(63,80,beat,7,75);
   int mx=travel(91,104,beat,24,78);
   actor(p,dx,74,1,t,beat<82?2:focus&1?1:0);
-  actor(p,mx,74,2,t,beat<102?2:focus&1?0:1);
+  if(mara_present)actor(p,mx,74,2,t,beat<102?2:focus&1?0:1);
   break;
  }
   case CINE_LAST_CLINIC:
     clinic(p,t,1);
     actor(p,30,72,1,t,focus>=2?7:5);
-    actor(p,58,72,2,t,focus>=2?6:5);
+    if(mara_present)actor(p,58,72,2,t,focus>=2?6:5);
     actor(p,101,72,6,t,focus&1?4:1);
     break;
  case CINE_GOOD:
@@ -696,7 +702,11 @@ static void cinema_draw_stage(uint8_t *p,unsigned scene,unsigned tick,
 
 void cinema_draw(uint8_t *p,unsigned scene,unsigned tick,
                  unsigned page,unsigned final){
- cinema_draw_stage(p,scene,tick,tick,page,final);
+ cinema_draw_stage(p,scene,tick,tick,page,final,1u);
+}
+void cinema_draw_cast(uint8_t *p,unsigned scene,unsigned tick,
+                      unsigned page,unsigned final,unsigned mara_present){
+ cinema_draw_stage(p,scene,tick,tick,page,final,mara_present);
 }
 
 
@@ -849,11 +859,11 @@ void cinema_ending_draw_context(uint8_t *p,unsigned ending,unsigned frame,
  unsigned scene=cinema_ending_scene(ending,frame,mara_safe);
  if(!good && scene==CINE_FINALE){
    /* Sky and city continue moving; Danny stays in the last pose reached. */
-   cinema_draw_stage(p,scene,frame,frame,0,frame<420u?frame:420u);
+   cinema_draw_stage(p,scene,frame,frame,0,frame<420u?frame:420u,1u);
    if(ending==2u)neutral_rooftop_beat(p,shot,local,frame);
  }else{
    /* Do not restart city or record spindle on a musical cut. */
-   cinema_draw_stage(p,scene,100u+frame,local,shots[shot].page,0);
+   cinema_draw_stage(p,scene,100u+frame,local,shots[shot].page,0,1u);
    if(ending==1u && scene==CINE_GOOD && shots[shot].page>=3u &&
       shots[shot].page<=4u)
       good_recordshop_beat(p,shot,local,frame);

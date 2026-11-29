@@ -43,8 +43,10 @@ save records nor additional graphics assets are required.
    the witness confirms she has not been recovered. Danny keeps
    hoping, without implying she is dead. The bad-ending film begins
    after another playable day.
-6. **Neutral route:** declining the bus leads to a day-by-day life
-   chapter, a follow-up investigation of Danny's illness, and a
+6. **Neutral route:** choosing BOARD after the promise, before collecting both
+   the tape and canvas, brings a clinic call at the stop. Danny lets the bus
+   go. STAY keeps the first evening open. The phone call starts the numbered
+   days, a follow-up investigation of Danny's illness, and a
    final rooftop painting *when the player chooses to finish*. It
    is not a timer-based punishment for resting or talking. Mara
    returns to the roof for his letter and painting in the film.
@@ -60,6 +62,28 @@ save records nor additional graphics assets are required.
    including the final montage. A *new* deliberate harmful choice
    breaks trust and leads to a separate immediate ending. It must
    never show an unresolved Mara disappearance.
+
+## The Spare Chair
+
+After the first consultation, the doctor asks Danny to bring someone he trusts.
+At the cafe, MAKE PLAN lets him ask Mara to TAKE NOTES in the room or WAIT
+OUTSIDE with his umbrella. CAFE TIME opens the usual visit. Danny can try his
+question on the rooftop, or USE EASEL for the normal painting interaction.
+Only confirming the last rehearsal page records practice. Neither practice nor
+an agreement is required to visit the doctor. A late first appointment still
+leaves the cafe available on the morning of the second visit.
+
+On appointment day the phone call recalls the agreement. Mara meets Danny on
+the clinic steps. With her pencil she joins Danny and records his words. With
+his umbrella she keeps her seat outside while he speaks for himself. A player
+who rehearsed hears Danny recognize the question in the room. Afterward REFLECT
+at the cafe brings up the pencil or the umbrella. CAFE TIME opens the usual
+visit. Danny can go straight to the roof to finish his painting.
+
+The three high bits of version 5's story-flags byte preserve the agreement,
+the outside choice and the rehearsal. Old saves start without a plan. An
+unresolved disappearance suspends the chapter, and a rescued Mara can join
+it. The ordinary follow-up and all three ending conditions remain reachable.
 
 ## Plot-hole checks built into CI
 

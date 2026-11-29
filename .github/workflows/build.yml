@@ -27,6 +27,43 @@ jobs:
         run: |
           gcc -std=c11 -O2 -Wall -Wextra -Werror -Isrc src/menu_ink.c tests/menu_nav_test.c -o /tmp/danny_menu_nav
           /tmp/danny_menu_nav
+      - name: Play both Spare Chair choices, cancellations, saves and all world routes
+        run: |
+          gcc -std=c11 -O2 -Wall -Wextra -Werror -Isrc \
+            tests/spare_chair_campaign_test.c src/story.c src/story_save.c src/studio.c \
+            src/story_draw.c src/cinema.c src/hd_canvas.c src/hd_overlay.c \
+            -o /tmp/danny_spare_chair
+          /tmp/danny_spare_chair
+      - name: Verify immediate first-person turn edges during a movement cooldown
+        run: |
+          gcc -std=c11 -O2 -Wall -Wextra -Werror -Isrc \
+            tests/first_person_turn_test.c src/story.c src/studio.c src/frame_runtime.c \
+            -o /tmp/danny_first_person_turn
+          /tmp/danny_first_person_turn
+      - name: Verify held chapter dismissal keys cannot leak into movement
+        run: |
+          gcc -std=c11 -O2 -Wall -Wextra -Werror -Isrc \
+            tests/chapter_input_test.c src/story.c src/studio.c -o /tmp/danny_chapter_input
+          /tmp/danny_chapter_input
+      - name: Verify facing portraits, role identity, connected hands and palette bounds
+        run: |
+          gcc -std=c11 -O2 -Wall -Wextra -Werror -Isrc \
+            tests/actor_portrait_test.c src/hd_canvas.c src/hd_actor.c \
+            -o /tmp/danny_actor_portrait
+          /tmp/danny_actor_portrait
+      - name: Verify the BORE seal follows one physical stamp for fast and slow readers
+        run: |
+          gcc -std=c11 -O2 -Wall -Wextra -Werror -Isrc \
+            tests/bore_stamp_test.c src/story.c src/studio.c src/hd_canvas.c \
+            src/hd_cinema.c src/hd_actor.c src/hd_special.c -o /tmp/danny_bore_stamp
+          /tmp/danny_bore_stamp
+      - name: Verify companion attendance in native and fallback clinic cinematics
+        run: |
+          gcc -std=c11 -O2 -Wall -Wextra -Werror -Isrc \
+            tests/companion_cinema_test.c src/story.c src/studio.c src/story_draw.c \
+            src/cinema.c src/hd_canvas.c src/hd_cinema.c src/hd_actor.c src/hd_special.c \
+            -o /tmp/danny_companion_cinema
+          /tmp/danny_companion_cinema
       - name: Verify megabyte expansion, branching stories, journal and saves
         run: |
           node tools/build_neighborhood_panels.js /tmp/danny-neighborhood
@@ -36,6 +73,17 @@ jobs:
             src/hd_actor.c src/hd_special.c src/hd_overlay.c \
             tests/neighborhood_test.c -o /tmp/danny_neighborhood
           /tmp/danny_neighborhood
+      - name: Verify all playable rooms, workshop games, art, rewards and saves
+        run: |
+          node tools/build_interiors.js /tmp/danny-interiors
+          for f in assets/interiors/*.bin; do cmp "$f" "/tmp/danny-interiors/$(basename "$f")"; done
+          cmp src/interior_layout.h /tmp/danny-interiors/interior_layout.h
+          gcc -std=c11 -O2 -Wall -Wextra -Werror -Isrc -Itests \
+            src/story.c src/studio.c src/hd_canvas.c src/hd_world_atlas.c \
+            src/hd_interior.c src/story_save.c tests/interior_test.c -o /tmp/danny_interior_test
+          /tmp/danny_interior_test
+          gcc -std=c11 -O2 -Wall -Wextra -Werror -Isrc src/story.c src/studio.c tests/interior_entrance_test.c -o /tmp/danny_interior_entrances
+          /tmp/danny_interior_entrances
       - name: Validate native 240x160 title, city, dialogue and double-buffer-compatible upscale
         run: |
           gcc -std=c11 -O2 -Wall -Wextra -Werror -Isrc src/story.c src/studio.c src/hd_canvas.c src/hd_menu.c src/hd_world.c src/hd_isometric.c src/hd_isometric_atlas.c src/hd_facade_art.c src/hd_world_atlas.c src/hd_overlay.c src/menu_ink.c tests/hd_graphics_test.c -o /tmp/danny_native_graphics_test
@@ -65,6 +113,8 @@ jobs:
           /tmp/danny_hd_isometric
       - name: Validate eight authored building fronts, clipping and Danny's updated opening priorities
         run: |
+          python3 tools/build_facade_rasters.py /tmp/danny_facade_rasters.inc
+          cmp src/hd_facade_rasters.inc /tmp/danny_facade_rasters.inc
           gcc -std=c11 -O2 -Wall -Wextra -Werror -Isrc \
             src/story.c src/studio.c src/hd_canvas.c \
             src/hd_isometric_atlas.c src/hd_facade_art.c \
@@ -85,8 +135,39 @@ jobs:
             src/hd_actor.c src/hd_special.c src/hd_overlay.c \
             tests/hd_nextgen_test.c -o /tmp/danny_hd_nextgen
           /tmp/danny_hd_nextgen
+      - name: Verify shared district textures and continuous camera geometry
+        run: |
+          gcc -std=c11 -O2 -Wall -Wextra -Werror -Isrc \
+            src/story.c src/studio.c src/hd_canvas.c src/hd_facade_art.c \
+            tests/scene_geometry_test.c -o /tmp/danny_scene_geometry
+          /tmp/danny_scene_geometry
       - name: Verify optimized first-person pixels and exact floor occlusion
         run: |
+          python3 tools/build_road_columns.py /tmp/danny_road_columns.inc
+          cmp src/hd_road_columns.inc /tmp/danny_road_columns.inc
+          python3 tools/build_ray_paths.py /tmp/danny_ray_paths.inc
+          cmp src/hd_ray_paths.inc /tmp/danny_ray_paths.inc
+          gcc -std=c11 -O2 -Wall -Wextra -Werror -Isrc src/story.c src/studio.c tests/hd_ray_trace_test.c -o /tmp/danny_ray_trace
+          /tmp/danny_ray_trace
+          python3 tools/build_wall_shades.py /tmp/danny_wall_shades.inc
+          cmp src/hd_wall_shades.inc /tmp/danny_wall_shades.inc
+          gcc -std=c11 -O2 -Wall -Wextra -Werror -Isrc src/story.c src/studio.c src/hd_canvas.c src/hd_facade_art.c tests/hd_wall_shades_test.c -o /tmp/danny_wall_shades
+          /tmp/danny_wall_shades
+          python3 tools/build_floor_runs.py /tmp/danny_floor_runs.inc
+          cmp src/hd_floor_runs.inc /tmp/danny_floor_runs.inc
+          gcc -std=c11 -O2 -Wall -Wextra -Werror -Isrc tests/hd_floor_runs_test.c -o /tmp/danny_floor_runs
+          /tmp/danny_floor_runs
+          python3 tools/build_scenery_atlas.py /tmp/danny_scenery_atlas
+          cmp src/hd_skyline_rom.inc /tmp/danny_scenery_atlas/hd_skyline_rom.inc
+          cmp src/hd_extra_floor_atlas.inc /tmp/danny_scenery_atlas/hd_extra_floor_atlas.inc
+          gcc -std=c11 -O2 -Wall -Wextra -Werror -Isrc src/story.c src/studio.c src/hd_canvas.c tests/hd_scenery_atlas_test.c -o /tmp/danny_scenery_atlas_test
+          /tmp/danny_scenery_atlas_test
+          python3 tools/build_skyline_dma.py /tmp/danny_skyline_dma.inc
+          cmp src/hd_skyline_dma.inc /tmp/danny_skyline_dma.inc
+          gcc -std=c11 -O2 -Wall -Wextra -Werror -Isrc tests/hd_floor_revisit_test.c -o /tmp/danny_floor_revisit
+          /tmp/danny_floor_revisit
+          gcc -std=c11 -O2 -Wall -Wextra -Werror -Isrc src/hd_canvas.c tests/hd_stone_rain_test.c -o /tmp/danny_stone_rain
+          /tmp/danny_stone_rain
           gcc -std=c11 -O2 -Wall -Wextra -Werror -Isrc \
             src/story.c src/studio.c src/hd_canvas.c src/hd_world_atlas.c \
             src/hd_facade_art.c src/hd_perspective.c \
@@ -104,6 +185,18 @@ jobs:
           gcc -std=c11 -O2 -Wall -Wextra -Werror -Isrc \
             src/hd_canvas.c tests/potheads_set_test.c -o /tmp/danny_potheads_set
           /tmp/danny_potheads_set
+      - name: Verify bounded body interpolation and measured sign tip transitions
+        run: |
+          gcc -std=c11 -O2 -Wall -Wextra -Werror -Isrc tests/potheads_continuity_test.c -o /tmp/danny_motion_continuity
+          /tmp/danny_motion_continuity
+      - name: Verify every sign silhouette, measured arrow tip and grip bounds
+        run: |
+          gcc -std=c11 -O2 -Wall -Wextra -Werror -Wno-unused-function -Isrc src/hd_canvas.c tests/potheads_sign_geometry_test.c -o /tmp/danny_sign_geometry
+          /tmp/danny_sign_geometry
+      - name: Verify sign raster and connected body joints throughout the source
+        run: |
+          gcc -std=c11 -O2 -Wall -Wextra -Werror -Wno-unused-function -Isrc src/hd_canvas.c tests/potheads_sign_body_raster_test.c -o /tmp/danny_sign_body_raster
+          /tmp/danny_sign_body_raster
       - name: Validate full Potheads dance, floor contacts, source crop and captions
         run: |
           gcc -std=c11 -O2 -Wall -Wextra -Werror -Isrc \
@@ -231,6 +324,38 @@ jobs:
         run: |
           gcc -std=c11 -O2 -Wall -Wextra -Werror -Isrc src/story.c src/studio.c src/story_draw.c src/cinema.c tests/studio_editor_test.c -o /tmp/danny_studio_editor_test
           /tmp/danny_studio_editor_test
+      - name: Walk to the studio, save four takes, share the master and track optional goals
+        run: |
+          gcc -std=c11 -O2 -Wall -Wextra -Werror -Isrc src/story.c src/studio.c src/story_save.c src/hd_canvas.c src/hd_studio.c src/hd_overlay.c tests/studio_campaign_access_test.c -o /tmp/danny_studio_campaign
+          /tmp/danny_studio_campaign
+      - name: Verify shared painting layers and collision-accurate map guide
+        run: |
+          gcc -std=c11 -O2 -Wall -Wextra -Werror -Isrc src/story.c src/studio.c src/hd_canvas.c tests/city_canvas_test.c -o /tmp/danny_city_canvas
+          /tmp/danny_city_canvas
+      - name: Verify generated terrain, climbing, editable land, both outdoor cameras and city sketch walk
+        run: |
+          node tools/build_landscape.js /tmp/danny_landscape_data.h
+          cmp src/landscape_data.h /tmp/danny_landscape_data.h
+          gcc -std=c11 -O2 -Wall -Wextra -Werror -Isrc \
+            src/story.c src/studio.c src/hd_canvas.c src/hd_world_atlas.c \
+            src/hd_isometric.c src/hd_isometric_atlas.c src/hd_facade_art.c \
+            src/hd_perspective.c tests/landscape_test.c -o /tmp/danny_landscape
+          /tmp/danny_landscape
+      - name: Verify every seeded city, relocated quests, save migration and hidden terrain lock
+        run: |
+          gcc -std=c11 -O2 -Wall -Wextra -Werror -Isrc \
+            src/story.c src/studio.c src/hd_canvas.c src/hd_world_atlas.c \
+            src/hd_isometric.c src/hd_isometric_atlas.c src/hd_facade_art.c \
+            src/hd_perspective.c tests/world_layout_test.c -o /tmp/danny_world_layout
+          /tmp/danny_world_layout
+      - name: Play the seven-stage cafe exhibition through live movement and creative sessions
+        run: |
+          gcc -std=c11 -O2 -Wall -Wextra -Werror -Isrc src/story.c src/studio.c src/story_save.c src/hd_canvas.c src/hd_cinema.c src/hd_actor.c src/hd_special.c src/hd_overlay.c tests/cafe_show_campaign_test.c -o /tmp/danny_cafe_show
+          /tmp/danny_cafe_show
+      - name: Validate four-track mixer, all packed levels and legacy studio-save migration
+        run: |
+          gcc -std=c11 -O2 -Wall -Wextra -Werror -Isrc src/studio.c tests/studio_mixer_test.c -o /tmp/danny_mixer
+          /tmp/danny_mixer
       - name: Test actual GBA PSG playback of edited music without interrupting ending score
         run: |
           gcc -std=c11 -O2 -Wall -Wextra -Werror -Itests/stubs -Isrc -DHOST_MUSIC_TEST -include tests/stubs/gba.h src/music.c src/studio.c src/music_motifs.c tests/studio_audio_test.c -o /tmp/danny_studio_audio_test
@@ -319,6 +444,9 @@ jobs:
       - uses: actions/checkout@v4
       - name: Build cartridge and record the exact ARM compiler
         run: |
+          if ! command -v cc >/dev/null || ! test -f /usr/include/lz4hc.h; then
+            apt-get update -qq && apt-get install -y -qq gcc libc6-dev liblz4-dev
+          fi
           "${DEVKITARM:-/opt/devkitpro/devkitARM}/bin/arm-none-eabi-gcc" --version
           make
           sha256sum danny_steel_title.gba
@@ -355,12 +483,19 @@ jobs:
           printf '%s\n' \
             'THE LAST DAYS OF DANNY STEEL - Game Boy Advance' \
             'Includes the playable Old Quarter chapter and fourteen optional illustrated neighborhood stories.' \
+            'The Spare Chair: after the first clinic visit, visit Mara at the cafe to plan the next appointment.' \
+            'Choose TAKE NOTES or WAIT OUTSIDE. Rehearse on the roof, answer the next-day call, then walk to the clinic.' \
+            'After the visit, return to the cafe for REFLECT or CAFE TIME. R notes remembers your choice.' \
+            'Workshop doors: B WORKSHOP, or START then SELECT then R at the site. R on the street revisits.' \
             'Side stories: finish letter, BORE and Mara; START then SELECT; A tracks a site. A STORY on arrival.' \
             'ROM: danny_steel_title.gba' \
             'Run in mGBA or Pizza Boy GBA, with SRAM saves enabled (32 KB/Auto).' \
             'Title: START. Menu: D-pad (both axes), A or START select, B back.' \
             'Save erase requires a deliberate uninterrupted 40-frame A hold.' \
             'Exploration: D-pad move, A interact, L/SELECT view, R notes, START pause.' \
+            'Hidden World Tools: pause during free roaming, then UP UP DOWN DOWN LEFT RIGHT LEFT RIGHT B A START.' \
+            'New Game selects its own layout; saved games retain the same map. Preview a proposed layout before confirming regeneration.' \
+            'After the three opening errands, find the sketch walk sign on East Avenue and follow the four city studies.' \
             "Source commit: $GITHUB_SHA" > ROM-README.txt
           if command -v python3 >/dev/null 2>&1; then
             python3 -c "from zipfile import ZipFile,ZIP_DEFLATED; z=ZipFile('Danny-Steel-GBA-Playable.zip','w',ZIP_DEFLATED,compresslevel=9); [z.write(n) for n in ('danny_steel_title.gba','ROM-README.txt','SHA256SUMS.txt')]; z.close()"

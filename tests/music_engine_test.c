@@ -28,6 +28,14 @@ int main(void){
  assert(music_get_cue()==MUSIC_CUE_CLINIC);
  music_set_cue(MUSIC_CUE_TITLE);
  assert(music_get_cue()==MUSIC_CUE_TITLE);
+ music_set_volume(100);music_fade_volume(0);
+ advance();assert((test_sound_regs[10]&0x77u)==0x66u);
+ for(int i=0;i<12;i++)advance();
+ assert((test_sound_regs[10]&0x77u)==0u);
+ music_set_cue(MUSIC_CUE_OPENING);music_set_opening_phase(0u);advance();
+ assert(music_get_cue()==MUSIC_CUE_OPENING);
+ music_set_opening_phase(600u);advance();
+ assert(music_get_cue()==MUSIC_CUE_OPENING);
  music_set_volume(-1);assert((test_sound_regs[10]&0x77)==0);
  music_set_volume(200);assert((test_sound_regs[10]&0x77)==0x77);
  puts("Danny Steel: real PSG timer, all scene cue switches, title restoration and volume clamp OK");

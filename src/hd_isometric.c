@@ -2,6 +2,11 @@
 #include "hd_isometric_atlas.h"
 #include "hd_world_atlas.h"
 #include "hd_facade_art.h"
+#include "hd_scene_geometry.h"
+#include "hd_project_props.h"
+#include "city_furniture.h"
+#include "hd_landscape.h"
+#include "hd_iso_bounds.h"
 
 /* A real isometric projection of the ACTUAL 24x18 walkable town:
    x grows southeast and y southwest, so D-pad logic stays cardinal
@@ -14,6 +19,51 @@ static unsigned grain(int x,int y){
             (uint32_t)(y+131)*668265263u;
  n^=n>>13;n*=1274126177u;return (unsigned)(n^(n>>16));
 }
+/* Static ROM address grid replaces eighteen comparisons per candidate
+   tile. Its coordinates are canonical; the seeded transform resolves
+   the actual location before lookup. No new RAM allocation. */
+static const uint8_t iso_furniture[STORY_H][STORY_CITY_W]={
+ [2][31]='j',
+ [6][27]='j',
+ [7][33]='j',
+ [12][32]='j',
+ [16][29]='j',
+ [16][35]='j',
+ [19][10]='j',
+ [26][12]='j',
+ [19][21]='j',
+ [24][24]='j',
+ [22][34]='j',
+ [23][37]='j',
+ [22][9]='u',
+ [24][12]='u',
+ [6][36]='u',
+ [16][28]='u',
+ [22][31]='u',
+ [26][22]='u',
+ [6][26]='i',
+ [18][31]='i',
+ [24][11]='i',
+ [26][21]='i',
+ [23][34]='i',
+};
+static unsigned iso_prop(int x,int y){
+ if((unsigned)x>=STORY_CITY_W||(unsigned)y>=STORY_H)return 0;
+ story_world_source(&x,&y);
+ return iso_furniture[y][x];
+}
+#if !defined(__arm__)
+int hd_iso_furniture_index_valid(void){
+ for(int y=0;y<STORY_H;y++)for(int x=0;x<STORY_CITY_W;x++){
+  unsigned expected=0;
+  for(unsigned i=0;i<sizeof city_furniture/sizeof city_furniture[0];i++)
+   if(city_furniture[i].x==x&&city_furniture[i].y==y)expected=city_furniture[i].kind;
+  int wx=x,wy=y;story_world_place(&wx,&wy);
+  if(iso_prop(wx,wy)!=expected)return 0;
+ }
+ return 1;
+}
+#endif
 static int exposed(int x,int y){
  char c=story_tile(x,y);
  return c!='#'&&c!='A';
@@ -95,17 +145,13 @@ static void building(uint8_t *p,int sx,int sy,int wx,int wy,
  /* District-level masses and architecture: the central archive is one
     coherent masonry block; the east shop row uses one low roof line.
     Border neighborhoods vary at block boundaries, not tile by tile. */
- int civic=wx>=10&&wx<=13&&wy>=3&&wy<=6;
- int shops=wx>=21&&wy>=10&&wy<=12;
- int waterfront=wy>=14;
- unsigned h=civic?36u:shops?27u:waterfront?27u:
-            ((wx/6+wy/6)&1)?32u:27u;
- unsigned variant=civic?6u:shops?4u:waterfront?2u:
-                  ((wx/6+wy/6)&1)?0u:1u;
- if(!civic&&!shops&&!waterfront&&wx<5&&wy>=7)variant=3u;
- if(!civic&&!shops&&!waterfront&&wx>=17&&wy<=4)variant=5u;
+ int source_x=wx,source_y=wy;
+ story_world_source(&source_x,&source_y);
+ HdDistrict d=hd_district_source(source_x,source_y,type);
+ int civic=d.civic,shops=d.shops,waterfront=d.waterfront;
+ unsigned h=d.height,variant=d.variant;
  int front=exposed(wx,wy+1),side=exposed(wx+1,wy);
- int potheads=(wx==21&&wy==11);
+ int potheads=source_x==21&&source_y==11;
  int sign_x=sx+31,sign_y=sy-(int)h-13;
  int sign_visible=!(potheads&&(wx+wy)*8>actor_depth &&
       sign_x<actor_x+12&&sign_x+53>actor_x-12&&
@@ -124,8 +170,6 @@ static void building(uint8_t *p,int sx,int sy,int wx,int wy,
   }
   return;
  }
- if(potheads)variant=7u;
- if(type=='A')variant=6u;
  if(front)hd_facade_wall(p,sx,sy,(int)h,variant,0u);
  if(side)hd_facade_wall(p,sx+16,sy,(int)h,variant,1u);
  unsigned roof=civic?24u:shops?25u:waterfront?22u:20u+((n>>9)&1u);
@@ -169,6 +213,16 @@ static void lamp(uint8_t *p,int sx,int sy,unsigned tick){
  hd_rect(p,x-4,y-27,9,3,HD_LAMP);
  hd_pixel(p,x,y-27,HD_PAPER);
  if(((tick/45u)&1u)==0u)hd_rect(p,x-1,y+3,3,1,HD_GOLD);
+}
+static void study_sign(uint8_t *p,int sx,int sy){
+ int x=sx+16,y=sy+12;
+ hd_ellipse(p,x,y+1,7,2,HD_SHADOW);
+ hd_rect(p,x-1,y-15,3,15,HD_BARK);
+ hd_rect(p,x-7,y-19,15,10,HD_STONE_DARK);
+ hd_rect(p,x-6,y-18,13,8,HD_PLASTER);
+ hd_rect(p,x-4,y-16,9,4,HD_COPPER);
+ hd_line(p,x-3,y-13,x,y-15,HD_INK);
+ hd_line(p,x,y-15,x+3,y-13,HD_INK);
 }
 static void bus(uint8_t *p,int sx,int sy,unsigned tick){
  /* Compact three-quarter view of the same cream-roofed last bus seen
@@ -301,6 +355,8 @@ static void object(uint8_t *p,int sx,int sy,char kind,unsigned tick,
   hd_line(p,cx+6,foot-7,cx+1,foot-6,HD_PAPER);
   hd_rect(p,cx-14,foot-16,3,10,HD_SHADOW);
   hd_rect(p,cx+11,foot-16,3,10,HD_SHADOW);
+  hd_rect(p,cx-16,foot-30,33,8,HD_SHADOW);
+  hd_text(p,cx-15,foot-30,"STUDIO",HD_LAMP,1,0);
   /* A raised meter bridge leaves the stages legible even where
      another street object hides the desk's front edge. */
   unsigned phase=s->song_steps>4u?4u:s->song_steps;
@@ -311,33 +367,8 @@ static void object(uint8_t *p,int sx,int sy,char kind,unsigned tick,
   return;
  }
  if(kind=='R'){
-  /* Freestanding painting with visible three-legged wooden easel. */
-  hd_ellipse(p,cx,foot,10,3,HD_SHADOW);
-  hd_line(p,cx-7,foot,cx-2,foot-19,HD_BARK);
-  hd_line(p,cx+7,foot,cx+2,foot-19,HD_BARK);
-  hd_line(p,cx,foot,cx,foot-17,HD_COPPER);
-  hd_rect(p,cx-8,foot-19,16,14,HD_BARK);
-  hd_rect(p,cx-6,foot-17,12,10,HD_PAPER);
-  /* Small but recognizable framed evening skyline, with a canvas edge
-     and easel legs rather than an abstract zig-zag symbol. */
-  unsigned phase=s->art_steps,warm=s->project_style&STORY_STYLE_ART_WARM;
-  if(!phase){
-   hd_rect(p,cx-5,foot-16,10,7,HD_PLASTER);
-   hd_line(p,cx-5,foot-10,cx+4,foot-10,HD_STONE);
-   hd_line(p,cx-4,foot-12,cx,foot-14,HD_STONE);
-   hd_line(p,cx,foot-14,cx+4,foot-12,HD_STONE);
-  }else{
-   hd_rect(p,cx-5,foot-16,10,4,warm?HD_COPPER:HD_GLASS);
-   hd_rect(p,cx-5,foot-12,10,3,warm?HD_BRICK_LIT:HD_ROAD_COOL);
-   hd_pixel(p,cx+3,foot-15,HD_LAMP);
-   if(phase>=2u){
-    hd_rect(p,cx-4,foot-12,3,3,HD_STONE_DARK);
-    hd_rect(p,cx,foot-13,3,4,HD_BRICK_DARK);
-   }
-   if(phase>=3u)hd_pixel(p,cx+1,foot-11,HD_GOLD);
-   if(phase>=4u)hd_line(p,cx-5,foot-8,cx+4,foot-8,HD_GOLD);
-  }
-  hd_rect(p,cx-10,foot-5,20,2,HD_COPPER);
+  hd_project_easel(p,cx,foot,16,20,s->art_steps,
+                   !!(s->project_style&STORY_STYLE_ART_WARM));
   return;
  }
  if(kind=='K'){
@@ -437,18 +468,137 @@ static void rain(uint8_t *p,unsigned tick){
   hd_line(p,x,y,x-1,y+len,k%4u==0u?HD_MORTAR:HD_ROAD_COOL);
  }
 }
+/* In the countryside the ground is a real sloped triangular mesh.
+   At the city edge the existing facade and object painters remain in
+   the same depth pass. Walking camera height is bilinearly interpolated. */
+/* One terrain pass, then a depth-sorted scene pass. Ground can no longer
+   erase the base of a tree drawn on an earlier tile; Danny is inserted
+   between the same interpolated planes as the original city renderer. */
+static void landscape_iso(uint8_t *p,const Story *s,unsigned tick){
+ HdSceneCamera camera=hd_scene_camera(s);
+ /* The overhead camera never turns with Danny. Keep the ridge attached
+    to its interpolated world position, using the zero-heading panorama. */
+ int sky_x=camera.x-128,sky_y=camera.y-128;
+ hd_landscape_sky_phase(p,(sky_x*3+sky_y*2)>>8,(sky_x*5+sky_y*2)>>8);
+ const StoryTerrainRow *mesh=story_terrain_mesh(s);
+ int eye=story_mesh_height(mesh,camera.x,camera.y);
+ int gx=0,gy=0;const char *goal=0;
+ int has_goal=story_goal(s,&gx,&gy,&goal);
+ int dir=-1,steps=-1,route=story_route(s,&dir,&steps);
+ static const int dx[4]={1,0,-1,0},dy[4]={0,1,0,-1};
+ int nx=s->x,ny=s->y;
+ if(route&&steps>0&&dir>=0&&dir<4){nx+=dx[dir];ny+=dy[dir];}
+ else route=0;
+ int centre=(int)s->x+s->y,drew_player=0;
+ for(unsigned pass=0;pass<2u;pass++){
+  for(int depth=centre-18;depth<=centre+22;depth++){
+   if(pass&&!drew_player&&depth*8>camera.depth){
+    hd_world_person_art(p,120,88,0u,s->facing,hd_world_danny_gait(s));
+    drew_player=1;
+   }
+   int base=72+8*(depth-centre)-camera.iso_y+eye;
+   if(base<-60||base>250)continue;
+   int first=depth-(STORY_H-1),last=depth;
+   if(first<0)first=0;
+   if(last>=STORY_W)last=STORY_W-1;
+   int sx=104+16*(2*first-depth-(int)s->x+(int)s->y)-camera.iso_x;
+   int skip=hd_iso_prefix(sx,-65,5u);
+   first+=skip;sx+=skip*32;
+   for(int x=first;x<=last;x++,sx+=32){
+    if(sx>256)break;
+    int y=depth-x;
+    char tile=story_tile(x,y);
+    unsigned rural=story_rural(x,y);
+    int a=0,b=0,c=0,d=0;
+    if(rural){
+     int col=x-STORY_CITY_W;
+     a=mesh[y][col];b=mesh[y][col+1];
+     c=mesh[y+1][col];d=mesh[y+1][col+1];
+    }
+    int h=(a+b+c+d)>>2,sy=base-h;
+    if(sy<-100||sy>214)continue;
+    if(!pass){
+     unsigned n=grain(x,y);
+     if(sy>175)continue;
+     if(!rural){
+      hd_iso_tile_detail(p,sx,sy,material(tile,n));
+      if(tile=='~'||tile==','||tile=='='||tile=='.')
+       ground_detail(p,sx,sy,n,tile,tick);
+     }else{
+      HdLandPoint top={sx+16,base-a},right={sx+32,base+8-b},
+                  bottom={sx+16,base+16-d},left={sx,base+8-c};
+      unsigned shade1=(a+b>d+c),shade2=(a+c>b+d);
+      hd_land_tri(p,top,right,bottom,hd_land_ink(tile,h,shade1));
+      hd_land_tri(p,top,bottom,left,hd_land_ink(tile,h,shade2));
+      if(tile=='~'&&(n&3u)==0u){
+       hd_line(p,sx+10,sy+7,sx+20,sy+7,HD_REFLECT);
+       hd_pixel(p,sx+17,sy+10,HD_GLASS_LIT);
+      }
+      if(tile=='g'&&(n&7u)==0u){
+       hd_line(p,sx+13,sy+8,sx+17,sy+8,h>55?HD_MORTAR:HD_LEAF_LIT);
+       hd_pixel(p,sx+20,sy+10,h>55?HD_STONE_DARK:HD_LEAF_DARK);
+      }
+     }
+     if(route&&x==nx&&y==ny)ground_route(p,sx,sy,tick);
+     if(has_goal&&x==gx&&y==gy)ground_goal(p,sx,sy,tick);
+     continue;
+    }
+    int tall=!(depth*8>=camera.depth&&sx<132&&sx+32>108&&sy+16>56&&sy-22<90);
+    if(tile=='#'||tile=='A'){
+     if(!rural)building(p,sx,sy,x,y,tick,tile,120,88,camera.depth);
+    }else if(tile=='T'||(!rural&&(tile=='F'||tile=='C'||tile=='P'||tile=='V'||tile=='Q'||
+            tile=='W'||tile=='B'||tile=='L'||tile=='K'||tile=='M'||tile=='S'||
+            tile=='H'||tile=='R'||tile=='D'))){
+     object(p,sx,sy,tile,tick,x,y,s,tall);
+    }
+    if(rural){
+     unsigned marker=hd_land_marker(s,x,y);
+     if(marker){
+      int mx=sx+23,my=sy+10;
+      hd_rect(p,mx-1,my-12,2,12,HD_BARK);
+      hd_rect(p,mx-5,my-15,10,6,HD_COPPER);
+      hd_rect(p,mx-4,my-14,8,4,HD_PAPER);
+      hd_pixel(p,mx,my-13,marker>=5u?HD_LEAF:HD_GOLD);
+     }
+    }else if(tall){
+     unsigned prop=iso_prop(x,y);
+     if(prop&&!story_solid(x,y)){
+      if(prop=='j')lamp(p,sx,sy,tick);
+      else if(prop=='i'){if(story_city_tour_visible(s))study_sign(p,sx,sy);}
+      else{
+       hd_ellipse(p,sx+16,sy+12,11,3,HD_SHADOW);
+       hd_line(p,sx+7,sy+1,sx+23,sy+9,HD_BARK);
+       hd_line(p,sx+7,sy+3,sx+23,sy+11,HD_COPPER);
+       hd_rect(p,sx+8,sy+5,2,5,HD_INK);
+       hd_rect(p,sx+22,sy+11,2,3,HD_INK);
+      }
+     }
+    }
+   }
+  }
+ }
+ if(!drew_player)hd_world_person_art(p,120,88,0u,s->facing,hd_world_danny_gait(s));
+}
 void hd_isometric_draw(uint8_t *p,const Story *s,unsigned tick){
+ /* Begin the same height-aware painter several tiles before the city
+    gates, so hills are already visible on approach. */
+ if(s->x>=34u||(s->anim&&s->prev_x>=34u)){landscape_iso(p,s,tick);return;}
  night(p);
+ HdSceneCamera camera=hd_scene_camera(s);
+ /* Translate every layer by the same fractional camera motion. The
+    actor remains centered, while architecture and ground move smoothly. */
+ int ox=camera.iso_x,oy=camera.iso_y;
  /* Terrain first. Occlusion and architectural depth sorted by world
     x+y, the exact order of isometric foot placement. */
  /* A tile row projects to two monotone screen coordinates. Keep the
     exact original draw order while avoiding per-tile projection and
     stopping as soon as the remainder of a row is off-screen. */
  for(int wy=-1;wy<=STORY_H;wy++){
-  int sx=104+16*(-1-wy-(int)s->x+(int)s->y);
-  int sy=72+8*(-1+wy-(int)s->x-(int)s->y);
-  for(int wx=-1;wx<=STORY_W;wx++,sx+=16,sy+=8){
-   if(sx<=-32||sy<=-18)continue;
+  int sx=104+16*(-1-wy-(int)s->x+(int)s->y)-ox;
+  int sy=72+8*(-1+wy-(int)s->x-(int)s->y)-oy;
+  int skip=hd_iso_ground_prefix(sx,sy);
+  sx+=skip*16;sy+=skip*8;
+  for(int wx=-1+skip;wx<=STORY_W;wx++,sx+=16,sy+=8){
    if(sx>=240||sy>=154)break;
    char c=story_tile(wx,wy);
    unsigned n=grain(wx,wy);
@@ -469,16 +619,10 @@ void hd_isometric_draw(uint8_t *p,const Story *s,unsigned tick){
  if(has_route && route_steps>0 && route_dir>=0 && route_dir<4){
   next_x+=dx[route_dir];next_y+=dy[route_dir];
  }else has_route=0;
- int ox=0,oy=0;
- if(s->anim){
-  ox=((int)s->prev_x-(int)s->x -
-      ((int)s->prev_y-(int)s->y))*s->anim*4;
-  oy=((int)s->prev_x-(int)s->x +
-      ((int)s->prev_y-(int)s->y))*s->anim*2;
- }
- int actor_x=120+ox,actor_foot=88+oy;
- int player_depth=((int)s->x+(int)s->y)*8+oy;
+ int actor_x=120,actor_foot=88;
+ int player_depth=camera.depth;
  int drew_player=0;
+ int lx=17,ly=13;story_world_place(&lx,&ly);
  for(int depth=-2;depth<=STORY_W+STORY_H+1;depth++){
   /* Insert between the actual fractional depth planes while walking;
      drawing at the destination cell early would put him through walls. */
@@ -490,17 +634,19 @@ void hd_isometric_draw(uint8_t *p,const Story *s,unsigned tick){
   /* Depth slices share a screen Y. Clamp the world span first; each
      successive X then advances exactly 32 screen pixels. This avoids
      traversing invisible map rows without touching the painter order. */
-  int sy=72+8*(depth-(int)s->x-(int)s->y);
-  if(sy<=-55||sy>=166)continue;
+  int sy=72+8*(depth-(int)s->x-(int)s->y)-oy;
+  if(sy<=-55||sy>=214)continue;
   int first=depth-STORY_H,last=depth+1;
   if(first< -1)first=-1;
   if(last>STORY_W)last=STORY_W;
-  int sx=104+16*(2*first-depth-(int)s->x+(int)s->y);
+  int sx=104+16*(2*first-depth-(int)s->x+(int)s->y)-ox;
+  int skip=hd_iso_prefix(sx,-48,5u);
+  first+=skip;sx+=skip*32;
   for(int wx=first;wx<=last;wx++,sx+=32){
-   if(sx<=-48)continue;
    if(sx>=256)break;
    int wy=depth-wx;
    char c=story_tile(wx,wy);
+   if(sy>=166&&(!story_city_extension(wx,wy)||(c!='#'&&c!='A')))continue;
    if(has_route&&wx==next_x&&wy==next_y)
     ground_route(p,sx,sy,tick);
    if(has_goal&&wx==gx&&wy==gy)
@@ -513,7 +659,23 @@ void hd_isometric_draw(uint8_t *p,const Story *s,unsigned tick){
     object(p,sx,sy,c,tick,wx,wy,s,
        !(depth*8>=player_depth && sx<actor_x+12 && sx+32>actor_x-12 &&
          sy+16>actor_foot-32 && sy-22<actor_foot+2));
-   if(wx==17&&wy==13)lamp(p,sx,sy,tick);
+   if(wx==lx&&wy==ly)lamp(p,sx,sy,tick);
+   if(story_city_extension(wx,wy)&&sy<166){
+    unsigned prop=iso_prop(wx,wy);
+    if(prop&&!story_solid(wx,wy)&&
+       !((wx+wy)*8>=player_depth&&sx<actor_x+12&&sx+32>actor_x-12&&
+         sy+16>actor_foot-32&&sy-24<actor_foot+2)){
+     if(prop=='j')lamp(p,sx,sy,tick);
+     else if(prop=='i'){if(story_city_tour_visible(s))study_sign(p,sx,sy);}
+     else{
+      hd_ellipse(p,sx+16,sy+12,11,3,HD_SHADOW);
+      hd_line(p,sx+7,sy+1,sx+23,sy+9,HD_BARK);
+      hd_line(p,sx+7,sy+3,sx+23,sy+11,HD_COPPER);
+      hd_rect(p,sx+8,sy+5,2,5,HD_INK);
+      hd_rect(p,sx+22,sy+11,2,3,HD_INK);
+     }
+    }
+   }
   }
  }
  if(!drew_player)

@@ -1,4 +1,5 @@
 #include "hd_canvas.h"
+#include "hd_landscape.h"
 
 /* On GBA the navigable Old Quarter is now a genuine 2.5D projection
    of its unchanged 24x18 story grid. HUD and quest guidance remain
@@ -33,7 +34,7 @@ static void heading(uint8_t *p,const Story *s){
  }
  hd_rect(p,0,0,HD_W,18,HD_INK);
  hd_rect(p,0,17,HD_W,1,HD_COPPER);
- hd_text(p,8,5,"OLD QUARTER",HD_PAPER,1,1);
+ hd_text(p,8,5,story_district_name(s->x,s->y),HD_PAPER,1,1);
  hd_rect(p,84,3,1,11,HD_COPPER);
  /* Distinguish necessary story beats from optional legacy work. */
  hd_text(p,91,5,has?story_goal_kind(s):"FREE",HD_LAMP,1,0);
@@ -44,12 +45,14 @@ static void heading(uint8_t *p,const Story *s){
     rendering engine. Low contrast secondary keys protect the scene. */
  hd_rect(p,0,140,HD_W,20,HD_INK);
  hd_rect(p,0,140,HD_W,1,HD_COPPER);
- hd_rect(p,8,145,3,10,HD_GOLD);
- hd_text(p,16,147,story_action_hint(s),HD_PAPER,1,0);
- hd_rect(p,94,144,1,12,HD_STONE_DARK);
- hd_text(p,103,147,"L CAMERA",HD_STONE_LIT,1,0);
- hd_rect(p,166,144,1,12,HD_STONE_DARK);
- hd_text(p,174,147,"R NOTES",HD_STONE_LIT,1,0);
+ hd_rect(p,8,143,3,7,HD_GOLD);
+ hd_text(p,16,143,story_action_hint(s),HD_PAPER,1,0);
+ hd_rect(p,92,143,1,14,HD_STONE_DARK);
+ hd_text(p,100,143,(story_brush_mode(s)||story_debug_survey(s))?"L CAMERA SELECT EXIT":"L CAMERA  START HELP",HD_STONE_LIT,1,0);
+ if(story_rural(s->x,s->y))hd_land_status(p,s);
+ else if(story_risk_available(s))hd_text(p,16,152,"B RISK OPTIONS",HD_STONE_LIT,1,0);
+ else if(story_neighborhood_at(s)>=0)hd_text(p,16,152,"B WORKSHOP",HD_LAMP,1,0);
+ hd_text(p,158,152,story_neighborhood_revisit(s)>=0?"R REVISIT":"R NOTES",HD_STONE_LIT,1,0);
 }
 void hd_world_draw(uint8_t *p,const Story *s,unsigned frame){
  hd_isometric_draw(p,s,frame);

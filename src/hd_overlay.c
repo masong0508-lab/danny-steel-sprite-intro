@@ -1,5 +1,8 @@
 #include "hd_canvas.h"
 #include "story_checks.h"
+#include "hd_city_canvas.h"
+#include "hd_guide_map.h"
+#include "hd_landscape.h"
 
 /* Native-pixel film subtitles, menus and prompts shared by the painted map
    and legacy cinematic/raycast frames. Narrative text is never removed. */
@@ -22,50 +25,49 @@ static void field_guide(uint8_t *p,const Story *s){
  framebox(p,12,20,216,135);
  hd_rect(p,19,30,3,11,HD_GOLD);
  if(s->choice&STORY_FIELD_GUIDE_DETAIL){
-  hd_text(p,27,31,"FIELD GUIDE / HOW TO PLAY",HD_LAMP,1,0);
+  hd_text(p,27,31,"FIELD GUIDE / CHOOSE A GOAL",HD_LAMP,1,0);
   hd_line(p,21,44,217,44,HD_STONE_DARK);
-  hd_text(p,22,52,"CORE: LETTER > BORE > MARA",HD_PAPER,1,0);
-  hd_text(p,22,63,"AFTER CORE THE BUS IS OPEN",HD_PAPER,1,0);
-  hd_text(p,22,74,"EXTRAS: TAPE + ROOF CHANGE END",HD_STONE_LIT,1,0);
-  hd_line(p,21,85,217,85,HD_STONE_DARK);
-  hd_text(p,22,91,"TRY TO LEAVE: CLINIC STOPS TRIP",HD_PAPER,1,0);
-  hd_text(p,22,102,"A INTERACT / L CAMERA / R NOTES",HD_PAPER,1,0);
-  hd_text(p,22,113,"B RISK IS OPTIONAL + CONFIRMED",HD_STONE_LIT,1,0);
-  hd_text(p,22,124,"REST = ENERGY / BOND = TRUST",HD_PAPER,1,0);
-  hd_text(p,22,135,"SPARK = ART / NO DEADLINE",HD_STONE_LIT,1,0);
+  unsigned selected=story_track_selected(s);
+  for(unsigned i=0;i<STORY_TRACK_COUNT;i++){
+   int y=49+(int)i*13,available=story_track_available(s,i);
+   if(i==selected)hd_rect(p,20,y-2,200,15,HD_ROAD_COOL);
+   hd_text(p,25,y,story_track_name(i),available?HD_PAPER:HD_STONE_DARK,1,0);
+   if(story_track_id(i)&&s->neighborhood_target==story_track_id(i))hd_text(p,177,y,"TRACK",HD_LAMP,1,0);
+   else if(i==STORY_TRACK_SHOW_INDEX&&story_show_stage(s)==STORY_SHOW_DONE)
+    hd_text(p,177,y,"DONE",HD_LAMP,1,0);
+   else if(!available)hd_text(p,177,y,"LATER",HD_STONE_LIT,1,0);
+   if(i==STORY_TRACK_SHOW_INDEX){char progress[]="0/7";progress[0]=(char)('0'+story_show_stage(s));hd_text(p,145,y,progress,HD_GOLD,1,0);}
+  }
+  hd_text(p,22,119,selected==0u?"STUDIO: EDIT AND SAVE TAKES":
+       selected==1u?"PAINT THE CITY / FOUR LAYERS":
+       selected==2u?"START AT THE TERMINAL":
+       selected==STORY_TRACK_SHOW_INDEX?"MUSIC + ART / 7 SHOW STEPS":
+       "LETTER, BORE, MARA, THEN BUS",HD_PAPER,1,0);
+  hd_text(p,22,131,"UP/DOWN CHOOSE  A TRACK",HD_GOLD,1,0);
  }else{
   hd_text(p,27,31,"FIELD GUIDE / OLD QUARTER",HD_LAMP,1,0);
   hd_line(p,21,44,217,44,HD_STONE_DARK);
   int gx=0,gy=0;const char *goal=0;
   int has=story_goal(s,&gx,&gy,&goal);
-  hd_text(p,22,51,has?story_goal_kind(s):"NO URGENT ERRAND",
-          HD_STONE_LIT,1,0);
+  hd_guide_map(p,s,144,50);
+  hd_text(p,22,51,has?story_goal_kind(s):"FREE TIME",HD_STONE_LIT,1,0);
   if(has){
-   hd_text(p,22,63,goal,HD_PAPER,1,0);
+   hd_text(p,22,62,goal,HD_PAPER,1,0);
    int dir=-1,steps=-1;
    if(story_route(s,&dir,&steps)){
-    static const char *const compass[]={"AHEAD","RIGHT","BACK","LEFT"};
-    const char *heading=dir<0?"HERE":compass[(dir-(int)s->facing+4)&3];
-    char count[]="00 STEPS";
-    unsigned number=steps<0?0u:steps>99?99u:(unsigned)steps;
-    count[0]=(char)('0'+number/10u);
-    count[1]=(char)('0'+number%10u);
-    hd_text(p,139,63,heading,HD_GOLD,1,0);
-    hd_text(p,178,63,steps==0?"ACT NOW":count,HD_LAMP,1,0);
-   }else hd_text(p,121,63,"NO SAFE ROUTE",HD_RED,1,0);
-   hd_text(p,22,75,story_goal_reason(s),HD_PAPER,1,0);
-  }else hd_text(p,22,75,"EXPLORE AND MAKE SOMETHING",HD_PAPER,1,0);
-  hd_line(p,21,86,217,86,HD_STONE_DARK);
-  hd_text(p,22,93,story_action_hint(s),HD_LAMP,1,0);
-  hd_text(p,108,93,story_risk_available(s)?"B RISK / OPTIONAL":
-          "B NO RISK HERE",HD_STONE_LIT,1,0);
-  hd_text(p,22,105,"A TALK / WORK / INTERACT",HD_PAPER,1,0);
-  hd_text(p,22,117,"L CAMERA / R NOTES WHILE PLAYING",HD_PAPER,1,0);
-  char stats[]="ENERGY 0  SPARK 0  BOND 0";
-  stats[7]=(char)('0'+(s->energy>5u?5u:s->energy));
-  stats[16]=(char)('0'+(s->spark>5u?5u:s->spark));
-  stats[24]=(char)('0'+(s->bond>5u?5u:s->bond));
-  hd_text(p,22,132,stats,HD_GOLD,1,0);
+    static const char *const compass[]={"EAST","SOUTH","WEST","NORTH"};
+    static const char *const relative[]={"AHEAD","RIGHT","BACK","LEFT"};
+    const char *heading=dir<0?"HERE":s->view?relative[(dir-(int)s->facing+4)&3]:compass[dir];
+    char count[]="000 STEPS";unsigned n=steps<0?0u:steps>999?999u:(unsigned)steps;
+    count[0]=(char)('0'+n/100u);count[1]=(char)('0'+n/10u%10u);count[2]=(char)('0'+n%10u);
+    hd_text(p,22,75,heading,HD_GOLD,1,0);
+    hd_text(p,22,86,steps?count:"A TO INTERACT",HD_PAPER,1,0);
+   }else hd_text(p,22,75,"NO SAFE ROUTE",HD_RED,1,0);
+  }
+  hd_text(p,22,98,story_action_hint(s),HD_LAMP,1,0);
+  hd_text(p,22,111,has?story_goal_reason(s):"EXPLORE AND CREATE",HD_PAPER,1,0);
+  hd_text(p,22,125,"WHITE YOU / GOLD GOAL",HD_STONE_LIT,1,0);
+  hd_text(p,22,135,"GREEN NEXT STEP / R CHECKS",HD_STONE_LIT,1,0);
  }
  hd_rect(p,19,143,202,1,HD_STONE_DARK);
  hd_text(p,22,147,"LEFT/RIGHT PAGE  B BACK  R CHECKS",HD_STONE_LIT,1,0);
@@ -77,9 +79,13 @@ static void selectable(uint8_t *p,int x,int y,int w,const char *label,int select
 }
 static void neighborhood_journal(uint8_t *p,const Story *s){
  framebox(p,8,8,224,147);
- hd_text(p,18,16,"OLD QUARTER / SIDE STORIES",HD_LAMP,1,0);
+ hd_text(p,18,16,"STORIES / WORKSHOPS",HD_LAMP,1,0);
  char total[]="00/14";unsigned count=story_neighborhood_count(s);
  total[0]=(char)('0'+count/10u);total[1]=(char)('0'+count%10u);
+ char jobs[]="JOB 00";
+ unsigned done=story_interior_count(s);
+ jobs[4]=(char)('0'+done/10u);jobs[5]=(char)('0'+done%10u);
+ hd_text(p,144,16,jobs,HD_GOLD,1,0);
  hd_text(p,192,16,total,HD_PAPER,1,0);
  unsigned cursor=s->neighborhood_cursor%14u,first=(cursor/7u)*7u;
  for(unsigned i=0;i<7u;i++){
@@ -90,19 +96,73 @@ static void neighborhood_journal(uint8_t *p,const Story *s){
   hd_text(p,25,y,story_neighborhood_name(id),id==cursor?HD_PAPER:HD_STONE_LIT,1,0);
   hd_text(p,104,y,seen?story_neighborhood_option(id,(s->neighborhood_right>>id)&1u):
       "UNREAD",HD_STONE_LIT,1,0);
+  hd_text(p,151,y,(s->interior_done&(1u<<id))?"DONE":"JOB",HD_STONE_LIT,1,0);
   if(s->neighborhood_target==id+1u)hd_text(p,184,y,"TRACK",HD_LAMP,1,0);
  }
  hd_text(p,18,130,story_neighborhood_enabled(s)?"A TRACK / UNTRACK AND WALK":
      "FINISH CORE / URGENT TASK FIRST",HD_PAPER,1,0);
- hd_text(p,18,142,"D-PAD SELECT   B BACK",HD_STONE_LIT,1,0);
+ int here=story_neighborhood_at(s);
+ if(here>=0){
+  hd_text(p,18,142,"R ENTER",HD_LAMP,1,0);
+  hd_text(p,67,142,story_neighborhood_name((unsigned)here),HD_PAPER,1,0);
+  hd_text(p,176,142,"B BACK",HD_STONE_LIT,1,0);
+ }else hd_text(p,18,142,"D-PAD SELECT   B BACK",HD_STONE_LIT,1,0);
+}
+/* Hidden developer-only world panel. Previewing a seed changes no
+   geometry; A must be pressed twice before any destructive operation. */
+static uint8_t proposed_world[STORY_H][STORY_W] __attribute__((section(".ewram"),aligned(4)));
+static unsigned preview_seed=STORY_WORLD_LAYOUTS;
+static void debug_world_preview(uint8_t *p,unsigned seed){
+ if(preview_seed!=seed){story_world_preview(seed,proposed_world);preview_seed=seed;}
+ hd_rect(p,151,48,68,34,HD_STONE_DARK);
+ for(int y=0;y<STORY_H;y++)for(int x=0;x<STORY_W;x++){
+  char t=(char)proposed_world[y][x];
+  unsigned ink=t=='~'?HD_GLASS:t=='g'||t=='T'?HD_LEAF_DARK:t=='#'||t=='A'?HD_STONE_DARK:
+    t=='.'||t==','||t=='='?HD_STONE_LIT:HD_COPPER;
+  hd_pixel(p,153+x,50+y,ink);
+ }
+ hd_text(p,153,84,"PROPOSED",HD_LAMP,1,0);
+}
+static void debug_world_panel(uint8_t *p,const Story *s){
+ static const char *const names[STORY_DEBUG_ROWS]={
+  "GENERATE NEW WORLD","TERRAIN BRUSH","SURVEY GRADES","RESET TERRAIN","RESUME GAME"
+ };
+ unsigned selection=s->choice&STORY_DEBUG_SELECT_MASK;
+ unsigned current=story_world_seed(),proposed=s->studio_cursor;
+ char seed[]="WORLD 000  NEW 000";
+ seed[6]=(char)('0'+current/100u);seed[7]=(char)('0'+current/10u%10u);seed[8]=(char)('0'+current%10u);
+ seed[15]=(char)('0'+proposed/100u);seed[16]=(char)('0'+proposed/10u%10u);seed[17]=(char)('0'+proposed%10u);
+ framebox(p,10,16,220,137);
+ hd_text(p,20,24,"DEVELOPER / WORLD TOOLS",HD_GOLD,1,1);
+ hd_text(p,20,37,seed,HD_PAPER,1,0);
+ for(unsigned i=0;i<STORY_DEBUG_ROWS;i++){
+  int y=53+(int)i*12;
+  if(i==selection)hd_rect(p,18,y-2,130,11,HD_ROAD_COOL);
+  unsigned ink=(i==1u||i==2u)&&!story_rural(s->x,s->y)?HD_STONE_DARK:HD_PAPER;
+  hd_text(p,22,y,names[i],ink,1,0);
+ }
+ debug_world_preview(p,proposed);
+ if(s->choice&STORY_DEBUG_CONFIRM){
+  hd_text(p,20,119,selection==0u?"RELOCATE WORLD; KEEP PROGRESS?":"RESTORE ORIGINAL LAND GRADES?",HD_LAMP,1,0);
+  hd_text(p,20,135,"A CONFIRM   B CANCEL",HD_GOLD,1,0);
+ }else{
+  hd_text(p,20,119,selection==0u?"LEFT/RIGHT SEED  R NEXT":(selection==1u||selection==2u)&&!story_rural(s->x,s->y)?"ENTER COUNTRYSIDE FIRST":"UP/DOWN SELECT",HD_PAPER,1,0);
+  hd_text(p,20,135,"A SELECT   B/START CLOSE",HD_GOLD,1,0);
+ }
 }
 void hd_game_overlay(uint8_t *p,const Story *s){
- if(s->activity==STORY_ACT_STUDIO||s->battle||
+ if(story_debug_menu(s)){debug_world_panel(p,s);return;}
+ if(s->activity==STORY_ACT_INTERIOR||s->activity==STORY_ACT_STUDIO||s->battle||
     s->life_stage==STORY_LIFE_FINALE||s->ended)return;
  if(s->dialogue){
   int count=0;const StoryPage *pages=story_pages(s,&count);
   if(pages && s->page<(unsigned)count){
    const StoryPage *d=&pages[s->page];
+   const char *accept=story_dialogue_accept(s),*back=story_dialogue_back(s);
+   unsigned number=(unsigned)s->page+1u,total=(unsigned)count;
+   char progress[]="00/00";
+   progress[0]=(char)('0'+number/10u);progress[1]=(char)('0'+number%10u);
+   progress[3]=(char)('0'+total/10u);progress[4]=(char)('0'+total%10u);
    if(s->cinema==CINE_OPEN){
     /* Full 240x135 source framing stays above this film caption. */
     hd_rect(p,0,135,240,25,HD_INK);
@@ -111,10 +171,28 @@ void hd_game_overlay(uint8_t *p,const Story *s){
     hd_rect(p,37,139,1,16,HD_STONE_DARK);
     hd_text(p,44,139,d->line1,HD_PAPER,1,0);
     hd_text(p,44,149,d->line2,HD_PAPER,1,0);
-    hd_text(p,201,139,"A NEXT",HD_STONE_LIT,1,0);
-    hd_text(p,201,149,"B SKIP",HD_STONE_LIT,1,0);
-    for(int i=0;i<count&&i<9;i++)
-     hd_rect(p,7+i*4,150,2,3,i<=s->page?HD_LAMP:HD_STONE_DARK);
+    hd_text(p,234-hd_text_width(accept,1,0),139,accept,HD_LAMP,1,0);
+    hd_text(p,234-hd_text_width(back,1,0),149,back,HD_STONE_LIT,1,0);
+    hd_text(p,6,149,progress,HD_STONE_LIT,1,0);
+    return;
+   }
+   /* Real cinematic frames deserve the space previously occupied by the
+      54-row dialogue card. Keep authored neighborhood panels (whose art
+      intentionally ends at row 104) and ordinary world dialogue unchanged. */
+   if(s->cinema!=CINE_NONE&&story_neighborhood_panel(s)<0){
+    hd_rect(p,0,122,HD_W,HD_H-122,HD_INK);
+    hd_rect(p,0,122,HD_W,1,HD_COPPER);
+    hd_text(p,8,125,d->speaker,HD_LAMP,1,0);
+    hd_text(p,98,125,progress,HD_STONE_LIT,1,0);
+    hd_text(p,136,125,accept,HD_LAMP,1,0);
+    hd_text(p,234-hd_text_width(back,1,0),125,back,HD_STONE_LIT,1,0);
+    const char *lines[2]={d->line1,d->line2};
+    for(unsigned i=0;i<2u;i++){
+     int track=hd_text_width(lines[i],1,1)>224?0:1;
+     int width=hd_text_width(lines[i],1,track);
+     int x=(HD_W-width)/2;
+     hd_text(p,x<4?4:x,136+(int)i*10,lines[i],HD_PAPER,1,track);
+    }
     return;
    }
    framebox(p,8,103,224,54);
@@ -124,10 +202,9 @@ void hd_game_overlay(uint8_t *p,const Story *s){
    hd_line(p,18,120,222,120,HD_STONE_DARK);
    hd_text(p,18,124,d->line1,HD_PAPER,1,1);
    hd_text(p,18,136,d->line2,HD_PAPER,1,1);
-   hd_text(p,174,147,"A NEXT",HD_STONE_LIT,1,0);
-   if(story_neighborhood_panel(s)>=0)hd_text(p,18,147,"B BACK",HD_STONE_LIT,1,0);
-   for(int i=0;i<count&&i<9;i++)
-    hd_rect(p,205+i*3,112,2,3,i<=s->page?HD_LAMP:HD_STONE_DARK);
+   hd_text(p,222-hd_text_width(accept,1,0),147,accept,HD_LAMP,1,0);
+   hd_text(p,18,147,back,HD_STONE_LIT,1,0);
+   hd_text(p,197,110,progress,HD_STONE_LIT,1,0);
   }
   return;
  }
@@ -142,7 +219,7 @@ void hd_game_overlay(uint8_t *p,const Story *s){
   hd_text(p,29,77,"A MOMENT TO BREATHE",HD_PAPER,1,0);
   hd_line(p,29,91,210,91,HD_STONE_DARK);
   hd_text(p,30,96,"START  RETURN TO STREET",HD_PAPER,1,0);
-  hd_text(p,30,107,"L  FIELD GUIDE / WHERE NEXT",HD_LAMP,1,0);
+  hd_text(p,30,107,"A  GOALS / L FIELD GUIDE",HD_LAMP,1,0);
   hd_text(p,30,119,"R  JOURNAL / CONSEQUENCES",HD_STONE_LIT,1,0);
   hd_text(p,30,128,"SELECT  SIDE STORIES",HD_LAMP,1,0);
   hd_text(p,30,139,"B  SAVE AND LEAVE",HD_PAPER,1,0);
@@ -158,17 +235,83 @@ void hd_game_overlay(uint8_t *p,const Story *s){
   if(s->risk_menu=='H')risk_hint=s->risk_choice?
        "LEAVE THE DOOR CLOSED":"TRY TO OPEN THE DOOR";
   else if(s->rescue_stage==STORY_RESCUE_SAVED)risk_hint=
-       "A FOURTH CHECK CAN END THE STORY";
+       "ANOTHER HARM CAN END THE STORY";
   else if(s->rescue_stage>=STORY_RESCUE_MISSING &&
           s->rescue_stage<=STORY_RESCUE_TRACE)risk_hint=
-       "ANOTHER CHECK CAN BLOCK RESCUE";
+       "ANOTHER HARM CAN BLOCK RESCUE";
   else if(story_bad_count(s)>=2)risk_hint=
-       "THE NEXT CHECK MAY ENDANGER MARA";
-  else risk_hint="YOUR CHOICES HAVE CONSEQUENCES";
+       "THIS CHOICE MAY ENDANGER MARA";
+  else risk_hint="THIS CAN DAMAGE SOMEONE'S TRUST";
   hd_text(p,23,109,risk_hint,HD_STONE_LIT,1,0);
   selectable(p,23,121,91,s->risk_menu=='H'?"OPEN":"BACK",!s->risk_choice);
-  selectable(p,122,121,92,s->risk_menu=='H'?"LEAVE":"DO IT",s->risk_choice);
-  hd_text(p,28,146,"LEFT/RIGHT CHOOSE    B CANCEL",HD_PAPER,1,0);
+  selectable(p,122,121,92,story_risk_action(s),s->risk_choice);
+  hd_text(p,23,146,"D-PAD CHOOSE   A OK   B CANCEL",HD_PAPER,1,0);
+  return;
+ }
+ if(s->activity==STORY_ACT_PAINT){
+  framebox(p,8,26,224,131);
+  char count[]="LAYER 1/4";count[6]=(char)('1'+s->art_steps);
+  hd_text(p,18,34,"ROOFTOP WORKSHOP",HD_LAMP,1,0);
+  hd_text(p,169,34,count,HD_PAPER,1,0);
+  hd_text(p,18,45,story_paint_layer(s),HD_PAPER,1,1);
+  hd_text(p,168,45,story_paint_warm(s)?"WARM":"COOL",HD_GOLD,1,0);
+  unsigned targets=story_paint_targets(s),brush=story_paint_brush(s);
+  unsigned done=0;
+  hd_rect(p,63,53,114,66,HD_BARK);
+  hd_city_painting(p,68,54,104,64,s->art_steps,story_paint_warm(s),s->studio_tab);
+  for(unsigned i=0;i<8u;i++){
+   int x=68+(int)(i&3u)*26,y=54+(int)(i>>2)*32;
+   unsigned bit=1u<<i,marked=targets&bit,filled=s->studio_tab&bit;
+   if(marked&&filled)done++;
+   /* Corner indicators keep the composition visible, including filled cells. */
+   if(brush==i){
+    hd_rect(p,x,y,7,1,HD_LAMP);hd_rect(p,x,y,1,7,HD_LAMP);
+    hd_rect(p,x+19,y+31,7,1,HD_LAMP);hd_rect(p,x+25,y+25,1,7,HD_LAMP);
+   }
+   if(marked&&!filled){hd_rect(p,x+10,y+14,6,5,HD_INK);hd_rect(p,x+11,y+15,4,3,HD_GOLD);}
+  }
+  hd_text(p,18,59,"STROKES",HD_STONE_LIT,1,0);
+  char marks[]="0/4";marks[0]=(char)('0'+done);
+  hd_text(p,20,72,marks,HD_PAPER,1,1);
+  for(unsigned j=0;j<4u;j++)hd_rect(p,18+(int)j*10,86,8,5,j<done?HD_GOLD:HD_STONE_DARK);
+  hd_text(p,183,60,"TONE",HD_STONE_LIT,1,0);
+  hd_rect(p,184,73,29,14,story_paint_warm(s)?HD_COPPER:HD_GLASS_LIT);
+  hd_text(p,182,94,story_paint_warm(s)?"WARM":"COOL",HD_PAPER,1,0);
+  hd_text(p,18,119,story_paint_ready(s)?"LAYER READY - START TO SAVE":
+       s->studio_cursor==2u?"FILL ALL FOUR GOLD MARKS":
+       s->studio_cursor==1u?"MOVE TO A GOLD MARK":"PAINT THE FOUR GOLD MARKS",HD_PAPER,1,0);
+  hd_text(p,18,133,"D-PAD BRUSH  A PAINT  SELECT TONE",HD_STONE_LIT,1,0);
+  hd_text(p,18,145,"START SAVE LAYER  B BACK",HD_PAPER,1,0);
+  return;
+ }
+ if(s->activity==STORY_ACT_REHEARSAL){
+  framebox(p,8,66,224,91);
+  char part[]="PART 1/4";part[5]=(char)('1'+(s->studio_tab&3u));
+  hd_text(p,18,74,"SET LIST REHEARSAL",HD_LAMP,1,0);
+  hd_text(p,170,74,part,HD_PAPER,1,0);
+  hd_text(p,18,86,s->studio_cursor?"TRY THE SHOWN PHRASE":"MATCH THE NEXT CUE",s->studio_cursor?HD_LAMP:HD_PAPER,1,0);
+  hd_text(p,18,98,"YOUR ORDER:",HD_STONE_LIT,1,0);
+  hd_text(p,100,98,story_show_phrase(story_show_expected(s)),HD_GOLD,1,0);
+  for(unsigned i=0;i<4u;i++)selectable(p,16+(int)i*53,111,50,story_show_phrase(i),s->activity_choice==i);
+  hd_text(p,18,145,"D-PAD CHOOSE  A CUE  B BACK",HD_PAPER,1,0);
+  return;
+ }
+ const char *chair_title=story_chair_menu_title(s);
+ if(chair_title){
+  framebox(p,12,93,216,64);
+  hd_text(p,21,99,chair_title,HD_LAMP,1,0);
+  hd_text(p,21,110,story_chair_menu_hint(s),HD_PAPER,1,0);
+  selectable(p,21,121,95,story_chair_menu_option(s,0),!s->activity_choice);
+  selectable(p,124,121,95,story_chair_menu_option(s,1),s->activity_choice);
+  hd_text(p,21,145,"D-PAD CHOOSE  A OK  B BACK",HD_PAPER,1,0);
+  return;
+ }
+ if(s->activity==STORY_ACT_SHOW){
+  framebox(p,12,104,216,53);
+  hd_text(p,21,111,story_show_title(s),HD_LAMP,1,0);
+  selectable(p,21,121,95,story_show_option(s,0),!s->activity_choice);
+  selectable(p,124,121,95,story_show_option(s,1),s->activity_choice);
+  hd_text(p,21,145,"D-PAD CHOOSE  A OK  B BACK",HD_PAPER,1,0);
   return;
  }
  if(s->activity==STORY_ACT_NEIGHBORHOOD){
@@ -190,10 +333,12 @@ void hd_game_overlay(uint8_t *p,const Story *s){
   case 'F':where="MARA / AFTERNOON";left="WALK";right="TALK";benefit="TIME TOGETHER";break;
   case 'L':where="LETTER / MEMORY";left="WRITE";right="KEEP";benefit="A MEMORY OF HOME";break;
   case 'C':where="BORE / ARCHIVE";left="FILE";right="JOKE";benefit="ANOTHER SMALL FORM";break;
-  case 'M':where="BORE / MUSIC";left="ARRANGE";right="LISTEN";benefit="ONE MORE SONG";break;
-  case 'E':where="MUSIC / MASTER";left="LISTEN";right="STUDIO";benefit="YOUR FINISHED MUSIC";break;
+  case 'M':where="MUSIC DESK";left="MIX";right="LISTEN";benefit="MAKE A SONG OR EDIT IT";break;
+  case 'E':where="MUSIC DESK";left="LISTEN";right="EDIT";benefit="ADVANCED STUDIO UNLOCKED";break;
   case 'J':where="POTHEADS / SHIFT";left="WORK";right="LEAVE";benefit="PAID HOURS, NOT HIS DREAM";break;
-  case 'm':where="MUSIC / TAKE";left="BUILD";right="SOFTEN";benefit="THE WORK CONTINUES";break;
+  case STORY_ACT_ROOF_REST:where="ROOFTOP / FINISHED ART";left="REST";right="LEAVE";benefit="WATCH THE SKY FOR AWHILE";break;
+  case 'R':where="ROOFTOP / THE SKY";left=s->art_steps>=STORY_PROJECT_DONE?"VIEW":"PAINT";right="REST";benefit="A QUIET AFTERNOON";break;
+  case 'm':where="MUSIC DESK";left="MIX";right="SOFT";benefit="MAKE A SONG OR EDIT IT";break;
   case 'r':where="ROOFTOP / ART";left="LAYER";right="LIGHT";benefit="MAKE THE CITY YOURS";break;
   default:where="ROOFTOP / THE SKY";left="PAINT";right="REST";benefit="A QUIET AFTERNOON";break;
   }
@@ -202,7 +347,12 @@ void hd_game_overlay(uint8_t *p,const Story *s){
    case 'L':effect=s->activity_choice?"SPARK +1 ENERGY +1":"SPARK +2 ENERGY -1";break;
    case 'C':effect=s->activity_choice?"BOND +1 ENERGY +1":"SPARK +1 ENERGY -1";break;
    case 'M':effect=s->activity_choice?"SPARK +1 ENERGY +1":"MUSIC STAGE +1";break;
-   case 'E':effect=s->activity_choice?"ADVANCED SIX-TAB STUDIO":"LISTEN TO THE MASTER";break;
+   case 'E':effect=s->activity_choice?"ADVANCED SIX-TAB STUDIO":
+       story_daily_pending(s,STORY_DAY_MUSIC)?"DAILY MEMORY / ENERGY +1":"LISTEN TO THE MASTER";break;
+   case STORY_ACT_ROOF_REST:effect=s->activity_choice?"BACK TO THE STREET":
+       s->energy<STORY_STAT_MAX?"ENERGY +1 / NO WORK COST":"ENERGY FULL / ENJOY THE VIEW";break;
+   case 'R':effect=s->activity_choice?"ENERGY +2 SPARK +1":
+       s->art_steps>=STORY_PROJECT_DONE?"VIEW YOUR FINISHED CANVAS":"PAINT STAGE +1";break;
    case 'J':effect=s->activity_choice?"NO ENERGY SPENT":"WORK +2 ENERGY -1";break;
    case 'm':case 'r':effect=s->activity_choice?
        "STAGE +1  ENERGY +1":"STAGE +1  MORE WORK";break;
@@ -227,9 +377,18 @@ void hd_game_overlay(uint8_t *p,const Story *s){
    }
   }
   hd_text(p,22,91,benefit,HD_PAPER,1,0);
+  int music=s->activity=='m'||s->activity=='M',painting=story_paint_workshop_available(s);
+  if(music&&s->activity_choice==2u)effect="BASIC: EDIT, PLAY, SAVE TAKE";
+  if(painting&&s->activity_choice==2u)effect="BRUSH, TONE AND SAVE A LAYER";
   hd_text(p,22,103,effect,HD_STONE_LIT,1,0);
-  selectable(p,22,115,92,left,!s->activity_choice);
-  selectable(p,123,115,93,right,s->activity_choice);
+  if(music||painting){
+   selectable(p,20,115,66,left,s->activity_choice==0u);
+   selectable(p,87,115,66,right,s->activity_choice==1u);
+   selectable(p,154,115,66,painting?"BRUSH":"STUDIO",s->activity_choice==2u);
+  }else{
+   selectable(p,22,115,92,left,!s->activity_choice);
+   selectable(p,123,115,93,right,s->activity_choice);
+  }
   hd_text(p,25,145,"LEFT/RIGHT CHOOSE  A OK  B BACK",HD_STONE_LIT,1,0);
   return;
  }
@@ -237,9 +396,9 @@ void hd_game_overlay(uint8_t *p,const Story *s){
   framebox(p,13,79,214,77);
   hd_text(p,23,90,"THE LAST BUS",HD_LAMP,1,1);
   hd_text(p,23,103,(s->flags&STORY_FULL)==STORY_FULL?
-     "TAPE + CANVAS: BOARD THE BUS":
-     s->life_stage?"YOU ARE ALREADY STAYING":
-     "CLINIC CALL WILL STOP THE TRIP",HD_PAPER,1,0);
+     "READY TO LEAVE WITH YOUR WORK":
+     s->life_stage?"YOU ARE STILL IN THE OLD QUARTER":
+     "LEAVING WILL START A NEW DAY",HD_PAPER,1,0);
   selectable(p,23,118,92,(s->flags&STORY_FULL)==STORY_FULL?
      "BOARD":"TRY TO GO",!s->choice);
   selectable(p,123,118,91,"STAY",s->choice);
@@ -259,7 +418,7 @@ void hd_game_overlay(uint8_t *p,const Story *s){
       (dir-(int)s->facing+4)%4==2?"BACK":"LEFT";
   hd_rect(p,0,0,240,18,HD_INK);
   hd_rect(p,0,17,240,1,HD_COPPER);
-  hd_text(p,8,5,"OLD QUARTER",HD_PAPER,1,1);
+  hd_text(p,8,5,story_district_name(s->x,s->y),HD_PAPER,1,1);
   hd_text(p,85,5,has?story_goal_kind(s):"",HD_STONE_LIT,1,0);
    hd_text(p,121,5,has?goal:"LOOK AROUND",HD_LAMP,1,0);
   hd_text(p,186,5,has?relative:"",HD_STONE_LIT,1,0);
@@ -270,11 +429,11 @@ void hd_game_overlay(uint8_t *p,const Story *s){
   hd_rect(p,8,143,3,7,HD_GOLD);
   hd_text(p,16,143,story_action_hint(s),HD_PAPER,1,0);
   hd_rect(p,92,143,1,14,HD_STONE_DARK);
-  hd_text(p,100,143,"L MAP  R NOTES",HD_STONE_LIT,1,0);
-  int risk=story_risk_available(s);
-  hd_text(p,16,152,risk?
-          "B RISK  CONFIRM FIRST":"B NO RISK AT THIS LOCATION",
-          risk?HD_LAMP:HD_STONE_LIT,1,0);
+  hd_text(p,100,143,(story_brush_mode(s)||story_debug_survey(s))?"L CAMERA SELECT EXIT":"L CAMERA  START HELP",HD_STONE_LIT,1,0);
+  if(story_rural(s->x,s->y))hd_land_status(p,s);
+  else if(story_risk_available(s))hd_text(p,16,152,"B RISK OPTIONS",HD_STONE_LIT,1,0);
+  else if(story_neighborhood_at(s)>=0)hd_text(p,16,152,"B WORKSHOP",HD_LAMP,1,0);
+  hd_text(p,158,152,story_neighborhood_revisit(s)>=0?"R REVISIT":"R NOTES",HD_STONE_LIT,1,0);
  }
 }
 

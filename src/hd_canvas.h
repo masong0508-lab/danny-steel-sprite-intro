@@ -47,11 +47,20 @@ static inline int hd_mara_absent(const Story *s){
 }
 void hd_first_person_draw(uint8_t *p,const Story *s,unsigned frame);
 void hd_studio_draw(uint8_t *p,const Story *s,unsigned frame);
+void hd_interior_draw(uint8_t *p,const Story *s,unsigned frame);
 int hd_cinema_supports(unsigned scene);
 void hd_cinema_draw(uint8_t *p,const Story *s,unsigned frame);
 void hd_game_overlay(uint8_t *p,const Story *s);
 void hd_actor_stage(uint8_t *p,int x,int feet,int role,unsigned frame,int emotion);
 void hd_actor_closeup(uint8_t *p,int x,int base,int role,unsigned frame,int emotion);
+void hd_actor_stage_spoken(uint8_t *p,int x,int feet,int role,unsigned frame,int emotion,int speaking);
+void hd_actor_closeup_spoken(uint8_t *p,int x,int base,int role,unsigned frame,int emotion,int speaking);
+void hd_actor_stage_directed(uint8_t *p,int x,int feet,int role,unsigned frame,int emotion,int speaking,int gaze);
+void hd_actor_clerk_at_stamp(uint8_t *p,int x,int feet,unsigned frame,int speaking);
+void hd_actor_closeup_directed(uint8_t *p,int x,int base,int role,unsigned frame,int emotion,int speaking,int gaze);
+/* Direction of the shoulders/head and screen-space pupil gaze are independent. */
+void hd_actor_closeup_facing(uint8_t *p,int x,int base,int role,unsigned frame,
+                            int emotion,int speaking,int gaze,int facing);
 int hd_special_cinema_draw(uint8_t *p,const Story *s,unsigned frame);
 int hd_special_supports(unsigned scene);
 void hd_cafe_facade(uint8_t *p,int x,int y,unsigned frame);

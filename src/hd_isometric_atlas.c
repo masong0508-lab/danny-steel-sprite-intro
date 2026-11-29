@@ -513,10 +513,62 @@ void iso_span(uint8_t *out,const uint8_t *src,unsigned count){
  volatile uint8_t *tail=out;
  while(count--)*tail++=*src++;
 }
+/* An aligned, fully visible diamond always has the same fourteen spans.
+   Word offsets and the two halfword edges are known at compile time. */
+static inline __attribute__((always_inline))
+void iso_aligned_row(uint8_t *out,const uint8_t *src,unsigned inset){
+ unsigned end=32u-inset,half=inset&2u;
+ if(half){
+  *(volatile IsoHalf *)(void *)(out+inset)=*(const IsoHalf *)(const void *)(src+inset);
+  *(volatile IsoHalf *)(void *)(out+end-2u)=*(const IsoHalf *)(const void *)(src+end-2u);
+ }
+ volatile IsoWord *words=(volatile IsoWord *)(void *)(out+inset+half);
+ const IsoWord *ink=(const IsoWord *)(const void *)(src+inset+half);
+ unsigned n=(end-inset-2u*half)>>2;
+ if(n>0u)words[0]=ink[0];
+ if(n>1u)words[1]=ink[1];
+ if(n>2u)words[2]=ink[2];
+ if(n>3u)words[3]=ink[3];
+ if(n>4u)words[4]=ink[4];
+ if(n>5u)words[5]=ink[5];
+}
+/* The infrequent side crop stays in cartridge code so the hot aligned
+   stamp fits in IWRAM alongside gameplay, audio, and the interrupt code. */
+static __attribute__((noinline)) void iso_tile_edge(uint8_t *p,const uint8_t *src,
+                                                   int px,int py,int first,int last){
+ for(int y=first;y<last;y++){
+  int lo=y<8?16-y*2:(y-7)*2;
+  int start=px+lo,width=32-lo*2,cut=0;
+  if(start>=HD_W||start+width<=0)continue;
+  if(start<0){cut=-start;width+=start;start=0;}
+  if(start+width>HD_W)width=HD_W-start;
+  if(width>0)
+   iso_span(p+(py+y)*HD_W+start,src+y*32+lo+cut,(unsigned)width);
+ }
+}
 void hd_iso_tile_detail(uint8_t *p,int px,int py,unsigned material){
  if(px<=-32||px>=HD_W||py<=-15||py>=HD_H-1)return;
  if(material>=26u)material=0u;
  const uint8_t *src=faces[material];
+ if(px>=0&&px<=HD_W-32&&py>=0&&py<=HD_H-15&&
+    (((uintptr_t)p+(unsigned)px)&3u)==0u){
+  uint8_t *out=p+py*HD_W+px;
+  iso_aligned_row(out+1*HD_W,src+1*32,14u);
+  iso_aligned_row(out+2*HD_W,src+2*32,12u);
+  iso_aligned_row(out+3*HD_W,src+3*32,10u);
+  iso_aligned_row(out+4*HD_W,src+4*32,8u);
+  iso_aligned_row(out+5*HD_W,src+5*32,6u);
+  iso_aligned_row(out+6*HD_W,src+6*32,4u);
+  iso_aligned_row(out+7*HD_W,src+7*32,2u);
+  iso_aligned_row(out+8*HD_W,src+8*32,2u);
+  iso_aligned_row(out+9*HD_W,src+9*32,4u);
+  iso_aligned_row(out+10*HD_W,src+10*32,6u);
+  iso_aligned_row(out+11*HD_W,src+11*32,8u);
+  iso_aligned_row(out+12*HD_W,src+12*32,10u);
+  iso_aligned_row(out+13*HD_W,src+13*32,12u);
+  iso_aligned_row(out+14*HD_W,src+14*32,14u);
+  return;
+ }
  int first=py<0?-py:1,last=HD_H-py;
  if(last>15)last=15;
  /* Vertical clipping happens once; most of the town has a completely
@@ -527,17 +579,7 @@ void hd_iso_tile_detail(uint8_t *p,int px,int py,unsigned material){
    int lo=y<8?16-y*2:(y-7)*2;
    iso_span(p+(py+y)*HD_W+px+lo,src+y*32+lo,(unsigned)(32-lo*2));
   }
- }else{
-  for(int y=first;y<last;y++){
-   int lo=y<8?16-y*2:(y-7)*2;
-   int start=px+lo,width=32-lo*2,cut=0;
-   if(start>=HD_W||start+width<=0)continue;
-   if(start<0){cut=-start;width+=start;start=0;}
-   if(start+width>HD_W)width=HD_W-start;
-   if(width>0)
-    iso_span(p+(py+y)*HD_W+start,src+y*32+lo+cut,(unsigned)width);
-  }
- }
+ }else iso_tile_edge(p,src,px,py,first,last);
 }
 /* Preserve the legacy fourteen-material modulo contract for callers and
    independent original-art golden tests. */

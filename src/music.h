@@ -13,11 +13,13 @@ void music_poll(void);
 /* IRQ samples only the free-running clock. PSG sequencing remains on main. */
 MUSIC_CLOCK_CODE void music_clock_vblank(void);
 void music_set_volume(int pct);
+void music_fade_volume(int pct);
+void music_set_opening_phase(unsigned cinema_tick);
 void music_set_cue(unsigned cue);
 unsigned music_get_cue(void);
-/* Reserved next cue: a live eight-step arrangement heard ONLY in the
-   unlockable studio's preview. Existing soundtrack cue IDs stay intact. */
+/* Studio and genuinely silent transport; original soundtrack IDs unchanged. */
 #define MUSIC_CUE_STUDIO MUSIC_CUE_COUNT
+#define MUSIC_CUE_STUDIO_IDLE (MUSIC_CUE_COUNT+1u)
 
 /* Original 72.5-second HERE TODAY score, played one time through the ending.
    Good ending adds a distinct BORE legacy coda; other endings end quietly.

@@ -13,8 +13,18 @@ static void stand(Story *s,int x,int y,int dir){
  assert(!story_solid(x,y));s->x=(uint8_t)x;s->y=(uint8_t)y;
  s->prev_x=s->x;s->prev_y=s->y;s->facing=(uint8_t)dir;s->cooldown=0;
 }
+static void cafe_time(Story *s){
+ press(s,A);
+ if(story_chair_stage(s)==STORY_CHAIR_OFFER ||
+    story_chair_stage(s)==STORY_CHAIR_REFLECTION){
+  assert(s->activity==STORY_ACT_CHAIR_CAFE);
+  assert(!strcmp(story_chair_menu_option(s,1u),"CAFE TIME"));
+  press(s,RIGHT);press(s,A);
+ }
+}
 static void choose(Story *s,int station,int option){
- press(s,A);assert(s->activity==station);
+ if(station=='F')cafe_time(s);else press(s,A);
+ assert(s->activity==station);
  if(option)press(s,RIGHT);
  assert(s->activity_choice==(unsigned)option);
  press(s,A);assert(!s->activity&&s->dialogue);
@@ -61,11 +71,20 @@ int main(void){
  assert(s.life_stage==STORY_LIFE_CLINIC&&!s.ended);
  assert(s.activity==0);
  done(&s);stand(&s,15,5,0);press(&s,A);assert(s.life_stage==STORY_LIFE_FOLLOWUP_WAIT);
- done(&s);stand(&s,8,12,3);choose(&s,'F',0);
+ done(&s);stand(&s,8,12,3);
+ /* The companion plan is optional: cancel spends nothing, then CAFE TIME
+    still reaches the original daily choice and its original rewards. */
+ {uint8_t flags=s.flags;
+  press(&s,A);assert(s.activity==STORY_ACT_CHAIR_CAFE);
+  press(&s,B);assert(!s.activity&&!s.dialogue&&s.bond==2&&s.energy==4);
+  assert(s.flags==flags&&s.daily_mask==0);
+ }
+ cafe_time(&s);assert(s.activity=='F'&&s.activity_choice==0);
+ press(&s,A);assert(!s.activity&&s.dialogue);
  assert(s.bond==4&&s.energy==3);
  done(&s);
  /* Bond and real work trigger new reactive, non-gating dialogue. */
- stand(&s,8,12,3);press(&s,A);
+ stand(&s,8,12,3);cafe_time(&s);
  {int count=0;const StoryPage *pages=story_pages(&s,&count);
   assert(count>=2&&!strcmp(pages[0].line1,"You never have to"));}
  done(&s);
