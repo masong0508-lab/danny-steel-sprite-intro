@@ -2,7 +2,30 @@
 
 **Continuing development:** read [the active development handoff](docs/DEVELOPMENT_HANDOFF.md) for the verified baseline, current cutscene work, build gates and next steps before making further changes.
 
-## Current main release — preserved campaign and recovered workshops
+## The Lending Shelf — a new neighborhood chapter
+
+After the letter, BORE stamp and promise to Mara, open **START → A** and
+track **LENDING SHELF**. Repair a listening set, save a studio master, make
+a copy, choose **MY NAME** or **OUR STREET**, and leave it at the laundry or
+park. Eight handoffs connect four existing workshops and the music editor,
+with 40 new dialogue pages, animated scenes and a permanent listening shelf.
+
+The guide follows all 192 town layouts. Previously completed workshops
+and saved studio takes count toward the route. Final A confirmations save immediately;
+B cancels a handoff. Filing the receipt awards one bond and one spark,
+each capped at five. Later visits replay the saved arrangement without another
+reward. Existing endings, urgent appointments, rescue routes and older saves
+remain available. [Chapter controls and locations](docs/LENDING_SHELF.md).
+
+The overhead renderer also skips buildings whose full painted bounds are
+offscreen. The isolated cartridge measurement saves 1.34% of the draw cost at
+the sampled storefront, with identical pixels and unchanged RAM. Its visible
+frame rate is unchanged. [Measurement and reproduction](docs/GBA_PERFORMANCE_GATE.md).
+
+Updates are developed and published directly on **main**. The handoff records
+the latest verified downloadable cartridge and the status of each new release.
+
+## Preserved campaign and recovered workshops
 
 The November 28 consolidation brings all 17 outstanding contributions into
 `main` and restores the omitted **28 walkable rooms and 42 workshop rounds**,

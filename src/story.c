@@ -453,8 +453,69 @@ char story_interior_action(const Story *s){
  }
  return ' ';
 }
+unsigned story_relay_phase(const Story *s){return s->relay_state&15u;}
+int story_relay_available(const Story *s){return story_neighborhood_enabled(s);}
+int story_relay_tracking(const Story *s){
+ return s->neighborhood_target==STORY_TRACK_RELAY&&story_relay_available(s);
+}
+int story_relay_venue(const Story *s){return (s->relay_state&STORY_RELAY_PARK)?10:0;}
+int story_relay_on_shelf(const Story *s,unsigned interior_id){
+ return story_relay_phase(s)>=6u && interior_id==(unsigned)story_relay_venue(s);
+}
+static int relay_site(const Story *s){
+ switch(story_relay_phase(s)){
+ case 0:case 3:case 7:return 7; /* Annex */
+ case 1:return 3; /* Repair */
+ case 2:return -1; /* solid studio station */
+ case 4:return 4; /* Post */
+ default:return story_relay_venue(s);
+ }
+}
+static int relay_needs_work(const Story *s){
+ unsigned phase=story_relay_phase(s);
+ return (phase==1u||phase==3u||phase==4u||phase==5u) &&
+        !(s->interior_done&(1u<<(unsigned)relay_site(s)));
+}
+static void relay_goal(const Story *s,int *x,int *y,const char **label){
+ int site=relay_site(s);
+ if(site<0){*x=19;*y=7;*label="STUDIO";return;}
+ *x=neighborhood[site].x;*y=neighborhood[site].y;*label=neighborhood[site].name;
+}
+static int relay_here(const Story *s){
+ if(!story_relay_tracking(s))return 0;
+ int x,y;const char *name;
+ relay_goal(s,&x,&y,&name);story_world_place(&x,&y);
+ int dx=x-(int)s->x,dy=y-(int)s->y;
+ return (dx<0?-dx:dx)+(dy<0?-dy:dy)==(relay_site(s)<0);
+}
+const char *story_relay_title(const Story *s){
+ static const char *const titles[]={"ANNEX / LENDING SHELF","REPAIR / LISTENING SET",
+  "STUDIO / LISTENING COPY","ANNEX / SLEEVE CREDIT","POST / DELIVERY",
+  "SET UP THE SHELF","FIRST LISTEN","ANNEX / RECEIPT","AT THE SHELF"};
+ unsigned phase=story_relay_phase(s);return titles[phase<9u?phase:0u];
+}
+const char *story_relay_option(const Story *s,unsigned option){
+ static const char *const options[][2]={{"MAKE A COPY","LATER"},{"COLLECT","LATER"},
+  {"COPY MASTER","EDIT MORE"},{"MY NAME","OUR STREET"},{"LAUNDRY","PARK"},
+  {"SET IT DOWN","LATER"},{"PLAY","LATER"},{"FILE RECEIPT","LATER"},{"LISTEN","LEAVE"}};
+ unsigned phase=story_relay_phase(s);return options[phase<9u?phase:0u][!!option];
+}
+const char *story_relay_hint(const Story *s){
+ if(relay_needs_work(s))return "FINISH THE ROOM WORKSHOP";
+ switch(story_relay_phase(s)){
+ case 0:return "ASK ABOUT A LENDING COPY";
+ case 1:return "COLLECT THE REPAIRED SET";
+ case 2:return s->song_steps<4u?"SAVE FOUR TAKES / START":"COPY THE SAVED MASTER";
+ case 3:return "SIGN THE PAPER SLEEVE";
+ case 4:return "CHOOSE A LISTENING PLACE";
+ case 5:return "FIND ROOM FOR THE SET";
+ case 6:return "SHARE THE EARPHONES";
+ case 7:return "FILE THE DELIVERY SLIP";
+ default:return "REPLAY THE SAVED MASTER";
+ }
+}
 const char *story_track_name(unsigned choice){
- static const char *const names[STORY_TRACK_COUNT]={"MUSIC STUDIO","ROOFTOP ART","MIRROR ORCHARD","MAIN STORY","CAFE SHOW"};
+ static const char *const names[STORY_TRACK_COUNT]={"MUSIC STUDIO","ROOFTOP ART","MIRROR ORCHARD","MAIN STORY","CAFE SHOW","LENDING SHELF"};
  return choice<STORY_TRACK_COUNT?names[choice]:"MAIN STORY";
 }
 unsigned story_track_selected(const Story *s){
@@ -462,7 +523,8 @@ unsigned story_track_selected(const Story *s){
  return n<STORY_TRACK_COUNT?n:0u;
 }
 unsigned story_track_id(unsigned choice){
- return choice==STORY_TRACK_SHOW_INDEX?STORY_TRACK_SHOW:
+ return choice==STORY_TRACK_RELAY_INDEX?STORY_TRACK_RELAY:
+        choice==STORY_TRACK_SHOW_INDEX?STORY_TRACK_SHOW:
         choice<3u?STORY_TRACK_STUDIO+choice:0u;
 }
 static int show_available(const Story *s){
@@ -516,6 +578,7 @@ const char *story_show_option(const Story *s,unsigned right){
  }
 }
 int story_track_available(const Story *s,unsigned choice){
+ if(choice==STORY_TRACK_RELAY_INDEX)return story_relay_available(s);
  if(choice==STORY_TRACK_MAIN_INDEX)return 1;
  if(choice==STORY_TRACK_SHOW_INDEX)return show_available(s);
  if(choice>=3u||s->ended||
@@ -588,6 +651,7 @@ static int story_goal_original(const Story *s, int *x, int *y, const char **labe
            is the explicit center of Danny's two-day hope subplot. */
         *x=8;*y=11;*label="PHONE";return 1;
     }
+    if(story_relay_tracking(s)){relay_goal(s,x,y,label);return 1;}
     if(hike_tracking(s)){
         unsigned stage=story_hike_stage(s->slot);
         if(stage==1u){*x=49;*y=6;*label="MEADOW PATH";}
@@ -763,6 +827,7 @@ const char *story_goal_reason(const Story *s){
     case STORY_RESCUE_LOST:return "NO VERIFIED RECOVERY YET";
     default:break;
     }
+    if(story_relay_tracking(s))return story_relay_hint(s);
     if(hike_tracking(s))return "HIKE / A AT NEXT TRAIL SIGN";
     if(city_tour_tracking(s))return "SKETCH WALK / A AT NEXT SIGN";
     if(show_tracking(s)){
@@ -820,6 +885,7 @@ const char *story_goal_kind(const Story *s){
     if(s->life_stage==STORY_LIFE_CLINIC ||
        s->life_stage==STORY_LIFE_FINAL_CLINIC)return "CARE";
     if(s->life_stage==STORY_LIFE_LAST_WORK)return "LAST";
+    if(story_relay_tracking(s))return "SHELF";
     if(hike_tracking(s))return "HIKE";
     if(city_tour_tracking(s))return "ART";
     if(show_tracking(s))return "SHOW";
@@ -950,9 +1016,9 @@ enum { D_NONE, D_OPEN, D_LETTER, D_LETTER_AGAIN, D_CLERK_LOCKED, D_CLERK, D_CLER
        D_LAND_TRAIL,D_LAND_RIDGE,D_LAND_SHORE,D_LAND_SKETCH,D_LAND_SKETCH_DONE,D_LAND_REST,
        D_HIKE_START,D_HIKE_MEADOW,D_HIKE_RIDGE,D_HIKE_DONE,D_HIKE_STOP,D_HIKE_AGAIN,
        D_TOUR_START,D_TOUR_CIVIC,D_TOUR_PARK,D_TOUR_CANAL,D_TOUR_FINISH,D_TOUR_STOP,D_TOUR_DONE,
-       D_CHAIR_AGREE,D_CHAIR_PRACTICE,D_CHAIR_STEPS,D_CHAIR_REFLECT, D_MARA_NEIGHBORS,D_CLERK_ANNEX_DONE };
+       D_CHAIR_AGREE,D_CHAIR_PRACTICE,D_CHAIR_STEPS,D_CHAIR_REFLECT, D_MARA_NEIGHBORS,D_CLERK_ANNEX_DONE, D_RELAY=255 };
 
-_Static_assert(D_CLERK_ANNEX_DONE<256,"dialogue ID width");
+_Static_assert(D_CLERK_ANNEX_DONE+1==D_RELAY,"preserve legacy dialogue IDs");
 #define SCRIPT(name, ...) static const StoryPage name[] = { __VA_ARGS__ }
 /* The banana-sign shift is practical income, not Danny's calling. He is
    grateful for the stability without pretending to enjoy mascot work. */
@@ -1976,9 +2042,10 @@ SCRIPT(d_clerk_annex_done,
  {"BORE CLERK","The annex is sorted.","Your old reels are safe."},
  {"DANNY","Good. Keep the names.","Don't lose the people."},
  {"BORE CLERK","We'll keep the record.","You made it possible."});
-#undef SCRIPT
 #define SEQ(name) {name, (uint8_t)(sizeof(name) / sizeof((name)[0]))}
 typedef struct {const StoryPage *pages;uint8_t count;} StoryScript;
+#include "relay_scripts.h"
+#undef SCRIPT
 static const StoryScript scripts[] = {
  {0,0}, SEQ(d_open), SEQ(d_letter), SEQ(d_letter_again), SEQ(d_clerk_locked),
  SEQ(d_clerk), SEQ(d_clerk_again), SEQ(d_mara_locked), SEQ(d_mara), SEQ(d_mara_again),
@@ -2139,9 +2206,23 @@ int story_show_scene(const Story *s){
  return s->dialogue==D_SHOW_PLAY||
         (s->activity==STORY_ACT_SHOW&&story_show_stage(s)==5u);
 }
+unsigned story_relay_scene(const Story *s){
+ if(s->dialogue==D_RELAY&&s->studio_tab<RC_COUNT)return 1u+relay_cues[s->studio_tab].phase;
+ return s->activity==STORY_ACT_RELAY?1u+story_relay_phase(s):0u;
+}
+int story_relay_street_credit(const Story *s){
+ if(s->dialogue==D_RELAY&&(s->studio_tab==RC_NAME||s->studio_tab==RC_STREET))
+  return s->studio_tab==RC_STREET;
+ return !!(s->relay_state&STORY_RELAY_STREET);
+}
+int story_relay_listening(const Story *s){
+ if(s->dialogue!=D_RELAY)return 0;
+ return s->studio_tab==RC_PLAY_LAUNDRY||s->studio_tab==RC_PLAY_PARK||
+        s->studio_tab==RC_AGAIN_LAUNDRY||s->studio_tab==RC_AGAIN_PARK;
+}
 int story_master_showcase(const Story *s){
  return s->song_steps>=STORY_PROJECT_DONE&&
-        (s->dialogue==D_MARA_MASTER||s->dialogue==D_MARA_MASTER_SHARED||
+        (story_relay_listening(s)||s->dialogue==D_MARA_MASTER||s->dialogue==D_MARA_MASTER_SHARED||
          s->dialogue==D_MARA_CREATIONS||s->dialogue==D_ACT_MUSIC_LISTEN||
          s->dialogue==D_SHOW_PLAY||s->activity==STORY_ACT_REHEARSAL);
 }
@@ -2157,6 +2238,9 @@ int story_bore_stamp_elapsed(const Story *s){
 }
 const StoryPage *story_pages(const Story *s, int *count) {
     unsigned id = s->dialogue;
+    if(id==D_RELAY&&s->studio_tab<RC_COUNT){
+        StoryScript cue=relay_cues[s->studio_tab].text;*count=cue.count;return cue.pages;
+    }
     if (id >= sizeof(scripts) / sizeof(scripts[0])) id = 0;
     StoryScript script=scripts[id];
     unsigned chair=story_chair_stage(s);
@@ -2243,7 +2327,7 @@ static uint16_t dialogue_shot_beat(unsigned script,unsigned page){
    Expose the actual intent rather than describing everything as NEXT. */
 static int dialogue_commits(const Story *s){
     int episode=neighborhood_dialogue(s->dialogue);
-    return episode>=0||s->dialogue==D_CHAIR_PRACTICE||s->dialogue==D_CHAIR_STEPS||s->dialogue==D_BUS_READY||s->dialogue==D_BUS_READY_LEGACY||
+    return s->dialogue==D_RELAY||episode>=0||s->dialogue==D_CHAIR_PRACTICE||s->dialogue==D_CHAIR_STEPS||s->dialogue==D_BUS_READY||s->dialogue==D_BUS_READY_LEGACY||
            (s->dialogue==D_MARA&&!(s->flags&STORY_MARA))||
            ((s->dialogue==D_MARA_MASTER||s->dialogue==D_MARA_CREATIONS)&&share_pending(s))||
            (s->dialogue==D_SHOW_PLAY&&story_show_stage(s)==5u);
@@ -2253,6 +2337,7 @@ const char *story_dialogue_accept(const Story *s){
     story_pages(s,&count);
     if(s->page+1u<(unsigned)count)return "A NEXT";
     int episode=neighborhood_dialogue(s->dialogue);
+    if(s->dialogue==D_RELAY)return story_relay_scene(s)==9u?"A RETURN":"A CONFIRM";
     if(episode>=0)return episode%3==0?"A CHOOSE":"A SAVE";
     if(s->dialogue==D_BUS_READY||s->dialogue==D_BUS_READY_LEGACY)return "A CHOOSE";
     if(s->dialogue==D_MARA&&!(s->flags&STORY_MARA))return "A PROMISE";
@@ -2665,6 +2750,45 @@ static void enter_music_editor(Story *s){
  s->studio_tab=STUDIO_SONG;s->studio_cursor=0;
  s->cinema=CINE_MUSIC;s->cinema_frame=0;
 }
+static unsigned relay_cue(const Story *s,unsigned option){
+ int park=story_relay_venue(s)==10;
+ switch(story_relay_phase(s)){
+ case 0:return s->interior_done&(1u<<3)?RC_KNOWN:RC_ASK;
+ case 1:return RC_COLLECT;
+ case 2:return s->bad_mask&STORY_BAD_MUSIC?RC_ERASED:RC_COPY;
+ case 3:return option?RC_STREET:RC_NAME;
+ case 4:return option?RC_PARK:RC_LAUNDRY;
+ case 5:return park?RC_SET_PARK:RC_SET_LAUNDRY;
+ case 6:return park?RC_PLAY_PARK:RC_PLAY_LAUNDRY;
+ case 7:return RC_RECEIPT;
+ default:return park?RC_AGAIN_PARK:RC_AGAIN_LAUNDRY;
+ }
+}
+static void relay_confirm(Story *s){
+ unsigned cue=s->studio_tab;
+ if(cue>=RC_COUNT)return;
+ unsigned phase=relay_cues[cue].phase;
+ if(phase!=story_relay_phase(s)||phase>=8u||!story_relay_available(s))return;
+ if(cue==RC_STREET)s->relay_state|=STORY_RELAY_STREET;
+ if(cue==RC_PARK)s->relay_state|=STORY_RELAY_PARK;
+ if(cue==RC_RECEIPT){stat_gain(&s->bond,1);stat_gain(&s->spark,1);}
+ ++s->relay_state;s->dirty=1;
+}
+static void relay_menu_tick(Story *s,unsigned pressed,unsigned keys){
+ enum {A=1,B=2,DIRECTIONS=0xf0};
+ if(pressed&DIRECTIONS)s->activity_choice^=1u;
+ if(!(pressed&(A|B)))return;
+ unsigned option=s->activity_choice,phase=story_relay_phase(s);
+ s->activity=0;s->activity_choice=0;s->cinema=CINE_NONE;
+ s->old_keys|=(uint16_t)((keys&DIRECTIONS)<<6);
+ if((pressed&B)||!relay_here(s))return;
+ if(option&&phase!=3u&&phase!=4u){
+  if(phase==2u)enter_music_editor(s);
+  return;
+ }
+ s->studio_tab=(uint8_t)relay_cue(s,option);s->studio_cursor=0;
+ talk(s,D_RELAY);s->cinema=CINE_DAY;
+}
 static void show_advance(Story *s,unsigned stage){
  s->project_style=(uint8_t)((s->project_style&~STORY_SHOW_STAGE_MASK)|(stage<<3));
  s->dirty=1;
@@ -2890,6 +3014,7 @@ static unsigned chair_activity_at(const Story *s,char actor){
     return STORY_ACT_NONE;
 }
 const char *story_action_hint(const Story *s){
+    if(relay_here(s))return relay_needs_work(s)?"A WORKSHOP":story_relay_phase(s)==2u&&s->song_steps<4u?"A RECORD":"A SHELF";
     if(story_brush_mode(s))return story_brush_editable(s)?"A RAISE":"LAND LOCKED";
     int tour=city_tour_here(s);
     if(tour==0)return city_tour_tracking(s)?"A END WALK":story_city_tour_stage(s->slot)==STORY_CITY_TOUR_DONE?"A STUDIES":"A WALK";
@@ -3009,6 +3134,15 @@ static void land_grade(Story *s,unsigned patch,int delta){
     s->dirty=1;
 }
 static void interact(Story *s) {
+    if(relay_here(s)){
+        if(relay_needs_work(s))interior_enter(s);
+        else if(story_relay_phase(s)==2u && s->song_steps<4u)enter_music_editor(s);
+        else{
+            s->activity=STORY_ACT_RELAY;s->activity_choice=0;
+            s->cinema=CINE_DAY;s->cinema_frame=0;
+        }
+        return;
+    }
     int tour=city_tour_here(s);
     if(tour==0){
         unsigned stage=story_city_tour_stage(s->slot);
@@ -3413,6 +3547,20 @@ void story_tick(Story *s, uint16_t keys) {
     /* Combat takes priority over exploration, so toggling 2D/3D cannot evade a hit. */
     if (s->battle) { cult_tick(s, pressed); return; }
     if (s->dialogue) {
+        if(s->dialogue==D_RELAY){
+            if(s->studio_cursor<96u)++s->studio_cursor;
+            if(pressed&(A|B)){
+                int count;story_pages(s,&count);
+                if(!(pressed&B)&&s->page+1<count){++s->page;s->studio_cursor=0;}
+                else{
+                    if(!(pressed&B))relay_confirm(s);
+                    s->dialogue=0;s->page=0;s->cinema=CINE_NONE;
+                    s->studio_tab=s->studio_cursor=0;
+                    s->old_keys|=(uint16_t)((keys&0xf0u)<<6);
+                }
+            }
+            return;
+        }
         int episode=neighborhood_dialogue(s->dialogue);
         if(episode>=0&&(pressed&(A|B))){
             int count;story_pages(s,&count);
@@ -3603,6 +3751,7 @@ void story_tick(Story *s, uint16_t keys) {
         if(pressed&SELECT)s->activity_choice^=1u;
         return;
     }
+    if(s->activity==STORY_ACT_RELAY){relay_menu_tick(s,pressed,keys);return;}
     if(s->activity==STORY_ACT_INTERIOR){interior_tick(s,keys,pressed);return;}
     if(s->activity){
         if(s->activity=='m'||s->activity=='M'||story_paint_workshop_available(s)){

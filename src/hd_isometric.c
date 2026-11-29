@@ -141,17 +141,22 @@ static void cutaway(uint8_t *p,int sx,int sy,int front,int side,int shop){
 static void building(uint8_t *p,int sx,int sy,int wx,int wy,
                      unsigned tick,char type,int actor_x,int actor_foot,
                      int actor_depth){
- unsigned n=grain(wx,wy);
+ /* Even a cutaway ends at sy+15; all architecture begins at sx or later. */
+ if(sy<=-16||sx>=HD_W)return;
  /* District-level masses and architecture: the central archive is one
     coherent masonry block; the east shop row uses one low roof line.
     Border neighborhoods vary at block boundaries, not tile by tile. */
  int source_x=wx,source_y=wy;
  story_world_source(&source_x,&source_y);
  HdDistrict d=hd_district_source(source_x,source_y,type);
+ int potheads=source_x==21&&source_y==11;
+ /* Include the chimney coping and the full blade sign, even when the
+    base and both facades lie outside the frame. */
+ if(sx<=(potheads?-84:-32)||sy-(int)d.height>=HD_H+(potheads?13:4))return;
+ unsigned n=grain(wx,wy);
  int civic=d.civic,shops=d.shops,waterfront=d.waterfront;
  unsigned h=d.height,variant=d.variant;
  int front=exposed(wx,wy+1),side=exposed(wx+1,wy);
- int potheads=source_x==21&&source_y==11;
  int sign_x=sx+31,sign_y=sy-(int)h-13;
  int sign_visible=!(potheads&&(wx+wy)*8>actor_depth &&
       sign_x<actor_x+12&&sign_x+53>actor_x-12&&

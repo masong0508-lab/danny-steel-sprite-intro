@@ -38,6 +38,7 @@ static unsigned presentation_scene(void){
     if(game.ended||game.life_stage==STORY_LIFE_FINALE)return 0x300u;
     if(game.battle)return 0x301u;
     if(game.activity==STORY_ACT_STUDIO)return 0x302u;
+    if(story_relay_scene(&game))return 0x310u+story_relay_scene(&game);
     int panel=story_neighborhood_panel(&game);
     return panel>=0?0x100u+(unsigned)panel:(unsigned)game.cinema;
 }
@@ -214,6 +215,8 @@ static void draw_hidden(int page){
         hd_interior_draw((u8*)hd_shared_frame,&game,(unsigned)clock_ticks);
     }else if(game.activity==STORY_ACT_STUDIO){
         hd_studio_draw((u8*)hd_shared_frame,&game,(unsigned)clock_ticks);
+    }else if(story_relay_scene(&game)){
+        hd_relay_draw((u8*)hd_shared_frame,&game,game.cinema_frame);
     }else if(native_map){
         hd_world_draw((u8*)hd_shared_frame,&game,(unsigned)clock_ticks);
     }else if(game.view && !game.cinema && !game.battle &&
@@ -354,12 +357,13 @@ static int play_tick(u16 keys){
     unsigned prior_show=story_show_stage(&game),prior_target=game.neighborhood_target,prior_land=game.terrain_style;
     unsigned prior_brush=story_brush_revision(game.slot),prior_hike=story_hike_stage(game.slot);
     uint16_t prior_workshops=game.interior_done;
+    uint8_t prior_relay=game.relay_state;
     unsigned prior_seed=story_world_seed(),prior_tour=story_city_tour_stage(game.slot);
     story_tick(&game,keys);
     /* Commit completed workshops before showing JOB SAVED. Finished
        edits and progression milestones also bypass the periodic checkpoint. */
     if(game.dirty&&((was_editor&&game.activity!=STORY_ACT_STUDIO&&game.activity!=STORY_ACT_PAINT)||
-       prior_workshops!=game.interior_done||prior_show!=story_show_stage(&game)||prior_target!=game.neighborhood_target||prior_land!=game.terrain_style||prior_brush!=story_brush_revision(game.slot)||prior_hike!=story_hike_stage(game.slot)||prior_seed!=story_world_seed()||prior_tour!=story_city_tour_stage(game.slot))){
+       prior_relay!=game.relay_state||prior_workshops!=game.interior_done||prior_show!=story_show_stage(&game)||prior_target!=game.neighborhood_target||prior_land!=game.terrain_style||prior_brush!=story_brush_revision(game.slot)||prior_hike!=story_hike_stage(game.slot)||prior_seed!=story_world_seed()||prior_tour!=story_city_tour_stage(game.slot))){
         write_save();save_cooldown=0;
     }
     if(game.quit){

@@ -4,7 +4,53 @@
 This is a persistent source-controlled handoff, not a claim that the
 entire game or every cutscene is complete.
 
-## Current main integration and verified cartridge
+## Current expansion — The Lending Shelf
+
+The user requested future updates directly on **main**, with continued
+expansion and optimization. `AGENTS.md` records that policy. Local preparation
+worktrees isolate changes; publication preserves main history with a normal
+fast-forward update. No new remote feature branch or pull request is required.
+
+The source adds **The Lending Shelf**, an optional eight-action chapter after
+the letter, stamp and Mara promise. START → A opens the six-row guide. The
+route connects Repair, the studio, Annex, Post and either the laundry or park.
+A fresh playthrough includes twelve existing workshop rounds, four saved
+studio takes, sleeve credit and venue choices, ordinary neighbors listening,
+and a filed receipt. Forty new dialogue pages and animated closeups reuse
+the original room art. The selected room keeps its player and sleeve.
+Completed prior work counts. Final A saves each handoff immediately; B and
+A+B cancel. The receipt pays +1 bond and +1 spark once, capped at five, and
+replay uses the actual saved master without another reward.
+
+The workshop sidecar is now version 2 at the same offset and eight-byte slot
+stride. Version 1 restores its workshop flags with a new chapter. Main save
+versions 1–5 and the independent studio record retain their layouts. Packing
+the transient scene into unused combat-mask bits keeps Story at 62 bytes.
+Urgent medical/rescue goals retain priority and all three endings remain
+available with the chapter unfinished. See [chapter guide](LENDING_SHELF.md).
+
+The renderer now rejects whole buildings only after their complete painted
+bounds, including chimney, sign and cutaway pier, are outside the canvas.
+An isolated local mGBA 0.10.2 comparison measured **13,953.66 fewer cycles per
+draw (1.339%, 0.832 ms)** at the stationary storefront. Its five-video-frame
+presentation interval and **11.946 flips/s** are unchanged. The independent
+oracle compares 26,880 full scenes and 412 clipping fixtures, including all
+192 worlds. No art bank, opening-cache payload, static RAM budget or traversal
+order changed. [Measurements and observer](GBA_PERFORMANCE_GATE.md).
+
+Local verification is complete for the chapter and isolated renderer:
+73 host groups passed, the final strengthened chapter tests passed, and the
+ordinary-input cartridge route completed all handoffs, immediate SRAM CRC,
+Load Game, edited-master recovery and replay. Both original Spare Chair
+routes and a relocated workshop were also replayed successfully. All 241
+previous gallery filenames remain; 240 frames are byte-identical, and the
+one intentional change is the six-row guide. Twenty-seven chapter captures
+are added. The combined source, independent reviews, main CI, and published
+ROM/package identity are the remaining release gates for this expansion.
+Until those gates are recorded below, the previous milestone remains the
+latest verified downloadable cartridge.
+
+## Previous milestone — main integration and verified cartridge
 
 The user's request to push all outstanding Danny work and preserve forgotten
 content is complete, including the verified ROM and playable ZIP. Work now continues from **main**.

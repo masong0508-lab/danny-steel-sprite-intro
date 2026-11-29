@@ -27,6 +27,16 @@ jobs:
         run: |
           gcc -std=c11 -O2 -Wall -Wextra -Werror -Isrc src/menu_ink.c tests/menu_nav_test.c -o /tmp/danny_menu_nav
           /tmp/danny_menu_nav
+      - name: Play The Lending Shelf, migrate saves, and verify its room and guide art
+        run: |
+          gcc -std=c11 -O2 -Wall -Wextra -Werror -Isrc tests/lending_shelf_test.c src/story.c src/studio.c -o /tmp/danny_lending_shelf
+          /tmp/danny_lending_shelf
+          gcc -std=c11 -O2 -Wall -Wextra -Werror -Isrc tests/relay_save_test.c -o /tmp/danny_relay_save
+          /tmp/danny_relay_save
+          gcc -std=c11 -O2 -Wall -Wextra -Werror -Isrc tests/relay_art_test.c src/story.c src/studio.c \
+            src/hd_canvas.c src/hd_actor.c src/hd_interior.c src/hd_world_atlas.c src/hd_relay.c \
+            src/hd_overlay.c src/story_draw.c src/cinema.c -o /tmp/danny_relay_art
+          /tmp/danny_relay_art
       - name: Play both Spare Chair choices, cancellations, saves and all world routes
         run: |
           gcc -std=c11 -O2 -Wall -Wextra -Werror -Isrc \
@@ -111,6 +121,14 @@ jobs:
             src/hd_isometric_atlas.c src/hd_facade_art.c tests/hd_isometric_test.c \
             -o /tmp/danny_hd_isometric
           /tmp/danny_hd_isometric
+      - name: Preserve every visible isometric pixel when rejecting offscreen buildings
+        run: |
+          gcc -std=c11 -O2 -Wall -Wextra -Werror -Isrc \
+            src/story.c src/studio.c src/hd_canvas.c src/hd_world_atlas.c \
+            src/hd_isometric_atlas.c src/hd_facade_art.c \
+            tests/reference/hd_isometric_reference.c tests/hd_isometric_equivalence_test.c \
+            -o /tmp/danny_hd_isometric_equivalence
+          /tmp/danny_hd_isometric_equivalence
       - name: Validate eight authored building fronts, clipping and Danny's updated opening priorities
         run: |
           python3 tools/build_facade_rasters.py /tmp/danny_facade_rasters.inc

@@ -104,6 +104,7 @@ enum { STORY_CHAIR_OFF, STORY_CHAIR_OFFER, STORY_CHAIR_PRACTICE,
 #define STORY_PROJECT_STYLE_MASK 0xffu
 #define STORY_ACT_SHOW 'Y'
 #define STORY_ACT_ROOF_REST 'G'
+#define STORY_ACT_RELAY 'V'
 #define STORY_ACT_REHEARSAL 'U'
 #define STORY_ACT_PAINT 'T'
 #define STORY_PAINT_WARM 0x80u
@@ -111,8 +112,10 @@ enum { STORY_CHAIR_OFF, STORY_CHAIR_OFFER, STORY_CHAIR_PRACTICE,
 #define STORY_TRACK_ROOF 16u
 #define STORY_TRACK_ORCHARD 17u
 #define STORY_TRACK_SHOW 18u
-#define STORY_TRACK_MAX STORY_TRACK_SHOW
-#define STORY_TRACK_COUNT 5u
+#define STORY_TRACK_RELAY 19u
+#define STORY_TRACK_RELAY_INDEX 5u
+#define STORY_TRACK_MAX STORY_TRACK_RELAY
+#define STORY_TRACK_COUNT 6u
 #define STORY_TRACK_MAIN_INDEX 3u
 #define STORY_TRACK_SHOW_INDEX 4u
 #define STORY_TRACK_CHOICE_MASK 0x0eu
@@ -188,12 +191,12 @@ typedef struct {
     uint8_t cooldown, prev_x, prev_y, anim, dirty;
     /* A separate, OPTIONAL quest: persisted independently of Danny's main story. */
     uint8_t cult_stage;
-    uint8_t cult_pre_wins:3, cult_post_wins:3; /* Three opponents per win mask. */
+    uint8_t cult_pre_wins:3, cult_post_wins:3, scene:2; /* Three opponents per win mask. */
     /* Combat uses the existing bitmap. Only a few bytes of transient state. */
     uint8_t battle, cult_enemy, battle_choice, battle_lane, battle_focus;
     uint8_t battle_progress, battle_timer, battle_parry, battle_parry_cd, battle_guard;
     /* Numbered-day life sim, doctor visits and the unskippable last painting. */
-    uint8_t day_number, life_stage, scene;
+    uint8_t day_number, life_stage, relay_state;
     uint8_t daily_mask, daily_memories; /* optional, persisted; never gates an ending */
     uint8_t energy, spark, bond, work; /* saved resources */
     uint8_t song_steps, art_steps, project_style; /* SRAM v5; stages 0..4 */
@@ -269,6 +272,20 @@ const char *story_show_phrase(unsigned part);
 unsigned story_show_expected(const Story *s);
 const char *story_show_title(const Story *s);
 const char *story_show_option(const Story *s,unsigned right);
+unsigned story_relay_phase(const Story *s);
+int story_relay_available(const Story *s);
+int story_relay_tracking(const Story *s);
+const char *story_relay_title(const Story *s);
+const char *story_relay_option(const Story *s,unsigned option);
+const char *story_relay_hint(const Story *s);
+/* Zero outside this chapter, phase+1 in an active menu or captured scene. */
+unsigned story_relay_scene(const Story *s);
+int story_relay_street_credit(const Story *s);
+int story_relay_listening(const Story *s);
+int story_relay_venue(const Story *s);
+int story_relay_on_shelf(const Story *s,unsigned interior_id);
+#define STORY_RELAY_STREET 0x10u
+#define STORY_RELAY_PARK 0x20u
 int story_show_scene(const Story *s);
 
 typedef struct { const char *speaker, *line1, *line2; } StoryPage;

@@ -1,5 +1,81 @@
 # Danny Steel — runtime, rendering and release validation
 
+## Local ARM measurement of whole-building clipping
+
+Skipping fully offscreen buildings at the Potheads storefront reduced the
+mean cost of an overhead draw by **13,954 emulated CPU cycles (1.34%, or
+0.832 ms)**. The displayed interval remained five video frames there. The
+painter includes the chimney and blade sign when deciding whether a building
+can contribute a pixel.
+
+Both local builds used devkitARM 16.1.0 and the same source-only Makefile.
+The baseline used `dbdd7e074e224b3cd31d251a980c7b12995abe37`. The candidate
+added only the building rejection to those cartridge sources. SHA-256 identifies
+these local measurements separately from published cartridge evidence.
+
+| Local cartridge | ROM bytes | ROM SHA-256 |
+| --- | ---: | --- |
+| Baseline | 6,448,384 | `61769461a88cafa48c39149bc8c8827a3010186266f6200a181ea730376f8ffd` |
+| Building rejection | 6,448,568 | `aa32562f1373b7355bfcc856efaca7414c8a3d7e1841a89978846f8cb98aa3ec` |
+
+The ordinary mGBA 0.10.2 cadence probe counted Mode-4 page changes in four
+600-video-frame windows. Both local ROMs produced the following results.
+
+| Scene | Page changes | Changes/s | Complete intervals, min / mean / max (video frames) |
+| --- | ---: | ---: | --- |
+| Opening | 299 | 29.764 | 1 / 2.007 / 3 |
+| Overhead town | 120 | 11.946 | 5 / 5.000 / 5 |
+| First-person, stationary | 291 | 28.968 | 2 / 2.062 / 3 |
+| First-person, walking | 151 | 15.031 | 2 / 3.973 / 5 |
+
+For finer timing, a separate mGBA 0.10.2 observer followed the same controller
+route and stepped the uninstrumented ROMs through the overhead window. At
+each `hd_isometric_draw` entry it checked the matching ELF address, the
+prefetched instruction and the Story position `(20,11)`. It recorded the
+unsigned difference in `mTimingCurrentTime` from entry to the caller's return
+address. These elapsed cycles include interrupts during the call. Both windows
+contained **119 complete calls at the same game ticks**, from 965 through
+1555 in steps of five. The window boundaries exclude partial calls.
+
+| Cycles per complete overhead draw | Minimum | Mean | Maximum |
+| --- | ---: | ---: | ---: |
+| Baseline | 1,041,523 | 1,042,234.18 | 1,042,582 |
+| Building rejection | 1,027,576 | 1,028,280.53 | 1,028,627 |
+| Savings at matching ticks | 13,947 | 13,953.66 | 13,959 |
+
+The [119 paired readings](measurements/overhead-visibility-cycles.csv) have
+SHA-256 `fcfd5471fd53551a68633eea7dceb66b3c1f657e68dcc2704b3c51a68cd7913a`.
+The observer counted 168,537,608 and 168,537,612 cycles respectively across
+the 600-frame windows (nominal 168,537,600). To reproduce with mGBA
+0.10.2 headers and library,
+set `BASE` and `CAND` to the two build paths including the ROM basename
+without its extension. Use the ELF produced alongside each ROM.
+
+```sh
+set -eu
+cc -std=c11 -O2 -Wall -Wextra -Werror -Isrc tools/overhead_cycles.c -lmgba -lm -pthread -o overhead_cycles
+entry() { arm-none-eabi-nm "$1.elf" | awk '$3=="hd_isometric_draw" {print $1}'; }
+./overhead_cycles "$BASE.gba" "$(entry "$BASE")" "$CAND.gba" "$(entry "$CAND")" > overhead-trace.txt
+awk '/^tick,|^[0-9]+,/' overhead-trace.txt > overhead-trace.csv
+cmp docs/measurements/overhead-visibility-cycles.csv overhead-trace.csv
+sha256sum overhead-trace.csv
+```
+
+The two builds each used 24,328 bytes of static IWRAM and 190,768 bytes
+of static EWRAM. Story occupied 62 bytes. The additional 184 ROM bytes
+were linked text. The actual-ROM runtime probe reported zero failures,
+zero dropped input samples and 12/12 single-frame camera taps. A separate
+mGBA 0.10.5 capture produced eight byte-identical pairs of 240×160 PNGs
+along the same route.
+
+The host equivalence test compares the complete 38,400-pixel canvas against
+the frozen pre-change painter for 26,880 scenes and 412 clipped-building
+fixtures. It covers all 192 layouts, both sides of the town/landscape camera
+transition, four facings, idle and all four moving phases. The fixtures
+include the last column of the blade sign, its top row, its cutaway pier and
+an ordinary chimney's final visible row. Both frames have independent guards,
+and every scene comparison checks that each painter preserved Story.
+
 ## Verified production release — full-reference opening, PR #16
 
 [PR #16](https://github.com/masong0508-lab/danny-steel-sprite-intro/pull/16)

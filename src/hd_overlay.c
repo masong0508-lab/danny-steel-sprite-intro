@@ -29,18 +29,20 @@ static void field_guide(uint8_t *p,const Story *s){
   hd_line(p,21,44,217,44,HD_STONE_DARK);
   unsigned selected=story_track_selected(s);
   for(unsigned i=0;i<STORY_TRACK_COUNT;i++){
-   int y=49+(int)i*13,available=story_track_available(s,i);
-   if(i==selected)hd_rect(p,20,y-2,200,15,HD_ROAD_COOL);
+   int y=48+(int)i*11,available=story_track_available(s,i);
+   if(i==selected)hd_rect(p,20,y-2,200,11,HD_ROAD_COOL);
    hd_text(p,25,y,story_track_name(i),available?HD_PAPER:HD_STONE_DARK,1,0);
    if(story_track_id(i)&&s->neighborhood_target==story_track_id(i))hd_text(p,177,y,"TRACK",HD_LAMP,1,0);
    else if(i==STORY_TRACK_SHOW_INDEX&&story_show_stage(s)==STORY_SHOW_DONE)
     hd_text(p,177,y,"DONE",HD_LAMP,1,0);
    else if(!available)hd_text(p,177,y,"LATER",HD_STONE_LIT,1,0);
+   if(i==STORY_TRACK_RELAY_INDEX){char progress[]="0/8";progress[0]=(char)('0'+story_relay_phase(s));hd_text(p,145,y,progress,HD_GOLD,1,0);}
    if(i==STORY_TRACK_SHOW_INDEX){char progress[]="0/7";progress[0]=(char)('0'+story_show_stage(s));hd_text(p,145,y,progress,HD_GOLD,1,0);}
   }
   hd_text(p,22,119,selected==0u?"STUDIO: EDIT AND SAVE TAKES":
        selected==1u?"PAINT THE CITY / FOUR LAYERS":
        selected==2u?"START AT THE TERMINAL":
+       selected==STORY_TRACK_RELAY_INDEX?"LEND A COPY / 8 STEPS":
        selected==STORY_TRACK_SHOW_INDEX?"MUSIC + ART / 7 SHOW STEPS":
        "LETTER, BORE, MARA, THEN BUS",HD_PAPER,1,0);
   hd_text(p,22,131,"UP/DOWN CHOOSE  A TRACK",HD_GOLD,1,0);
@@ -297,12 +299,13 @@ void hd_game_overlay(uint8_t *p,const Story *s){
   return;
  }
  const char *chair_title=story_chair_menu_title(s);
- if(chair_title){
+ if(chair_title||s->activity==STORY_ACT_RELAY){
+  int relay=s->activity==STORY_ACT_RELAY;
   framebox(p,12,93,216,64);
-  hd_text(p,21,99,chair_title,HD_LAMP,1,0);
-  hd_text(p,21,110,story_chair_menu_hint(s),HD_PAPER,1,0);
-  selectable(p,21,121,95,story_chair_menu_option(s,0),!s->activity_choice);
-  selectable(p,124,121,95,story_chair_menu_option(s,1),s->activity_choice);
+  hd_text(p,21,99,relay?story_relay_title(s):chair_title,HD_LAMP,1,0);
+  hd_text(p,21,110,relay?story_relay_hint(s):story_chair_menu_hint(s),HD_PAPER,1,0);
+  selectable(p,21,121,95,relay?story_relay_option(s,0):story_chair_menu_option(s,0),!s->activity_choice);
+  selectable(p,124,121,95,relay?story_relay_option(s,1):story_chair_menu_option(s,1),s->activity_choice);
   hd_text(p,21,145,"D-PAD CHOOSE  A OK  B BACK",HD_PAPER,1,0);
   return;
  }

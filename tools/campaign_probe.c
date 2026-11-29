@@ -1,9 +1,10 @@
-/* Play The Spare Chair and the workshops with a real mGBA core. No cheats, emulator states,
+/* Play The Spare Chair, the workshops and The Lending Shelf with a real mGBA core.
+ * No cheats, emulator states,
  * ROM patches or emulated memory writes. The host map supplies directions.
  * Build: cc -std=c11 -O2 -Wall -Wextra -Werror -Isrc tools/campaign_probe.c
  *        src/story.c src/studio.c -lmgba -o /tmp/campaign_probe
- * Run:   /tmp/campaign_probe ROM MATCHING_ELF NEW_DIRECTORY notes|outside|workshops
- * Both choices start at cartridge boot with a fresh, in-memory SRAM.
+ * Run:   /tmp/campaign_probe ROM MATCHING_ELF NEW_DIRECTORY notes|outside|workshops|lending
+ * Every route starts at cartridge boot with a fresh, in-memory SRAM.
  * All PNGs are native 240x160 scanouts. clinic-entry-000..143 are
  * consecutive frames spanning the exterior-to-consultation cut.
  */
@@ -11,6 +12,7 @@
 #include "story.h"
 #include "interior_tasks.h"
 #include "interior_save.h"
+#include "studio.h"
 #include <mgba/core/core.h>
 #include <mgba/core/blip_buf.h>
 #include <mgba/core/log.h>
@@ -31,7 +33,7 @@
 enum { WIDTH=240, HEIGHT=160, A=1, B=2, SELECT=4, START=8, RIGHT=16, LEFT=32,
        UP=64, DOWN=128, R=256, L=512 };
 typedef struct { uint32_t address, size; } Symbol;
-typedef struct { Symbol game, ticks, active, read, write, dropped, world; } Symbols;
+typedef struct { Symbol game, ticks, active, read, write, dropped, world, patch; } Symbols;
 typedef struct {
     Story game;
     uint32_t video, ticks, active, depth, dropped, display;
@@ -167,10 +169,12 @@ static int load_symbols(const char *rom_path, const char *elf_path,
         symbols->write=find_symbol(data,size,&header,"frame_runtime_write",NULL);
         symbols->dropped=find_symbol(data,size,&header,"frame_runtime_dropped",NULL);
         symbols->world=find_symbol(data,size,&header,"world","story.c");
+        symbols->patch=find_symbol(data,size,&header,"patch","studio.c");
         ok=symbols->world.size>=4u && is_ram(symbols->world,symbols->world.size) &&
             is_ram(symbols->game,sizeof(Story)) && is_ram(symbols->ticks,4u) &&
             is_ram(symbols->active,4u) && is_ram(symbols->read,4u) &&
-            is_ram(symbols->write,4u) && is_ram(symbols->dropped,4u);
+            is_ram(symbols->write,4u) && is_ram(symbols->dropped,4u) &&
+            is_ram(symbols->patch,sizeof(StudioPatch));
     } else ok=0;
     if (ok) *elf_crc=crc32_bytes(data,size);
     free(data); free(rom);
@@ -212,10 +216,11 @@ static void require(Run *r, int ok, const char *message) {
     Sample s=sample(r->core,&r->symbols);
     fprintf(stderr,"FAIL %s at video %u, tick %u, tile (%u,%u), facing %u, "
             "flags %02x, day %u/%u, stage %u, cinema %u, dialogue %u/%u, "
-            "activity %u, pause %u, old_keys %u\n",message,s.video,s.ticks,
+            "activity %u, pause %u, old_keys %u, relay %02x, takes %u\n",message,s.video,s.ticks,
             s.game.x,s.game.y,s.game.facing,s.game.flags,s.game.day_number,
             s.game.day_frame,s.game.life_stage,s.game.cinema,s.game.dialogue,
-            s.game.page,s.game.activity,s.game.paused,s.game.old_keys);
+            s.game.page,s.game.activity,s.game.paused,s.game.old_keys,
+            s.game.relay_state,s.game.song_steps);
     exit(1);
 }
 static void frames(Run *r, unsigned n) {
@@ -366,7 +371,7 @@ static void resume(Run *r) {
     require(r,word(r->core,r->symbols.active) && !after.quit && after.flags==before.flags &&
             after.life_stage==before.life_stage && after.day_number==before.day_number &&
             after.x==before.x && after.y==before.y && word(r->core,r->symbols.world)==r->seed,
-            "Load Game restores full chair flags, tile, stage, day and seed");
+            "Load Game restores story flags, tile, stage, day and seed");
     picture(r,"resumed-slot"); dismiss(r);
 }
 /* Route over the original room collision data. A workstation is solid, so
@@ -410,14 +415,15 @@ static void approach_fixture(Run *r, unsigned id, char target) {
     require(r,story_interior_action(&s)==target,"workstation or door faces Danny");
 }
 
-static void complete_workshop(Run *r, unsigned id, int first) {
-    /* The journal entrance also works when a nearby actor owns the B button. */
-    tap(r,START); tap(r,SELECT); tap(r,R);
+static void finish_workshop(Run *r, unsigned id, const char *picture_prefix) {
     Story s=state(r);
-    require(r,story_interior_id(&s)==(int)id && !s.interior_room,"entered from the street journal");
+    require(r,story_interior_id(&s)==(int)id && !s.interior_room,"entered expected workshop");
     approach_fixture(r,id,'>'); tap(r,A);
     require(r,state(r).interior_room==1u,"walked through workroom door");
-    if (first) picture(r,"workshop-room");
+    char name[80];
+    if (picture_prefix) {
+        snprintf(name,sizeof(name),"%s-room",picture_prefix); picture(r,name);
+    }
     for (unsigned step=0;step<3;step++) {
         approach_fixture(r,id,(char)('1'+step)); tap(r,A);
         s=state(r);
@@ -446,11 +452,19 @@ static void complete_workshop(Run *r, unsigned id, int first) {
         }
         s=state(r);
         require(r,s.page==IN_RESULT && s.activity_choice==step+1,"cartridge awards workstation round");
-        if (step==2 && first) picture(r,"workshop-result");
+        if (step==2 && picture_prefix) {
+            snprintf(name,sizeof(name),"%s-result",picture_prefix); picture(r,name);
+        }
         tap(r,A);
     }
     tap(r,B);
     require(r,!state(r).activity,"building exit");
+}
+
+static void complete_workshop(Run *r, unsigned id, int first) {
+    /* The journal entrance also works when a nearby actor owns the B button. */
+    tap(r,START); tap(r,SELECT); tap(r,R);
+    finish_workshop(r,id,first?"workshop":NULL);
 }
 
 static void workshops(Run *r) {
@@ -489,7 +503,189 @@ static void workshops(Run *r) {
            story_neighborhood_name(id),r->seed,2,2,x,y,replay.slot,replay.interior_done);
 }
 
-static void campaign(Run *r, int workshop_run) {
+/* Observation is read-only: the ROM owns the active patch and SRAM writes. */
+static StudioPatch cartridge_patch(Run *r) {
+    StudioPatch patch;
+    uint8_t *bytes=(uint8_t *)&patch;
+    for (unsigned i=0;i<sizeof(patch);i++)
+        bytes[i]=(uint8_t)r->core->busRead8(r->core,r->symbols.patch.address+i);
+    return patch;
+}
+
+static void relay_saved(Run *r) {
+    Story current=state(r), saved={.slot=current.slot};
+    uint8_t record[INTERIOR_EXT_LEN];
+    for (unsigned i=0;i<sizeof(record);i++) record[i]=(uint8_t)r->core->busRead8(r->core,
+        0x0e000000u+INTERIOR_EXT_OFFSET+current.slot*INTERIOR_EXT_LEN+i);
+    require(r,record[2]==2u && interior_save_decode(&saved,record) &&
+            saved.interior_done==current.interior_done &&
+            saved.relay_state==current.relay_state,
+            "chapter and workshops immediately saved in a CRC-checked v2 slot record");
+}
+
+static void relay_action(Run *r, unsigned phase, unsigned alternate, const char *name) {
+    Story before=state(r);
+    require(r,story_relay_phase(&before)==phase && !before.dialogue && !before.activity,
+            "chapter action begins on the street at the expected phase");
+    tap(r,A);
+    require(r,state(r).activity==STORY_ACT_RELAY,"chapter handoff menu");
+    if (alternate) tap(r,RIGHT);
+    char shot[80];
+    snprintf(shot,sizeof(shot),"%s-menu",name); picture(r,shot);
+    tap(r,A);
+    Story scene=state(r);
+    require(r,scene.dialogue && story_relay_scene(&scene)==phase+1u &&
+            scene.relay_state==before.relay_state && scene.bond==before.bond &&
+            scene.spark==before.spark,"caption starts before durable chapter progress");
+    snprintf(shot,sizeof(shot),"%s-scene",name); picture(r,shot);
+    for (unsigned page=0;page<30u && state(r).dialogue;page++) {
+        tap(r,A); scene=state(r);
+        if (scene.dialogue) require(r,scene.relay_state==before.relay_state &&
+            scene.bond==before.bond && scene.spark==before.spark,
+            "intermediate caption A cannot commit the handoff");
+    }
+    scene=state(r);
+    require(r,!scene.dialogue && !scene.activity &&
+            story_relay_phase(&scene)==(phase<8u?phase+1u:8u),
+            "final caption A completes one chapter handoff");
+    relay_saved(r);
+}
+
+static void relay_workshop(Run *r, unsigned id, const char *name) {
+    Story before=state(r);
+    require(r,!(before.interior_done&(1u<<id)),"fresh chapter needs this workshop");
+    tap(r,A);
+    Story inside=state(r);
+    require(r,story_interior_id(&inside)==(int)id,"tracked chapter A enters required workshop");
+    finish_workshop(r,id,name);
+    Story after=state(r);
+    require(r,(after.interior_done&(1u<<id)) && after.relay_state==before.relay_state &&
+            after.x==before.x && after.y==before.y,
+            "three real rounds preserve the explicit handoff and physical return");
+    relay_saved(r);
+}
+
+static void lending(Run *r) {
+    Story initial=state(r);
+    require(r,story_relay_available(&initial) && !initial.relay_state &&
+            !initial.interior_done && !initial.song_steps,"fresh optional chapter after Mara");
+    tap(r,START); tap(r,A);
+    Story guide=state(r);
+    for (unsigned i=0;i<STORY_TRACK_COUNT &&
+         story_track_selected(&guide)!=STORY_TRACK_RELAY_INDEX;i++) {
+        tap(r,DOWN); guide=state(r);
+    }
+    require(r,guide.paused && story_track_selected(&guide)==STORY_TRACK_RELAY_INDEX &&
+            story_track_available(&guide,STORY_TRACK_RELAY_INDEX),"sixth guide destination is available");
+    picture(r,"relay-guide"); tap(r,A);
+    require(r,state(r).neighborhood_target==STORY_TRACK_RELAY && !state(r).paused,
+            "guide tracks The Lending Shelf");
+
+    walk(r,13,8,0); tap(r,A);
+    require(r,state(r).activity==STORY_ACT_RELAY,"Annex offers a copy");
+    tap(r,A|B);
+    Story canceled=state(r);
+    require(r,!canceled.activity && !canceled.dialogue && !canceled.relay_state,
+            "simultaneous A+B cancels the opening handoff");
+    relay_action(r,0u,0u,"relay-01-copy");
+
+    walk(r,21,3,0); relay_workshop(r,3u,"relay-repair");
+    relay_action(r,1u,0u,"relay-02-player");
+
+    walk(r,19,7,'M');
+    StudioPatch original=cartridge_patch(r);
+    for (unsigned take=0;take<STORY_PROJECT_DONE;take++) {
+        tap(r,A);
+        Story editor=state(r);
+        require(r,editor.activity==STORY_ACT_STUDIO && editor.song_steps==take,
+                "tracked chapter opens the next real studio take");
+        if (!take) {
+            tap(r,R); tap(r,UP);
+            StudioPatch changed=cartridge_patch(r);
+            require(r,state(r).studio_tab==STUDIO_NOTES &&
+                    changed.notes[0]==original.notes[0]+1u,
+                    "D-pad changes the cartridge's saved melody");
+            picture(r,"relay-studio-edit");
+        }
+        tap(r,START); dismiss(r);
+        Story recorded=state(r);
+        require(r,recorded.song_steps==take+1u && story_relay_phase(&recorded)==2u,
+                "START saves a take without silently copying the master");
+    }
+    StudioPatch master=cartridge_patch(r);
+    require(r,master.notes[0]==original.notes[0]+1u,"four takes retain the edited melody");
+    relay_action(r,2u,0u,"relay-03-master");
+
+    walk(r,13,8,0); relay_workshop(r,7u,"relay-annex");
+    relay_action(r,3u,1u,"relay-04-credit"); /* OUR STREET */
+    require(r,(state(r).relay_state&0x10u)!=0,"OUR STREET credit saved");
+    walk(r,2,5,0); relay_workshop(r,4u,"relay-post");
+    relay_action(r,4u,1u,"relay-05-venue"); /* PARK */
+    Story chosen=state(r);
+    require(r,(chosen.relay_state&0x30u)==0x30u && story_relay_venue(&chosen)==10,
+            "PARK venue and shared credit saved together");
+
+    uint8_t studio_record[STUDIO_EXT_LEN];
+    for (unsigned i=0;i<sizeof(studio_record);i++) studio_record[i]=(uint8_t)r->core->busRead8(r->core,
+        0x0e000000u+STUDIO_EXT_OFFSET+chosen.slot*STUDIO_EXT_LEN+i);
+    require(r,studio_save_decode(chosen.slot,studio_record) &&
+            !memcmp(studio_patch(),&master,sizeof(master)),"edited master has a valid independent SRAM record");
+    resume(r);
+    Story loaded=state(r);
+    StudioPatch restored=cartridge_patch(r);
+    require(r,loaded.relay_state==chosen.relay_state &&
+            loaded.interior_done==chosen.interior_done && loaded.song_steps==chosen.song_steps &&
+            loaded.neighborhood_target==STORY_TRACK_RELAY &&
+            loaded.bond==chosen.bond && loaded.spark==chosen.spark && loaded.work==chosen.work &&
+            !memcmp(&master,&restored,sizeof(master)),
+            "Load Game restores chapter, both choices, workshops, master and rewards");
+    relay_saved(r);
+
+    walk(r,2,12,0); relay_workshop(r,10u,"relay-park");
+    relay_action(r,5u,0u,"relay-06-shelf");
+    tap(r,A); tap(r,A);
+    Story listening=state(r);
+    require(r,listening.dialogue && story_relay_listening(&listening),
+            "ordinary park neighbors listen to the saved master");
+    picture(r,"relay-first-listen");
+    tap(r,B); canceled=state(r);
+    require(r,!canceled.dialogue && story_relay_phase(&canceled)==6u,
+            "canceling the listening captions keeps the unfinished visit");
+    relay_action(r,6u,0u,"relay-07-neighbors");
+
+    walk(r,13,8,0);
+    Story before_reward=state(r);
+    relay_action(r,7u,0u,"relay-08-receipt");
+    Story finished=state(r);
+    unsigned bond=before_reward.bond<STORY_STAT_MAX?before_reward.bond+1u:STORY_STAT_MAX;
+    unsigned spark=before_reward.spark<STORY_STAT_MAX?before_reward.spark+1u:STORY_STAT_MAX;
+    require(r,finished.bond==bond && finished.spark==spark &&
+            finished.work==before_reward.work && finished.flags==before_reward.flags,
+            "receipt grants exactly one capped bond and spark without altering story flags");
+    require(r,finished.interior_done==((1u<<3)|(1u<<7)|(1u<<4)|(1u<<10)) &&
+            finished.song_steps==STORY_PROJECT_DONE,"four real workshops and four saved takes completed");
+
+    walk(r,2,12,0); relay_action(r,8u,0u,"relay-09-replay");
+    Story replayed=state(r);
+    require(r,replayed.relay_state==finished.relay_state && replayed.bond==finished.bond &&
+            replayed.spark==finished.spark && replayed.work==finished.work &&
+            replayed.flags==finished.flags,"listening again never grants the receipt reward again");
+    restored=cartridge_patch(r);
+    require(r,!memcmp(&master,&restored,sizeof(master)),"chapter playback preserves the edited master");
+    tap(r,START); tap(r,SELECT); tap(r,R);
+    Story room=state(r);
+    require(r,story_interior_id(&room)==10 && story_relay_on_shelf(&room,10u),
+            "ordinary selected-venue workshop retains the completed listening shelf");
+    picture(r,"relay-permanent-shelf"); tap(r,B);
+    printf("PASS LENDING SHELF, OUR STREET / PARK, world %u, %u walked tiles, slot %u, "
+           "relay %02x, workshop mask %04x; 12 real rounds, 4 saved takes, edited master, "
+           "final-A handoffs, A+B/B cancellation, SRAM CRC, Load Game, one reward, replay; "
+           "zero dropped input or emulator errors\n",
+           r->seed,r->moves,finished.slot,finished.relay_state,finished.interior_done);
+}
+
+static void campaign(Run *r, int mode) {
+    int workshop_run=mode==1, lending_run=mode==2;
     frames(r,1650u);
     press(r,START,32u,127u); press(r,A,32u,127u); press(r,A,32u,152u);
     r->seed=word(r->core,r->symbols.world);
@@ -513,12 +709,12 @@ static void campaign(Run *r, int workshop_run) {
             story_world_set(r->seed); tap(r,B);
             require(r,!state(r).dialogue,"dismiss new opening");
         }
-    } else test_turn(r);
+    } else if (!lending_run) test_turn(r);
     walk(r,4,5,'L'); tap(r,A);
     require(r,state(r).cinema==CINE_LETTER,"letter scene"); dismiss(r);
     walk(r,11,7,'C'); tap(r,A);
     require(r,state(r).cinema==CINE_BORE,"BORE clerk");
-    if (!workshop_run) {
+    if (!workshop_run && !lending_run) {
         tap(r,A); press(r,A,1u,5u);
         require(r,state(r).page==2u,"stamp page reached");
         for (unsigned i=0;i<19;i++) {
@@ -530,6 +726,7 @@ static void campaign(Run *r, int workshop_run) {
     require(r,state(r).cinema==CINE_MARA,"Mara promise"); dismiss(r);
     require(r,state(r).flags==STORY_ALL,"earned letter, stamp, promise");
     if (workshop_run) { workshops(r); return; }
+    if (lending_run) { lending(r); return; }
     walk(r,19,5,'B'); tap(r,A); dismiss(r);
     require(r,state(r).choosing && !state(r).choice,"BOARD choice offered");
     picture(r,"board"); tap(r,A); dismiss(r);
@@ -619,8 +816,9 @@ static void campaign(Run *r, int workshop_run) {
            r->outside?"WAIT OUTSIDE":"TAKE NOTES",r->moves,r->seed);
 }
 int main(int argc, char **argv) {
-    if (argc!=5 || (strcmp(argv[4],"notes") && strcmp(argv[4],"outside") && strcmp(argv[4],"workshops"))) {
-        fprintf(stderr,"usage: %s ROM MATCHING_ELF NEW_DIRECTORY notes|outside|workshops\n",argv[0]); return 2;
+    if (argc!=5 || (strcmp(argv[4],"notes") && strcmp(argv[4],"outside") &&
+                   strcmp(argv[4],"workshops") && strcmp(argv[4],"lending"))) {
+        fprintf(stderr,"usage: %s ROM MATCHING_ELF NEW_DIRECTORY notes|outside|workshops|lending\n",argv[0]); return 2;
     }
     Run r={.directory=argv[3],.outside=!strcmp(argv[4],"outside")};
     uint32_t elf_crc=0,rom_crc=0; size_t matched=0;
@@ -648,7 +846,7 @@ int main(int argc, char **argv) {
     r.seconds_per_frame=(double)r.core->frameCycles(r.core)/r.core->frequency(r.core);
     printf("mGBA %s, ROM CRC32 %08x, ELF CRC32 %08x, %zu matching load bytes, %.9f Hz\n",
            projectVersion,rom_crc,elf_crc,matched,1/r.seconds_per_frame);
-    campaign(&r,!strcmp(argv[4],"workshops"));
+    campaign(&r,!strcmp(argv[4],"workshops")?1:!strcmp(argv[4],"lending")?2:0);
     int error=ferror(r.timeline) || ferror(r.inputs);
     if (fclose(r.timeline)) error=1;
     if (fclose(r.inputs)) error=1;

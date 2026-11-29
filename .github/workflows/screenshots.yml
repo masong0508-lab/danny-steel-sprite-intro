@@ -16,6 +16,7 @@ on:
       - "assets/interiors/**"
       - "tools/build_interiors.js"
       - "tests/interior_driver.h"
+      - "tests/relay_driver.h"
       - "tools/build_neighborhood_panels.js"
       - "tests/potheads_open_test.c"
   workflow_dispatch:
@@ -51,7 +52,7 @@ jobs:
             src/hd_perspective.c src/hd_studio.c src/hd_cinema.c \
             src/hd_actor.c src/hd_special.c src/hd_ending.c \
             src/hd_arena.c src/hd_arena_art.c \
-            src/hd_interior.c tools/story_gallery.c -Itests -o /tmp/danny_story_gallery
+            src/hd_interior.c src/hd_relay.c tools/story_gallery.c -Itests -o /tmp/danny_story_gallery
           /tmp/danny_story_gallery docs/screenshots
           for f in docs/screenshots/*.ppm; do
             convert "$f" -filter point -resize 200% "${f%.ppm}.png"
@@ -194,7 +195,7 @@ jobs:
               }
           Path("docs/screenshots/opening_film.json").write_text(json.dumps(report, indent=2) + "\n")
           PY
-      - name: Play both Spare Chair branches and a relocated workshop through cartridge save and reload
+      - name: Play both Spare Chair branches, a relocated workshop and the Lending Shelf through cartridge save and reload
         run: |
           set -euo pipefail
           gcc -std=c11 -O2 -Wall -Wextra -Werror -Isrc \
@@ -214,6 +215,15 @@ jobs:
           for shot in workshop-room workshop-result resumed-slot; do
             cp "$campaign_capture/workshops/$shot.png" "docs/screenshots/cartridge-workshop-${shot#workshop-}.png"
           done
+          {
+            printf 'Source commit: %s\n' "$GITHUB_SHA"
+            /tmp/danny_campaign_probe danny_steel_title.gba danny_steel_title.elf "$campaign_capture/lending" lending
+          } | tee "docs/screenshots/campaign_lending.txt"
+          for shot in "$campaign_capture/lending/"*.png; do
+            cp "$shot" "docs/screenshots/cartridge-lending-${shot##*/}"
+          done
+          mkdir -p docs/screenshots/lending
+          cp "$campaign_capture/lending/"*.csv docs/screenshots/lending/
       - name: Verify dimensions and save contact sheet
         run: |
           identify -format '%f %wx%h\n' docs/screenshots/*.png

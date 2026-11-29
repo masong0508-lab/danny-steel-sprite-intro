@@ -419,8 +419,8 @@ static void field_guide_120(uint8_t *p,const Story *s){
         text(p,8,14,"GUIDE / TRACK A GOAL",20,25);
         unsigned selected=story_track_selected(s);
         for(unsigned i=0;i<STORY_TRACK_COUNT;i++){
-            int y=25+(int)i*8;
-            if(i==selected)box(p,6,y-1,108,9,24);
+            int y=24+(int)i*7;
+            if(i==selected)box(p,6,y-1,108,7,24);
             text(p,9,y,story_track_name(i),story_track_available(s,i)?20:7,25);
         }
         text(p,7,68,"UP/DOWN A TRACK B BACK",18,27);
@@ -556,6 +556,9 @@ static void activity_menu(uint8_t *p,const Story *s){
         where=story_chair_menu_title(s);
         left=story_chair_menu_option(s,0);right=story_chair_menu_option(s,1);
         effect=story_chair_menu_hint(s);break;
+    case STORY_ACT_RELAY:
+        where=story_relay_title(s);left=story_relay_option(s,0);right=story_relay_option(s,1);
+        effect=story_relay_hint(s);break;
     case STORY_ACT_SHOW:where=story_show_title(s);left=story_show_option(s,0);right=story_show_option(s,1);effect="YOUR SHOW / YOUR CHOICE";break;
     case STORY_ACT_NEIGHBORHOOD:{
         int id=story_neighborhood_at(s);
@@ -615,7 +618,7 @@ static void activity_menu(uint8_t *p,const Story *s){
     box(p,62,61,51,10,selected?24:3);
     box(p,8,62,48,1,selected?5:13);
     box(p,63,62,49,1,selected?13:5);
-    int chapter=story_chair_menu_title(s)!=0;
+    int chapter=s->activity==STORY_ACT_RELAY||story_chair_menu_title(s)!=0;
     text(p,chapter?10:13,64,left,selected?10:20,chapter?12:10);
     text(p,chapter?65:69,64,right,selected?20:10,chapter?12:10);
     text(p,7,74,"LEFT/RIGHT  A OK  B BACK",20,27);

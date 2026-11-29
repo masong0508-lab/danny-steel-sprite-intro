@@ -9,6 +9,7 @@
 #include "studio.h"
 #include "hd_canvas.h"
 #include "interior_driver.h"
+#include "relay_driver.h"
 #include <assert.h>
 #include <stdint.h>
 #include <stdio.h>
@@ -33,6 +34,8 @@ static void write_frame(const char *name,const Story *s,unsigned t){
   hd_interior_draw(canvas,s,t);
  }else if(s->activity==STORY_ACT_STUDIO){
   hd_studio_draw(canvas,s,t);
+ }else if(story_relay_scene(s)){
+  hd_relay_draw(canvas,s,t);
  }else if(!s->ended && !s->battle && s->life_stage!=STORY_LIFE_FINALE &&
           s->cinema==CINE_NONE && s->scene==STORY_SCENE_NONE){
   if(s->view)hd_first_person_draw(canvas,s,t);
@@ -177,6 +180,72 @@ static void capture_bore_stamp(void){
   assert(story_bore_stamp_elapsed(&s)==shots[i].tick);
   write_frame(shots[i].name,&s,s.cinema_frame);
  }
+}
+
+/* The gallery follows the same route, workshops, saved takes and final-A
+   handoffs as the cartridge. Only the initial walks to prerequisite actors
+   are staged; no relay phase or completion bit is assigned for a picture. */
+static void capture_lending_shelf(unsigned street,unsigned park){
+ Story s;
+ story_new_seeded(&s,0,0);
+ in_press(&s,IN_B);
+ static const char actors[]={'L','C','F'};
+ for(unsigned i=0;i<sizeof actors;i++){
+  face_station(&s,actors[i]);in_press(&s,IN_A);relay_finish_pages(&s);
+ }
+ assert(s.flags==STORY_ALL&&story_relay_available(&s));
+ in_press(&s,IN_START);in_press(&s,IN_A);
+ for(unsigned i=0;i<STORY_TRACK_RELAY_INDEX;i++)in_press(&s,IN_DOWN);
+ assert(story_track_selected(&s)==STORY_TRACK_RELAY_INDEX);
+ if(!street&&!park)write_frame("46_lending_field_guide",&s,90u);
+ in_press(&s,IN_A);
+ assert(story_relay_tracking(&s));
+ static const char *const beats[]={
+  "agreement","repaired_set","copy_master","credit","venue",
+  "place_shelf","listeners","receipt","replay"
+ };
+ unsigned walked=0;
+ for(unsigned phase=0;phase<=8u;phase++){
+  char name[96];
+  walked+=relay_walk(&s);
+  if(phase==1u||phase==3u||phase==4u||phase==5u){
+   unsigned id=phase==1u?3u:phase==3u?7u:phase==4u?4u:park?10u:0u;
+   in_press(&s,IN_A);relay_workshop(&s,id);
+  }
+  if(phase==2u){
+   for(unsigned take=0;take<4u;take++){
+    in_press(&s,IN_A);assert(s.activity==STORY_ACT_STUDIO);
+    if(!take){in_press(&s,IN_R);in_press(&s,IN_RIGHT);}
+    in_press(&s,IN_START);relay_finish_pages(&s);
+    assert(s.song_steps==take+1u);
+   }
+  }
+  in_press(&s,IN_A);
+  assert(s.activity==STORY_ACT_RELAY&&story_relay_scene(&s)==phase+1u);
+  if((phase==3u&&street)||(phase==4u&&park))in_press(&s,IN_RIGHT);
+  if(phase==0u||phase==3u||phase==4u){
+   snprintf(name,sizeof name,"46%c_lending_%02u_%s_menu",
+            park?'b':'a',phase+1u,beats[phase]);
+   write_frame(name,&s,90u);
+  }
+  in_press(&s,IN_A);
+  assert(s.dialogue&&story_relay_scene(&s)==phase+1u);
+  /* Let the actual caption clock animate each hand-off. Listening and
+     receipt captures use the neighbor's last line and the filed card. */
+  unsigned picture_page=(phase==6u||phase==7u)?2u:1u;
+  for(unsigned page=0;page<picture_page;page++)in_press(&s,IN_A);
+  assert(s.page==picture_page);
+  for(unsigned tick=0;tick<40u;tick++)story_tick(&s,0u);
+  snprintf(name,sizeof name,"46%c_lending_%02u_%s",
+           park?'b':'a',phase+1u,beats[phase]);
+  write_frame(name,&s,40u);
+  relay_finish_pages(&s);
+  assert(story_relay_phase(&s)==(phase<8u?phase+1u:8u));
+ }
+ assert(walked>=35u&&story_relay_on_shelf(&s,park?10u:0u));
+ in_open(&s,park?10u:0u);
+ write_frame(park?"46b_lending_10_park_shelf":"46a_lending_10_laundry_shelf",&s,90u);
+ in_press(&s,IN_B);
 }
 
 int main(int argc,char **argv){
@@ -513,6 +582,8 @@ int main(int argc,char **argv){
  capture_spare_chair(0);
  capture_spare_chair(1);
  capture_bore_stamp();
+ capture_lending_shelf(0u,0u);
+ capture_lending_shelf(1u,1u);
  puts("Actual Danny Steel story renderer gallery generated");
  return 0;
 }

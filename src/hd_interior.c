@@ -108,6 +108,16 @@ void hd_interior_draw(uint8_t *p,const Story *s,unsigned frame){
     cel. Mark progress on the actual fixture, never on an empty tile. */
  for(int y=0;y<6;y++)for(int x=0;x<10;x++){
   char c=story_interior_tile(id,room,x,y);
+  if(c=='C'&&!room&&story_relay_on_shelf(s,id)){
+   /* The front counter is part of each venue's individual painted layout. */
+   int xx=10+22*x,yy=22+19*y;
+   hd_rect(p,xx+3,yy+4,10,8,HD_INK);
+   hd_rect(p,xx+4,yy+5,8,5,HD_GLASS);
+   hd_rect(p,xx+5,yy+3,6,2,HD_COPPER);
+   hd_rect(p,xx+5,yy+7,2,2,HD_PAPER);hd_rect(p,xx+9,yy+7,2,2,HD_PAPER);
+   hd_rect(p,xx+14,yy+4,6,8,HD_PAPER);
+   hd_rect(p,xx+15,yy+6,4,1,story_relay_street_credit(s)?HD_LEAF:HD_RED);
+  }
   if(c>='1'&&c<='3'){
    unsigned n=(unsigned)(c-'1');
    int xx=10+22*x,yy=22+19*y;

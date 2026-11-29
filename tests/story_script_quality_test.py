@@ -3,7 +3,7 @@
 from pathlib import Path
 import re
 
-source = Path('src/story.c').read_text()
+source = '\n'.join(Path(path).read_text() for path in ('src/story.c', 'src/relay_scripts.h'))
 blocks = re.findall(r'^SCRIPT\((\w+),\s*(.*?)\);', source, flags=re.M | re.S)
 assert len(blocks) >= 75, f'expected authored script scenes: {len(blocks)}'
 quoted = r'"((?:[^"\\]|\\.)*)"'
