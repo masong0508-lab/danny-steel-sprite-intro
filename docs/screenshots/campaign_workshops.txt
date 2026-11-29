@@ -1,5 +1,5 @@
-Source commit: 71e7ae531a1b95d81e62b0baf4b72970569aa44a
-mGBA 0.10.2, ROM CRC32 027bff2d, ELF CRC32 2d6a3bf5, 6456812 matching load bytes, 59.727500570 Hz
+Source commit: 5cc5fee215fa5aae5759c81723696eb7984fbf0b
+mGBA 0.10.2, ROM CRC32 fa3758e4, ELF CRC32 8808a4be, 6532616 matching load bytes, 59.727500570 Hz
 workshop-room: video 4823, day 1:0, scene 0, page 0, flags 07
 workshop-result: video 5693, day 1:0, scene 0, page 4, flags 07
 return-menu: video 5915, day 1:0, scene 0, page 0, flags 07

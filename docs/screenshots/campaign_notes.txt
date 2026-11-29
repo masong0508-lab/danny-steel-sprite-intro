@@ -1,5 +1,5 @@
-Source commit: 71e7ae531a1b95d81e62b0baf4b72970569aa44a
-mGBA 0.10.2, ROM CRC32 027bff2d, ELF CRC32 2d6a3bf5, 6456812 matching load bytes, 59.727500570 Hz
+Source commit: 5cc5fee215fa5aae5759c81723696eb7984fbf0b
+mGBA 0.10.2, ROM CRC32 fa3758e4, ELF CRC32 8808a4be, 6532616 matching load bytes, 59.727500570 Hz
 first-person-turn: video 2261, day 1:0, scene 0, page 0, flags 00
 stamp-00: video 3320, day 1:0, scene 3, page 2, flags 03
 stamp-01: video 3326, day 1:0, scene 3, page 2, flags 03
@@ -23,7 +23,7 @@ stamp-18: video 3428, day 1:0, scene 3, page 2, flags 03
 board: video 4379, day 1:0, scene 5, page 0, flags 07
 day-two: video 18821, day 2:41, scene 13, page 0, flags 07
 first-clinic: video 19037, day 2:257, scene 14, page 0, flags 07
-cafe-offer: video 19550, day 2:769, scene 4, page 0, flags 07
+cafe-offer: video 19550, day 2:770, scene 4, page 0, flags 07
 plan-choice: video 19685, day 2:905, scene 4, page 0, flags 07
 agreement: video 19712, day 2:932, scene 4, page 0, flags 27
 roof-menu: video 20117, day 2:1337, scene 8, page 0, flags 27
