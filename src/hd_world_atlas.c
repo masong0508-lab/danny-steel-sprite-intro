@@ -2897,7 +2897,7 @@ static const uint8_t danny_walk[16][PERSON_W*PERSON_H]={
   64,64,64,64,64,64,64,64,64,64,64,45,64,64,64,64,64,64,64,64,64,64,
  },
 };
-static const uint8_t tree_pixels[6][TREE_W*TREE_H]={
+static const uint8_t tree_pixels[6][TREE_W*TREE_H] __attribute__((aligned(4)))={
  {
   64,64,64,64,64,64,64,64,64,64,64,52,53,53,53,53,53,63,52,52,52,52,64,64,
   64,64,64,64,64,64,64,64,64,64,64,64,64,64,64,64,64,64,52,53,53,53,53,53,
@@ -3217,6 +3217,56 @@ static const uint8_t tree_pixels[6][TREE_W*TREE_H]={
   45,64,64,64,64,64,64,64,64,64,64,64,64,64,64,64,
  },
 };
+
+/* Opaque intervals from the six original tree cels, row by row.
+   The low five bits hold the inclusive left edge, the rest the exclusive
+   right edge. Split rows still use the source pixels as a transparency mask. */
+enum { TREE_SPLIT_ROW=0xffff };
+static const uint16_t tree_spans[6][TREE_H]={
+ {
+  0x2cb,0x2ea,0x30a,0x34a,0x3a9,TREE_SPLIT_ROW,0x3e3,0x402,
+  0x401,0x400,0x400,0x400,0x400,0x400,0x3e0,0x3e0,
+  0x3e1,0x3e2,0x403,0x3e4,0x3e4,0x3e4,0x3e5,0x3c6,
+  0x3a6,0x388,TREE_SPLIT_ROW,TREE_SPLIT_ROW,0x26d,0x26d,0x26d,0x26d,
+  0x328,0x385,0x3a4,0x385,0x328,0x230,
+ },
+ {
+  0x2cb,0x2ea,0x30a,0x34a,0x3a9,TREE_SPLIT_ROW,0x3e3,0x402,
+  0x401,0x400,0x400,0x400,0x400,0x400,0x3e0,0x3e0,
+  0x3e1,0x3e2,0x403,0x3e4,0x3e4,0x3e4,0x3e5,0x3c6,
+  0x3a6,0x388,TREE_SPLIT_ROW,TREE_SPLIT_ROW,0x26d,0x26d,0x26d,0x26d,
+  0x328,0x385,0x3a4,0x385,0x328,0x230,
+ },
+ {
+  0x2aa,0x2e9,0x329,0x369,0x3c8,TREE_SPLIT_ROW,0x402,0x401,
+  0x400,0x400,0x400,0x400,0x400,0x400,0x400,0x3e0,
+  0x3c0,0x3c1,0x3e2,0x3c5,0x3c5,0x3c5,0x3c6,0x3a7,
+  0x387,0x369,0x34c,TREE_SPLIT_ROW,0x26d,0x26d,0x26d,0x26d,
+  0x328,0x385,0x3a4,0x385,0x328,0x230,
+ },
+ {
+  0x2aa,0x2e9,0x329,0x369,0x3c8,TREE_SPLIT_ROW,0x402,0x401,
+  0x400,0x400,0x400,0x400,0x400,0x400,0x400,0x3e0,
+  0x3c0,0x3c1,0x3e2,0x3c5,0x3c5,0x3c5,0x3c6,0x3a7,
+  0x387,0x369,0x34c,TREE_SPLIT_ROW,0x26d,0x26d,0x26d,0x26d,
+  0x328,0x385,0x3a4,0x385,0x328,0x230,
+ },
+ {
+  0x30d,0x32c,0x32a,0x329,0x388,0x3a8,0x3c5,0x3e4,
+  0x3e3,0x3e2,0x402,0x3e2,0x3e1,0x402,0x402,0x402,
+  0x403,0x402,0x403,0x403,0x403,0x403,0x404,0x405,
+  0x3e5,0x3c7,TREE_SPLIT_ROW,TREE_SPLIT_ROW,0x26d,0x26d,0x26d,0x26d,
+  0x328,0x385,0x3a4,0x385,0x328,0x230,
+ },
+ {
+  0x30d,0x32c,0x32a,0x329,0x388,0x3a8,0x3c5,0x3e4,
+  0x3e3,0x3e2,0x402,0x3e2,0x3e1,0x402,0x402,0x402,
+  0x403,0x402,0x403,0x403,0x403,0x403,0x404,0x405,
+  0x3e5,0x3c7,TREE_SPLIT_ROW,TREE_SPLIT_ROW,0x26d,0x26d,0x26d,0x26d,
+  0x328,0x385,0x3a4,0x385,0x328,0x230,
+ },
+};
+
 /* Exactly one 16x16 native tile copy. Frame-specific content (actors,
    water movement, lights) is layered separately at fixed world anchors. */
 void hd_world_tile_art(uint8_t *frame,int sx,int sy,char tile,int wx,int wy){
@@ -3275,22 +3325,44 @@ void hd_world_person_art(uint8_t *dst,int center_x,int foot_y,unsigned role,
   }
  }
 }
+typedef uint32_t TreeWord __attribute__((may_alias));
+static inline __attribute__((always_inline))
+void tree_span(uint8_t *out,const uint8_t *src,unsigned count,int word_aligned){
+ if(word_aligned){
+  while(count&&((uintptr_t)out&3u)){
+   *out++=*src++;count--;
+  }
+  while(count>=4u){
+   *(volatile TreeWord *)(void *)out=*(const TreeWord *)(const void *)src;
+   out+=4;src+=4;count-=4u;
+  }
+ }
+ while(count--)*out++=*src++;
+}
 void hd_world_tree_art(uint8_t *dst,int center_x,int foot_y,unsigned kind,unsigned phase){
- const uint8_t *src=tree_pixels[(kind%3u)*2u+(phase&1u)];
+ unsigned cel=(kind%3u)*2u+(phase&1u);
+ const uint8_t *src=tree_pixels[cel];
+ const uint16_t *spans=tree_spans[cel];
  int left=center_x-TREE_W/2,top=foot_y-36;
  int x0=left<0?-left:0,y0=top<0?-top:0;
  int x1=left+TREE_W>HD_W?HD_W-left:TREE_W;
  int y1=top+TREE_H>HD_H?HD_H-top:TREE_H;
  if(x0>=x1||y0>=y1)return;
- unsigned width=(unsigned)(x1-x0),height=(unsigned)(y1-y0);
- src+=y0*TREE_W+x0;
+ src+=y0*TREE_W;
  dst+=(top+y0)*HD_W+left+x0;
- for(unsigned y=0;y<height;y++){
-  const uint8_t *line=src+y*TREE_W;
-  uint8_t *out=dst+y*HD_W;
-  for(unsigned x=0;x<width;x++){
-   unsigned ink=line[x];
-   if(ink<64u)out[x]=(uint8_t)ink;
+ /* The strides of both pages are multiples of four, so matching
+    alignment is a property of the entire stamp, even if clipped. */
+ int word_aligned=(((uintptr_t)dst^(uintptr_t)(src+x0))&3u)==0u;
+ for(int y=y0;y<y1;y++,src+=TREE_W){
+  uint8_t *out=dst+(y-y0)*HD_W;
+  unsigned span=spans[y];
+  if(span==TREE_SPLIT_ROW){
+   for(int x=x0;x<x1;x++)if(src[x]<64u)out[x-x0]=src[x];
+  }else{
+   int lo=(int)(span&31u),hi=(int)(span>>5);
+   if(lo<x0)lo=x0;
+   if(hi>x1)hi=x1;
+   if(lo<hi)tree_span(out+(lo-x0),src+lo,(unsigned)(hi-lo),word_aligned);
   }
  }
 }

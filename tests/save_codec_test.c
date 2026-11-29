@@ -7,7 +7,7 @@ static void make_old(unsigned ver,unsigned len,uint8_t *raw){
  memset(raw,0xE9,STORY_SAVE_STRIDE);
  raw[0]='D';raw[1]='S';raw[2]='T';raw[3]='2';raw[4]=(uint8_t)ver;
  raw[5]=12;raw[6]=13;raw[7]=3;raw[8]=1;
- raw[9]=STORY_HOME|STORY_STAMP;raw[10]=1;raw[11]=STORY_END_GOOD;
+ raw[9]=0xe0u|STORY_HOME|STORY_STAMP;raw[10]=1;raw[11]=STORY_END_GOOD;
  if(len>=16){raw[12]=2;raw[13]=1;raw[14]=4;}
  if(len>=24){
     raw[15]=STORY_LIFE_WAIT;raw[16]=2;
@@ -42,6 +42,9 @@ int main(void){
  b[20]^=4u;
  s.x=56;s.y=11;story_save_encode(&s,b);
  assert(story_save_decode(b,decoded)&&decoded[5]==56u&&decoded[6]==11u);
+ /* Malformed dependent bits must not create an agreement on resume. */
+ b[9]^=0xc0u;b[STORY_SAVE_BYTES-1u]^=0xc0u;
+ assert(story_save_decode(b,decoded)&&decoded[9]==STORY_FULL);
  const unsigned lengths[4]={13,16,24,28};
  for(unsigned v=1;v<=4;v++){
     make_old(v,lengths[v-1],b);

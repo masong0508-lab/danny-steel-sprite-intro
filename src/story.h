@@ -51,6 +51,18 @@ static inline int story_city_extension(int x,int y){
 #define STORY_MUSIC 8
 #define STORY_ART 16
 #define STORY_FULL (STORY_ALL | STORY_MUSIC | STORY_ART)
+/* Optional clinic accompaniment in v5 flags; the five ending bits stay independent. */
+#define STORY_CHAIR_AGREED 0x20u
+#define STORY_CHAIR_OUTSIDE 0x40u
+#define STORY_CHAIR_PREPARED 0x80u
+static inline uint8_t story_restore_flags(unsigned flags){
+    return (uint8_t)((flags&STORY_CHAIR_AGREED)?flags:(flags&STORY_FULL));
+}
+enum { STORY_CHAIR_OFF, STORY_CHAIR_OFFER, STORY_CHAIR_PRACTICE,
+       STORY_CHAIR_READY, STORY_CHAIR_REFLECTION };
+#define STORY_ACT_CHAIR_CAFE 'i'
+#define STORY_ACT_CHAIR_PLAN 'a'
+#define STORY_ACT_CHAIR_ROOF 'p'
 /* Each numbered day lasts four minutes at the GBA's 60Hz VBlank rate. */
 #define STORY_DAY_FRAMES 14400
 /* Five optional daily memories. The high bit marks the closing vignette;
@@ -191,6 +203,8 @@ typedef struct {
     /* Cinematic shots are transient; saves retain story flags, not camera frames. */
     uint8_t cinema;
     uint16_t cinema_frame;
+    /* Low ten bits are hardware keys; bits 10..13 retain directions held
+       through a chapter dismissal until those particular keys are released. */
     uint16_t old_keys;
     /* Independent companion save; tracked destination persists, cursor is transient. */
     uint16_t neighborhood_seen, neighborhood_right;
@@ -234,6 +248,16 @@ static inline int story_paint_ready(const Story *s){
 }
 static inline unsigned story_paint_brush(const Story *s){return s->activity_choice&7u;}
 static inline int story_paint_warm(const Story *s){return !!(s->activity_choice&STORY_PAINT_WARM);}
+int story_mara_available(const Story *s);
+int story_clinic_mara_present(const Story *s);
+int story_chair_scene(const Story *s);
+/* Caption-cued one-shot action, -1 outside the original BORE approval. */
+int story_bore_stamp_elapsed(const Story *s);
+unsigned story_chair_stage(const Story *s);
+/* A null title means this activity uses an ordinary location menu. */
+const char *story_chair_menu_title(const Story *s);
+const char *story_chair_menu_option(const Story *s,unsigned right);
+const char *story_chair_menu_hint(const Story *s);
 const char *story_paint_layer(const Story *s);
 unsigned story_track_id(unsigned choice);
 const char *story_show_phrase(unsigned part);

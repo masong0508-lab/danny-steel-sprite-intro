@@ -501,6 +501,46 @@ static int share_pending(const Story *s){
  return s->song_steps>=STORY_PROJECT_DONE&&(s->flags&STORY_MARA)&&
         !story_bad_count(s)&&!(s->project_style&STORY_STYLE_SONG_SHARED);
 }
+int story_mara_available(const Story *s){
+    return s->rescue_stage==STORY_RESCUE_NONE || s->rescue_stage==STORY_RESCUE_SAVED;
+}
+int story_clinic_mara_present(const Story *s){
+    unsigned outside=STORY_CHAIR_AGREED|STORY_CHAIR_OUTSIDE;
+    return story_mara_available(s) && (s->flags&outside)!=outside;
+}
+unsigned story_chair_stage(const Story *s){
+    if(s->ended || !(s->flags&STORY_MARA) || !story_mara_available(s))
+        return STORY_CHAIR_OFF;
+    if(s->life_stage==STORY_LIFE_LAST_WORK && (s->flags&STORY_CHAIR_AGREED))
+        return STORY_CHAIR_REFLECTION;
+    if(s->life_stage!=STORY_LIFE_FOLLOWUP_WAIT && s->life_stage!=STORY_LIFE_FINAL_CLINIC)
+        return STORY_CHAIR_OFF;
+    if(!(s->flags&STORY_CHAIR_AGREED))return STORY_CHAIR_OFFER;
+    return (s->flags&STORY_CHAIR_PREPARED)?STORY_CHAIR_READY:STORY_CHAIR_PRACTICE;
+}
+const char *story_chair_menu_title(const Story *s){
+    switch(s->activity){
+    case STORY_ACT_CHAIR_CAFE:return story_chair_stage(s)==STORY_CHAIR_REFLECTION?
+        "MARA / AFTER THE VISIT":"MARA / THE SPARE CHAIR";
+    case STORY_ACT_CHAIR_PLAN:return "WHERE SHOULD I BE?";
+    case STORY_ACT_CHAIR_ROOF:return "ROOF / BEFORE THE VISIT";
+    default:return 0;
+    }
+}
+const char *story_chair_menu_option(const Story *s,unsigned right){
+    if(s->activity==STORY_ACT_CHAIR_CAFE){
+        if(right)return "CAFE TIME";
+        return story_chair_stage(s)==STORY_CHAIR_REFLECTION?"REFLECT":"MAKE PLAN";
+    }
+    if(s->activity==STORY_ACT_CHAIR_PLAN)return right?"WAIT OUTSIDE":"TAKE NOTES";
+    return right?"USE EASEL":"SAY IT ALOUD";
+}
+const char *story_chair_menu_hint(const Story *s){
+    if(s->activity==STORY_ACT_CHAIR_CAFE)return story_chair_stage(s)==STORY_CHAIR_REFLECTION?
+        "LOOK BACK ON THE VISIT":"TALK ABOUT THE APPOINTMENT";
+    if(s->activity==STORY_ACT_CHAIR_PLAN)return "BOTH WAYS I COME WITH YOU";
+    return "TRY YOUR QUESTION HERE";
+}
 static int story_goal_original(const Story *s, int *x, int *y, const char **label) {
     if (s->ended || s->life_stage==STORY_LIFE_FINALE) return 0;
     if(s->rescue_stage==STORY_RESCUE_MISSING){
@@ -558,6 +598,9 @@ static int story_goal_original(const Story *s, int *x, int *y, const char **labe
         *x=14; *y=6; *label="CANVAS";
     } else if (s->life_stage==STORY_LIFE_WAIT ||
                s->life_stage==STORY_LIFE_FOLLOWUP_WAIT) {
+        unsigned chair=story_chair_stage(s);
+        if(chair==STORY_CHAIR_OFFER){*x=8; *y=11; *label="MARA";return 1;}
+        if(chair==STORY_CHAIR_PRACTICE){*x=14; *y=6; *label="REHEARSE";return 1;}
         /* Suggestions, not mandatory objectives; days continue regardless. */
         if (!(s->daily_mask&STORY_DAY_MARA)) {
             *x=8; *y=11; *label="MARA";
@@ -711,6 +754,12 @@ const char *story_goal_reason(const Story *s){
             "VISIT THE SAFE HOUSE":"OPTIONAL SERVER STORY";
     }
     if(neighborhood_tracking(s))return "OPTIONAL STORY / A ON ARRIVAL";
+    if(s->life_stage==STORY_LIFE_FOLLOWUP_WAIT){
+        unsigned chair=story_chair_stage(s);
+        if(chair==STORY_CHAIR_OFFER)return "ASK MARA ABOUT THE VISIT";
+        if(chair==STORY_CHAIR_PRACTICE)return "TRY YOUR QUESTION ON ROOF";
+        if(chair==STORY_CHAIR_READY)return "YOUR PLAN IS IN YOUR NOTES";
+    }
     switch(s->life_stage){
     case STORY_LIFE_CLINIC:case STORY_LIFE_FINAL_CLINIC:
         return "THE DOCTOR IS WAITING";
@@ -869,8 +918,10 @@ enum { D_NONE, D_OPEN, D_LETTER, D_LETTER_AGAIN, D_CLERK_LOCKED, D_CLERK, D_CLER
        D_NB_RETURN_13_1,D_CITY_EAST,D_CITY_CIVIC,D_CITY_PARK,D_CITY_CANAL,D_CITY_PLAZA,
        D_LAND_TRAIL,D_LAND_RIDGE,D_LAND_SHORE,D_LAND_SKETCH,D_LAND_SKETCH_DONE,D_LAND_REST,
        D_HIKE_START,D_HIKE_MEADOW,D_HIKE_RIDGE,D_HIKE_DONE,D_HIKE_STOP,D_HIKE_AGAIN,
-       D_TOUR_START,D_TOUR_CIVIC,D_TOUR_PARK,D_TOUR_CANAL,D_TOUR_FINISH,D_TOUR_STOP,D_TOUR_DONE };
-_Static_assert(D_TOUR_DONE<256,"dialogue ID width");
+       D_TOUR_START,D_TOUR_CIVIC,D_TOUR_PARK,D_TOUR_CANAL,D_TOUR_FINISH,D_TOUR_STOP,D_TOUR_DONE,
+       D_CHAIR_AGREE,D_CHAIR_PRACTICE,D_CHAIR_STEPS,D_CHAIR_REFLECT };
+
+_Static_assert(D_CHAIR_REFLECT<256,"dialogue ID width");
 #define SCRIPT(name, ...) static const StoryPage name[] = { __VA_ARGS__ }
 /* The banana-sign shift is practical income, not Danny's calling. He is
    grateful for the stability without pretending to enjoy mascot work. */
@@ -1064,11 +1115,12 @@ SCRIPT(d_doctor_first,
  {"DOCTOR", "Earlier scans raise", "real concerns."},
  {"DOCTOR", "We need more tests.", "No fixed timetable."},
  {"DANNY", "I've been dodging", "your calls all week."},
- {"DOCTOR", "Bring someone you", "trust next time."});
+ {"DOCTOR", "Bring someone you", "trust next time."},
+ {"DANNY", "Mara's at the cafe.", "I could ask her."});
 SCRIPT(d_doctor_return,
  {"DAY THREE", "Your follow-up", "is scheduled today."},
  {"MARA", "I'll come in.", "Or wait outside."},
- {"DANNY", "Come in. I don't", "want to hear alone."});
+ {"DANNY", "Come in with me?", "I might change my mind."});
 /* When the search has ended without verified recovery, the doctor still
    needs Danny, but Mara cannot promise to accompany him. Her condition
    is deliberately UNKNOWN, not assumed fatal. */
@@ -1805,9 +1857,90 @@ SCRIPT(d_show_archive,
  {"DANNY","For once, a record","I wanted to make."},
  {"BORE CLERK","The original stays.","You can make another."},
  {"DANNY","I still have choices.","That's a good feeling."});
+SCRIPT(d_chair_agree,
+ {"MARA","I can take notes.","My writing slopes."},
+ {"DANNY","So does the cafe.","You'll feel at home."},
+ {"MARA","I'll write your words.","You ask the questions."},
+ {"DANNY","I might try one aloud","on the roof first."});
+SCRIPT(d_chair_agree_outside,
+ {"DANNY","Could you wait outside?","I want to hear it first."},
+ {"MARA","I'll mind the umbrella.","My one dry duty."},
+ {"DANNY","I can try my question","on the roof first."});
+SCRIPT(d_chair_practice,
+ {"DANNY","I wrote it very small.","As if that might help."},
+ {"DANNY","How do I keep painting","on the hard days?"},
+ {"DANNY","There. That's big","enough for two ears."});
+SCRIPT(d_chair_practice_outside,
+ {"DANNY","Just me and a pigeon.","It looks qualified."},
+ {"DANNY","How do I tell someone","when I need a hand?"},
+ {"DANNY","The pigeon has left.","I can ask the doctor."});
+SCRIPT(d_chair_steps,
+ {"MARA","One pencil, two ears.","No medical opinions."},
+ {"DANNY","That's my favorite","kind of pencil."},
+ {"MARA","Shall we?","I've got the door."});
+SCRIPT(d_chair_steps_outside,
+ {"MARA","I've got your umbrella.","This seat is mine."},
+ {"DANNY","You picked the one","with the short leg."},
+ {"MARA","Years at the cafe.","I'm trained for this."});
+SCRIPT(d_chair_reflect,
+ {"DANNY","That little pencil","got every word down."},
+ {"MARA","Except one. The page","got wet right there."},
+ {"DANNY","I remember that one.","You can leave it."});
+SCRIPT(d_chair_reflect_outside,
+ {"MARA","You left your umbrella.","Again."},
+ {"DANNY","It was easier to come","back for an umbrella."},
+ {"MARA","Well, it's here.","So am I."});
+SCRIPT(d_chair_notice,
+ {"DAY THREE","The clinic called.","Time to go back."},
+ {"MARA","I've got a pencil.","You bring yourself."},
+ {"DANNY","I'll meet you","on the clinic steps."});
+SCRIPT(d_chair_notice_outside,
+ {"DAY THREE","The clinic called.","Time to go back."},
+ {"MARA","I'll be right outside.","Bring the good umbrella."},
+ {"DANNY","I only own one.","See you on the steps."});
+SCRIPT(d_chair_doctor,
+ {"DOCTOR","The tests confirm","advanced cancer."},
+ {"DOCTOR","We can plan care","and ease the pain."},
+ {"MARA","I've written that down.","What do you want to ask?"},
+ {"DANNY","I'd like to paint.","Can we plan for that?"},
+ {"DANNY","That's the question","I tried on the roof."});
+SCRIPT(d_chair_doctor_outside,
+ {"DOCTOR","The tests confirm","advanced cancer."},
+ {"DOCTOR","We can plan care","and ease the pain."},
+ {"DANNY","I want to paint. And","I might need a hand."},
+ {"DANNY","I know who to ask.","She's just outside."},
+ {"DANNY","I tried it on the roof.","It came out easier here."});
+SCRIPT(d_chair_note_offer,
+ {"NOTEBOOK","I could ask Mara","how to do this visit."},
+ {"DANNY","She's at the cafe.","The clinic can see me."});
+SCRIPT(d_chair_note_roof,
+ {"NOTEBOOK","Mara will take notes.","I can try my question"},
+ {"DANNY","on the roof. Or go in","when the clinic calls."});
+SCRIPT(d_chair_note_roof_outside,
+ {"NOTEBOOK","Mara will wait outside.","I can try my question"},
+ {"DANNY","on the roof. Or go in","when the clinic calls."});
+SCRIPT(d_chair_note_ready,
+ {"NOTEBOOK","Mara will take notes.","We'll meet on the steps."},
+ {"DANNY","Until the clinic calls,","the day is still mine."});
+SCRIPT(d_chair_note_ready_outside,
+ {"NOTEBOOK","Mara will wait outside.","We'll meet on the steps."},
+ {"DANNY","Until the clinic calls,","the day is still mine."});
+SCRIPT(d_chair_note_due,
+ {"NOTEBOOK","The doctor is ready.","I can go straight in."},
+ {"DANNY","I can still ask Mara","at the cafe first."});
+SCRIPT(d_chair_note_due_plan,
+ {"NOTEBOOK","The doctor is ready.","Mara will take notes."},
+ {"DANNY","We'll meet at the door.","I can go there now."});
+SCRIPT(d_chair_note_due_outside,
+ {"NOTEBOOK","The doctor is ready.","Mara will wait outside."},
+ {"DANNY","We'll meet at the door.","I can go there now."});
+SCRIPT(d_chair_note_last,
+ {"NOTEBOOK","The canvas is waiting.","I can finish it now."},
+ {"DANNY","If I want company first,","Mara is at the cafe."});
 #undef SCRIPT
 #define SEQ(name) {name, (uint8_t)(sizeof(name) / sizeof((name)[0]))}
-static const struct { const StoryPage *pages; uint8_t count; } scripts[] = {
+typedef struct {const StoryPage *pages;uint8_t count;} StoryScript;
+static const StoryScript scripts[] = {
  {0,0}, SEQ(d_open), SEQ(d_letter), SEQ(d_letter_again), SEQ(d_clerk_locked),
  SEQ(d_clerk), SEQ(d_clerk_again), SEQ(d_mara_locked), SEQ(d_mara), SEQ(d_mara_again),
  SEQ(d_bus_locked), SEQ(d_bus_ready), SEQ(d_end_go), SEQ(d_end_stay),
@@ -1933,9 +2066,10 @@ static const struct { const StoryPage *pages; uint8_t count; } scripts[] = {
   SEQ(d_nb_return_13_1),SEQ(d_city_east),SEQ(d_city_civic),SEQ(d_city_park),SEQ(d_city_canal),SEQ(d_city_plaza),
   SEQ(d_land_trail),SEQ(d_land_ridge),SEQ(d_land_shore),SEQ(d_land_sketch),SEQ(d_land_sketch_done),SEQ(d_land_rest),
   SEQ(d_hike_start),SEQ(d_hike_meadow),SEQ(d_hike_ridge),SEQ(d_hike_done),SEQ(d_hike_stop),SEQ(d_hike_again),
-  SEQ(d_tour_start),SEQ(d_tour_civic),SEQ(d_tour_park),SEQ(d_tour_canal),SEQ(d_tour_finish),SEQ(d_tour_stop),SEQ(d_tour_done)
+  SEQ(d_tour_start),SEQ(d_tour_civic),SEQ(d_tour_park),SEQ(d_tour_canal),SEQ(d_tour_finish),SEQ(d_tour_stop),SEQ(d_tour_done),
+  SEQ(d_chair_agree),SEQ(d_chair_practice),SEQ(d_chair_steps),SEQ(d_chair_reflect)
 };
-_Static_assert(sizeof(scripts)/sizeof(scripts[0])==D_TOUR_DONE+1u,"script table order");
+_Static_assert(sizeof(scripts)/sizeof(scripts[0])==D_CHAIR_REFLECT+1u,"script table order");
 static int neighborhood_return_id(unsigned id){
  return id>=D_NB_RETURN_0_0&&id<=D_NB_RETURN_13_1?(int)(id-D_NB_RETURN_0_0):-1;
 }
@@ -1971,16 +2105,64 @@ int story_master_showcase(const Story *s){
          s->dialogue==D_MARA_CREATIONS||s->dialogue==D_ACT_MUSIC_LISTEN||
          s->dialogue==D_SHOW_PLAY||s->activity==STORY_ACT_REHEARSAL);
 }
+int story_chair_scene(const Story *s){
+    if(story_chair_stage(s)==STORY_CHAIR_OFF)return 0;
+    if(s->dialogue>=D_CHAIR_AGREE&&s->dialogue<=D_CHAIR_REFLECT)return 1;
+    return (s->flags&STORY_CHAIR_AGREED)&&
+           (s->dialogue==D_DOCTOR_RETURN||s->dialogue==D_DOCTOR_LAST);
+}
+int story_bore_stamp_elapsed(const Story *s){
+    if(s->dialogue!=D_CLERK || s->cinema!=CINE_BORE || s->page<2u)return -1;
+    return s->studio_tab;
+}
 const StoryPage *story_pages(const Story *s, int *count) {
     unsigned id = s->dialogue;
     if (id >= sizeof(scripts) / sizeof(scripts[0])) id = 0;
-    *count = scripts[id].count;
+    StoryScript script=scripts[id];
+    unsigned chair=story_chair_stage(s);
+    if(chair!=STORY_CHAIR_OFF){
+        int outside=!!(s->flags&STORY_CHAIR_OUTSIDE);
+        switch(id){
+        case D_CHAIR_AGREE:if(outside)script=(StoryScript)SEQ(d_chair_agree_outside);break;
+        case D_CHAIR_PRACTICE:if(outside)script=(StoryScript)SEQ(d_chair_practice_outside);break;
+        case D_CHAIR_STEPS:if(outside)script=(StoryScript)SEQ(d_chair_steps_outside);break;
+        case D_CHAIR_REFLECT:if(outside)script=(StoryScript)SEQ(d_chair_reflect_outside);break;
+        case D_DOCTOR_RETURN:
+            if(chair!=STORY_CHAIR_OFFER)
+                script=outside?(StoryScript)SEQ(d_chair_notice_outside):(StoryScript)SEQ(d_chair_notice);
+            break;
+        case D_DOCTOR_LAST:
+            if(chair==STORY_CHAIR_REFLECTION){
+                script=outside?(StoryScript)SEQ(d_chair_doctor_outside):(StoryScript)SEQ(d_chair_doctor);
+                if(!(s->flags&STORY_CHAIR_PREPARED))--script.count;
+            }
+            break;
+        case D_NOTE_FOLLOWUP:case D_NOTE_VISIT:case D_NOTE_CANVAS:
+            if(s->life_stage==STORY_LIFE_FINAL_CLINIC){
+                if(chair==STORY_CHAIR_OFFER)script=(StoryScript)SEQ(d_chair_note_due);
+                else script=outside?(StoryScript)SEQ(d_chair_note_due_outside):(StoryScript)SEQ(d_chair_note_due_plan);
+                break;
+            }
+            switch(chair){
+            case STORY_CHAIR_OFFER:script=(StoryScript)SEQ(d_chair_note_offer);break;
+            case STORY_CHAIR_PRACTICE:
+                script=outside?(StoryScript)SEQ(d_chair_note_roof_outside):(StoryScript)SEQ(d_chair_note_roof);break;
+            case STORY_CHAIR_READY:
+                script=outside?(StoryScript)SEQ(d_chair_note_ready_outside):(StoryScript)SEQ(d_chair_note_ready);break;
+            default:script=(StoryScript)SEQ(d_chair_note_last);break;
+            }
+            break;
+        default:break;
+        }
+    }
+    if(id==D_DOCTOR_FIRST && !story_mara_available(s))--script.count;
+    *count = script.count;
     int revisit=neighborhood_return_id(id);
     /* The third page connects the pair only after Danny has actually
        completed the other encounter. Existing saves hold both bits. */
     if(revisit>=0&&!(s->neighborhood_seen&(1u<<neighborhood_pair[revisit/2])))
         *count=2;
-    return scripts[id].pages;
+    return script.pages;
 }
 /* Each major interaction receives a world-grounded, animated shot sequence.
    The same script pages act as camera beats; no replay cutscene flags needed. */
@@ -2002,13 +2184,13 @@ static uint16_t dialogue_shot_beat(unsigned script,unsigned page){
  switch(script){
   case D_OPEN:beats=opening;length=7u;break;
   case D_LETTER:beats=letter;length=4u;break;
-  case D_MARA:beats=mara;length=5u;break;
+  case D_CHAIR_AGREE:case D_CHAIR_REFLECT:case D_MARA:beats=mara;length=5u;break;
   case D_BUS_READY:case D_BUS_READY_LEGACY:
    case D_BUS_STAY_OPEN:beats=bus;length=3u;break;
   case D_ART:beats=canvas;length=2u;break;
   case D_DOCTOR_FIRST:case D_DOCTOR_LAST:case D_DOCTOR_LAST_ALONE:
    beats=doctor;length=4u;break;
-  case D_DOCTOR_RETURN:case D_DOCTOR_RETURN_ALONE:
+  case D_CHAIR_STEPS:case D_DOCTOR_RETURN:case D_DOCTOR_RETURN_ALONE:
    beats=followup;length=3u;break;
   case D_RESCUE_SAVED:beats=reunion4;length=4u;break;
   case D_RESCUE_SAVED_TRUST:case D_RESCUE_SAVED_ART:
@@ -2021,7 +2203,7 @@ static uint16_t dialogue_shot_beat(unsigned script,unsigned page){
    Expose the actual intent rather than describing everything as NEXT. */
 static int dialogue_commits(const Story *s){
     int episode=neighborhood_dialogue(s->dialogue);
-    return episode>=0||s->dialogue==D_BUS_READY||s->dialogue==D_BUS_READY_LEGACY||
+    return episode>=0||s->dialogue==D_CHAIR_PRACTICE||s->dialogue==D_CHAIR_STEPS||s->dialogue==D_BUS_READY||s->dialogue==D_BUS_READY_LEGACY||
            (s->dialogue==D_MARA&&!(s->flags&STORY_MARA))||
            ((s->dialogue==D_MARA_MASTER||s->dialogue==D_MARA_CREATIONS)&&share_pending(s))||
            (s->dialogue==D_SHOW_PLAY&&story_show_stage(s)==5u);
@@ -2037,6 +2219,8 @@ const char *story_dialogue_accept(const Story *s){
     if((s->dialogue==D_MARA_MASTER||s->dialogue==D_MARA_CREATIONS)&&share_pending(s))
         return "A SHARE";
     if(s->dialogue==D_SHOW_PLAY&&story_show_stage(s)==5u)return "A FINISH";
+    if(s->dialogue==D_CHAIR_PRACTICE)return "A REHEARSE";
+    if(s->dialogue==D_CHAIR_STEPS)return "A ENTER";
     if(s->dialogue==D_OPEN)return "A WALK";
     return s->ended?"A CLOSE":"A RETURN";
 }
@@ -2050,6 +2234,9 @@ static uint8_t cinematics_for_dialogue(uint8_t d){
     if(neighborhood_dialogue(d)>=0||neighborhood_return_id(d)>=0)return CINE_DAY;
     if(d==D_SHOW_POSTER_BLUE||d==D_SHOW_POSTER_WARM||d==D_SHOW_SETUP)return CINE_BORE;
     switch(d){
+    case D_CHAIR_AGREE:case D_CHAIR_REFLECT:return CINE_MARA;
+    case D_CHAIR_PRACTICE:return CINE_ART;
+    case D_CHAIR_STEPS:return CINE_FOLLOWUP;
     case D_OPEN: case D_SHIFT_EARLY: case D_SHIFT_DONE:
     case D_SHIFT_REPEAT: case D_SHIFT_TIRED: return CINE_OPEN;
     case D_SHIFT_PAUSED: return CINE_NOTICE;
@@ -2127,7 +2314,11 @@ static uint8_t cinematics_for_dialogue(uint8_t d){
 }
 static void talk(Story *s, uint8_t id) {
     s->dialogue=id;s->page=0;
-    s->cinema=cinematics_for_dialogue(id);s->cinema_frame=0;
+    if(id==D_CLERK)s->studio_tab=s->studio_cursor=0;
+    s->cinema=cinematics_for_dialogue(id);
+    if(id==D_DOCTOR_RETURN && (s->flags&STORY_CHAIR_AGREED) && story_mara_available(s))
+        s->cinema=CINE_NOTICE;
+    s->cinema_frame=0;
 }
 void story_new_seeded(Story *s,int slot,unsigned seed) {
     story_world_set(seed);
@@ -2153,7 +2344,7 @@ void story_resume_seeded(Story *s,int slot,int x,int y,int facing,int view,int f
     if (!story_solid(x,y)) { s->x = (uint8_t)x; s->y = (uint8_t)y; }
     s->prev_x = s->x; s->prev_y = s->y;
     s->facing = (uint8_t)(facing & 3); s->view = (uint8_t)(view & 1);
-    s->flags = (uint8_t)(flags & STORY_FULL);
+    s->flags = story_restore_flags((unsigned)flags);
     s->ended = (uint8_t)(!!ended); s->ending = (uint8_t)(ending <= STORY_END_BAD ? ending : 0);
     s->dirty = 0;
     if(s->ended && (s->ending==STORY_END_GOOD || s->ending==STORY_END_BAD)){
@@ -2263,7 +2454,8 @@ static unsigned day_period(const Story *s){
 }
 static void moment_menu(Story *s,unsigned station){
     s->activity=(uint8_t)station;s->activity_choice=0;
-    s->cinema=(uint8_t)((station=='F'||station=='f')?CINE_MARA:station=='L'?CINE_LETTER:
+    s->cinema=(uint8_t)((station=='F'||station=='f'||
+        station==STORY_ACT_CHAIR_CAFE||station==STORY_ACT_CHAIR_PLAN)?CINE_MARA:station=='L'?CINE_LETTER:
         station=='C'?CINE_BORE:
         (station=='M'||station=='m'||station=='E')?CINE_MUSIC:
         station=='J'?CINE_OPEN:CINE_ART);
@@ -2357,8 +2549,29 @@ static void finish_show(Story *s,unsigned option){
  default:break;
  }
 }
+/* Continue with the normal cafe/easel when the player chooses it explicitly. */
+static void interact_station(Story *s,char station);
 static void finish_moment(Story *s){
     unsigned station=s->activity,option=s->activity_choice;
+    if(station==STORY_ACT_CHAIR_CAFE || station==STORY_ACT_CHAIR_PLAN ||
+       station==STORY_ACT_CHAIR_ROOF){
+        unsigned phase=story_chair_stage(s);
+        s->activity=STORY_ACT_NONE;s->activity_choice=0;s->cinema=CINE_NONE;
+        if(station==STORY_ACT_CHAIR_ROOF && phase==STORY_CHAIR_PRACTICE){
+            if(option)interact_station(s,'R');
+            else talk(s,D_CHAIR_PRACTICE);
+        }else if(station==STORY_ACT_CHAIR_CAFE &&
+                 (phase==STORY_CHAIR_OFFER || phase==STORY_CHAIR_REFLECTION)){
+            if(option)interact_station(s,'F');
+            else if(phase==STORY_CHAIR_REFLECTION)talk(s,D_CHAIR_REFLECT);
+            else moment_menu(s,STORY_ACT_CHAIR_PLAN);
+        }else if(phase==STORY_CHAIR_OFFER && station==STORY_ACT_CHAIR_PLAN){
+            s->flags|=STORY_CHAIR_AGREED;
+            if(option)s->flags|=STORY_CHAIR_OUTSIDE;
+            s->dirty=1;talk(s,D_CHAIR_AGREE);
+        }
+        return;
+    }
     if(station==STORY_ACT_SHOW){finish_show(s,option);return;}
     if(station==STORY_ACT_NEIGHBORHOOD){
         int at=story_neighborhood_at(s);
@@ -2518,6 +2731,16 @@ static int shift_here(const Story *s){
  int x=20,y=11;story_world_place(&x,&y);
  return s->x==x&&s->y==y&&s->facing==story_world_facing(0u);
 }
+static unsigned chair_activity_at(const Story *s,char actor){
+    unsigned phase=story_chair_stage(s);
+    if(actor=='F' && (phase==STORY_CHAIR_OFFER || phase==STORY_CHAIR_REFLECTION) &&
+       !(creative_tracking(s) && s->neighborhood_target==STORY_TRACK_STUDIO && share_pending(s)))
+        return STORY_ACT_CHAIR_CAFE;
+    if(actor=='R' && phase==STORY_CHAIR_PRACTICE &&
+       !(creative_tracking(s) && s->neighborhood_target==STORY_TRACK_ROOF))
+        return STORY_ACT_CHAIR_ROOF;
+    return STORY_ACT_NONE;
+}
 const char *story_action_hint(const Story *s){
     if(story_brush_mode(s))return story_brush_editable(s)?"A RAISE":"LAND LOCKED";
     int tour=city_tour_here(s);
@@ -2541,7 +2764,11 @@ const char *story_action_hint(const Story *s){
     /* This special storefront interaction is checked BEFORE all actors. */
     if(shift_here(s))return "A SHIFT";
     if(story_neighborhood_at(s)>=0)return "A STORY";
-    switch(nearby_actor(s)){
+    char actor=nearby_actor(s);
+    unsigned chair=chair_activity_at(s,actor);
+    if(chair==STORY_ACT_CHAIR_CAFE)return story_chair_stage(s)==STORY_CHAIR_REFLECTION?"A REFLECT":"A VISIT PLAN";
+    if(chair==STORY_ACT_CHAIR_ROOF)return "A REHEARSE";
+    switch(actor){
     case 'L':return "A READ";
     case 'C':return "A CLERK";
     case 'F':return s->rescue_stage==STORY_RESCUE_LOST?"A PHONE":
@@ -2718,6 +2945,17 @@ static void interact(Story *s) {
     int episode=forced?-1:story_neighborhood_at(s);
     if(episode>=0){talk(s,(uint8_t)(D_NB_0_INTRO+episode*3));return;}
     char c=forced?forced:nearby_actor(s);
+    if(!forced){
+        unsigned chair=chair_activity_at(s,c);
+        if(chair){moment_menu(s,chair);return;}
+    }
+    interact_station(s,c);
+}
+static void last_clinic(Story *s){
+    s->life_stage=STORY_LIFE_LAST_WORK;s->scene=STORY_SCENE_CLINIC;s->dirty=1;
+    talk(s,story_mara_available(s)?D_DOCTOR_LAST:D_DOCTOR_LAST_ALONE);
+}
+static void interact_station(Story *s,char c){
     switch (c) {
     case 'L':
         if(can_make_memory(s) && !(s->daily_mask&STORY_DAY_LETTER))moment_menu(s,'L');
@@ -2856,10 +3094,9 @@ static void interact(Story *s) {
             s->life_stage=STORY_LIFE_FOLLOWUP_WAIT;
             s->scene=STORY_SCENE_CLINIC;s->dirty=1;talk(s,D_DOCTOR_FIRST);
         } else if (s->life_stage == STORY_LIFE_FINAL_CLINIC) {
-            s->life_stage=STORY_LIFE_LAST_WORK;
-            s->scene=STORY_SCENE_CLINIC;s->dirty=1;
-            talk(s,s->rescue_stage==STORY_RESCUE_LOST?
-                 D_DOCTOR_LAST_ALONE:D_DOCTOR_LAST);
+            if(story_mara_available(s) && (s->flags&STORY_CHAIR_AGREED))
+                talk(s,D_CHAIR_STEPS);
+            else last_clinic(s);
         } else talk(s,D_CLINIC_LOCKED);
         break;
     case 'P': cult_start(s, 0); break;
@@ -2929,8 +3166,10 @@ static void interact(Story *s) {
 void story_tick(Story *s, uint16_t keys) {
     /* Use the same key-bit convention as REG_KEYINPUT, after inversion. */
     enum { A=1, B=2, SELECT=4, START=8, RIGHT=16, LEFT=32, UP=64, DOWN=128, R=256, L=512 };
-    uint16_t pressed = (uint16_t)(keys & ~s->old_keys);
-    s->old_keys = keys;
+    uint16_t blocked=(uint16_t)((s->old_keys>>6)&keys&0xf0u);
+    uint16_t pressed = (uint16_t)(keys & ~s->old_keys & ~blocked);
+    s->old_keys=(uint16_t)(keys|(blocked<<6));
+    keys=(uint16_t)(keys&~blocked);
     if(!konami_root(s))konami_step=0;
     if (s->anim) --s->anim;
     /* The fourth violation after a SUCCESSFUL rescue retains its original
@@ -2954,6 +3193,10 @@ void story_tick(Story *s, uint16_t keys) {
     }
     if (s->cinema && !s->paused && s->cinema_frame < 65530) ++s->cinema_frame;
     if(!s->paused&&story_opening_insert_active(s))++s->studio_tab;
+    /* An idle editor byte keeps the physical action running even after
+       a very slow reader saturates the scene clock. It never loops. */
+    if(!s->paused && s->dialogue==D_CLERK && s->page>=2u && s->studio_tab<100u)
+        ++s->studio_tab;
     /* One step is exactly one VBlank, including dialogue. Pause freezes the
        clock. Day transitions never steal controls during a fight or textbox. */
     if (!s->ended && s->life_stage >= STORY_LIFE_WAIT &&
@@ -3062,8 +3305,17 @@ void story_tick(Story *s, uint16_t keys) {
                     }
                 }
                 if(s->cinema_frame<beat)s->cinema_frame=(uint16_t)beat;
+                if(s->dialogue==D_CLERK && s->page==2u){
+                    s->studio_tab=0;s->studio_cursor=0;
+                }
             }
             else {
+                if(s->dialogue==D_CHAIR_STEPS && (pressed&A) && !(pressed&B)){
+                    last_clinic(s);return;
+                }
+                if(s->dialogue==D_CHAIR_PRACTICE && (pressed&A) && !(pressed&B)){
+                    s->flags|=STORY_CHAIR_PREPARED;s->dirty=1;
+                }
                 int ready = (s->dialogue==D_BUS_READY ||
                              s->dialogue==D_BUS_READY_LEGACY) &&
                             (pressed&A) && !(pressed&B);
@@ -3085,7 +3337,12 @@ void story_tick(Story *s, uint16_t keys) {
                      s->project_style|=STORY_STYLE_SONG_SHARED;stat_gain(&s->bond,1);
                     }
                 }
-                if(s->dialogue==D_OPEN){s->studio_tab=0;s->studio_cursor=0;}
+                if(story_chair_scene(s) ||
+                   (story_chair_stage(s)!=STORY_CHAIR_OFF &&
+                    (s->dialogue==D_NOTE_FOLLOWUP || s->dialogue==D_NOTE_VISIT ||
+                     s->dialogue==D_NOTE_CANVAS)))
+                    s->old_keys|=(uint16_t)((keys&0xf0u)<<6);
+                if(s->dialogue==D_OPEN||s->dialogue==D_CLERK){s->studio_tab=0;s->studio_cursor=0;}
                 s->dialogue = 0; s->page = 0; s->scene=STORY_SCENE_NONE;
                 if(!ready && !s->ended && s->life_stage!=STORY_LIFE_FINALE)s->cinema=CINE_NONE;
                 if (ready) { s->choosing = 1; s->choice = 0; }
@@ -3201,6 +3458,7 @@ void story_tick(Story *s, uint16_t keys) {
             else if(pressed&(RIGHT|DOWN))s->activity_choice=(uint8_t)((s->activity_choice+1u)%3u);
         }else if(pressed&(LEFT|RIGHT|UP|DOWN))s->activity_choice^=1u;
         if(pressed&B){
+            if(story_chair_menu_title(s))s->old_keys|=(uint16_t)((keys&0xf0u)<<6);
             s->activity=STORY_ACT_NONE;s->activity_choice=0;
             s->cinema=CINE_NONE;
         }else if(pressed&A)finish_moment(s);
@@ -3382,13 +3640,19 @@ void story_tick(Story *s, uint16_t keys) {
         if(s->rescue_stage==STORY_RESCUE_TRACE){
             talk(s,D_RESCUE_NOTES_3);return;
         }
-        if(s->rescue_stage==STORY_RESCUE_SAVED){
-            talk(s,D_RESCUE_NOTES_SAVED);return;
-        }
         int revisit=story_neighborhood_revisit(s);
         if(revisit>=0){
             unsigned right=(s->neighborhood_right>>(unsigned)revisit)&1u;
             talk(s,(uint8_t)(D_NB_RETURN_0_0+2u*(unsigned)revisit+right));return;
+        }
+        unsigned chair=story_chair_stage(s);
+        if(chair!=STORY_CHAIR_OFF){
+            talk(s,chair==STORY_CHAIR_REFLECTION?D_NOTE_CANVAS:
+                 s->life_stage==STORY_LIFE_FINAL_CLINIC?D_NOTE_VISIT:D_NOTE_FOLLOWUP);
+            return;
+        }
+        if(s->rescue_stage==STORY_RESCUE_SAVED){
+            talk(s,D_RESCUE_NOTES_SAVED);return;
         }
         if (s->life_stage) {
             talk(s,s->life_stage==STORY_LIFE_CLINIC||s->life_stage==STORY_LIFE_FINAL_CLINIC?D_NOTE_VISIT:
@@ -3430,12 +3694,20 @@ void story_tick(Story *s, uint16_t keys) {
         return;
     }
     if (s->cooldown) --s->cooldown;
+    /* Turn edges are independent of translation cooldown. A queued one-frame
+       tap must act once without moving on the same tick or repeating a hold. */
+    if(s->view){
+        unsigned turns=keys&(LEFT|RIGHT);
+        if(turns==(LEFT|RIGHT))return;
+        if(pressed&(LEFT|RIGHT)){
+            s->facing=(uint8_t)((s->facing+(turns==LEFT?3u:1u))&3u);
+            s->cooldown=5;s->dirty=1;return;
+        }
+    }
     if (!s->cooldown) {
         int d = -1;
         if (s->view) {
-            if (pressed & LEFT) { s->facing = (uint8_t)((s->facing+3)&3); s->cooldown = 5; s->dirty=1; }
-            else if (pressed & RIGHT) { s->facing=(uint8_t)((s->facing+1)&3); s->cooldown=5; s->dirty=1; }
-            else if (keys & UP) d = s->facing;
+            if (keys & UP) d = s->facing;
             else if (keys & DOWN) d = (s->facing+2)&3;
         } else {
             if (keys & UP) d = 3;

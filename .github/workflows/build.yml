@@ -27,6 +27,43 @@ jobs:
         run: |
           gcc -std=c11 -O2 -Wall -Wextra -Werror -Isrc src/menu_ink.c tests/menu_nav_test.c -o /tmp/danny_menu_nav
           /tmp/danny_menu_nav
+      - name: Play both Spare Chair choices, cancellations, saves and all world routes
+        run: |
+          gcc -std=c11 -O2 -Wall -Wextra -Werror -Isrc \
+            tests/spare_chair_campaign_test.c src/story.c src/story_save.c src/studio.c \
+            src/story_draw.c src/cinema.c src/hd_canvas.c src/hd_overlay.c \
+            -o /tmp/danny_spare_chair
+          /tmp/danny_spare_chair
+      - name: Verify immediate first-person turn edges during a movement cooldown
+        run: |
+          gcc -std=c11 -O2 -Wall -Wextra -Werror -Isrc \
+            tests/first_person_turn_test.c src/story.c src/studio.c src/frame_runtime.c \
+            -o /tmp/danny_first_person_turn
+          /tmp/danny_first_person_turn
+      - name: Verify held chapter dismissal keys cannot leak into movement
+        run: |
+          gcc -std=c11 -O2 -Wall -Wextra -Werror -Isrc \
+            tests/chapter_input_test.c src/story.c src/studio.c -o /tmp/danny_chapter_input
+          /tmp/danny_chapter_input
+      - name: Verify facing portraits, role identity, connected hands and palette bounds
+        run: |
+          gcc -std=c11 -O2 -Wall -Wextra -Werror -Isrc \
+            tests/actor_portrait_test.c src/hd_canvas.c src/hd_actor.c \
+            -o /tmp/danny_actor_portrait
+          /tmp/danny_actor_portrait
+      - name: Verify the BORE seal follows one physical stamp for fast and slow readers
+        run: |
+          gcc -std=c11 -O2 -Wall -Wextra -Werror -Isrc \
+            tests/bore_stamp_test.c src/story.c src/studio.c src/hd_canvas.c \
+            src/hd_cinema.c src/hd_actor.c src/hd_special.c -o /tmp/danny_bore_stamp
+          /tmp/danny_bore_stamp
+      - name: Verify companion attendance in native and fallback clinic cinematics
+        run: |
+          gcc -std=c11 -O2 -Wall -Wextra -Werror -Isrc \
+            tests/companion_cinema_test.c src/story.c src/studio.c src/story_draw.c \
+            src/cinema.c src/hd_canvas.c src/hd_cinema.c src/hd_actor.c src/hd_special.c \
+            -o /tmp/danny_companion_cinema
+          /tmp/danny_companion_cinema
       - name: Verify megabyte expansion, branching stories, journal and saves
         run: |
           node tools/build_neighborhood_panels.js /tmp/danny-neighborhood
@@ -435,6 +472,9 @@ jobs:
           printf '%s\n' \
             'THE LAST DAYS OF DANNY STEEL - Game Boy Advance' \
             'Includes the playable Old Quarter chapter and fourteen optional illustrated neighborhood stories.' \
+            'The Spare Chair: after the first clinic visit, visit Mara at the cafe to plan the next appointment.' \
+            'Choose TAKE NOTES or WAIT OUTSIDE. Rehearse on the roof, answer the next-day call, then walk to the clinic.' \
+            'After the visit, return to the cafe for REFLECT or CAFE TIME. R notes remembers your choice.' \
             'Side stories: finish letter, BORE and Mara; START then SELECT; A tracks a site. A STORY on arrival.' \
             'ROM: danny_steel_title.gba' \
             'Run in mGBA or Pizza Boy GBA, with SRAM saves enabled (32 KB/Auto).' \

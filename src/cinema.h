@@ -35,6 +35,8 @@ void cinema_ending_draw_context(uint8_t *pixels,unsigned ending,
                                 unsigned frame,unsigned mara_safe);
 void cinema_draw(uint8_t *pixels, unsigned scene, unsigned tick,
                  unsigned page, unsigned finale_frame);
+void cinema_draw_cast(uint8_t *pixels,unsigned scene,unsigned tick,
+                      unsigned page,unsigned finale_frame,unsigned mara_present);
 
 /* Persisted creative work appears on the real rooftop/studio sets. */
 void cinema_moment_detail(uint8_t *pixels, unsigned scene, unsigned work, unsigned bond);

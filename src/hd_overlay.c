@@ -286,6 +286,16 @@ void hd_game_overlay(uint8_t *p,const Story *s){
   hd_text(p,18,145,"D-PAD CHOOSE  A CUE  B BACK",HD_PAPER,1,0);
   return;
  }
+ const char *chair_title=story_chair_menu_title(s);
+ if(chair_title){
+  framebox(p,12,93,216,64);
+  hd_text(p,21,99,chair_title,HD_LAMP,1,0);
+  hd_text(p,21,110,story_chair_menu_hint(s),HD_PAPER,1,0);
+  selectable(p,21,121,95,story_chair_menu_option(s,0),!s->activity_choice);
+  selectable(p,124,121,95,story_chair_menu_option(s,1),s->activity_choice);
+  hd_text(p,21,145,"D-PAD CHOOSE  A OK  B BACK",HD_PAPER,1,0);
+  return;
+ }
  if(s->activity==STORY_ACT_SHOW){
   framebox(p,12,104,216,53);
   hd_text(p,21,111,story_show_title(s),HD_LAMP,1,0);

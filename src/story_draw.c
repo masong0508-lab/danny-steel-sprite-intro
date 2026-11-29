@@ -551,6 +551,10 @@ static void activity_menu(uint8_t *p,const Story *s){
         text(p,6,74,"D-PAD  A CUE  B BACK",20,26);return;
     }
     switch(s->activity){
+    case STORY_ACT_CHAIR_CAFE:case STORY_ACT_CHAIR_PLAN:case STORY_ACT_CHAIR_ROOF:
+        where=story_chair_menu_title(s);
+        left=story_chair_menu_option(s,0);right=story_chair_menu_option(s,1);
+        effect=story_chair_menu_hint(s);break;
     case STORY_ACT_SHOW:where=story_show_title(s);left=story_show_option(s,0);right=story_show_option(s,1);effect="YOUR SHOW / YOUR CHOICE";break;
     case STORY_ACT_NEIGHBORHOOD:{
         int id=story_neighborhood_at(s);
@@ -610,8 +614,9 @@ static void activity_menu(uint8_t *p,const Story *s){
     box(p,62,61,51,10,selected?24:3);
     box(p,8,62,48,1,selected?5:13);
     box(p,63,62,49,1,selected?13:5);
-    text(p,13,64,left,selected?10:20,10);
-    text(p,69,64,right,selected?20:10,10);
+    int chapter=story_chair_menu_title(s)!=0;
+    text(p,chapter?10:13,64,left,selected?10:20,chapter?12:10);
+    text(p,chapter?65:69,64,right,selected?20:10,chapter?12:10);
     text(p,7,74,"LEFT/RIGHT  A OK  B BACK",20,27);
 }
 
@@ -881,7 +886,8 @@ void story_draw(const Story *s,int frame,uint8_t *p) {
     if(s->life_stage==STORY_LIFE_FINALE) {
         cinema_draw(p,CINE_FINALE,s->cinema_frame,s->page,s->finale_frame);
     } else if(s->cinema) {
-        cinema_draw(p,s->cinema,s->cinema_frame,s->page,s->finale_frame);
+        cinema_draw_cast(p,s->cinema,s->cinema_frame,s->page,s->finale_frame,
+            s->cinema==CINE_LAST_CLINIC?story_clinic_mara_present(s):story_mara_available(s));
         cinema_moment_detail(p,s->cinema,s->work,s->bond);
         cinema_project_detail(p,s->cinema,s->song_steps,s->art_steps,
                               s->project_style,s->day_frame/(STORY_DAY_FRAMES/3u));

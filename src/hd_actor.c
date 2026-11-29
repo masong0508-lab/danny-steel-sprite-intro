@@ -37,7 +37,8 @@ static void limb(uint8_t *p,int sx,int sy,int ex,int ey,int wx,int wy,
 /* Roles: Danny 1, Mara 2, archivist 3, witness 4, doctor 5.
    Gestures: listening 0, speaking 1, walking 2, reaching 3, reflective 5,
    worried 7. The foot and hand positions remain shared with the scenes. */
-void hd_actor_stage_directed(uint8_t *p,int x,int feet,int role,unsigned frame,int emotion,int speaking,int gaze){
+static void stage_actor(uint8_t *p,int x,int feet,int role,unsigned frame,
+                        int emotion,int speaking,int gaze,int prop_arm){
  gaze=(gaze>0)-(gaze<0);
  int walk=emotion==2;
  unsigned phase=(frame/4u)&7u;
@@ -99,11 +100,13 @@ void hd_actor_stage_directed(uint8_t *p,int x,int feet,int role,unsigned frame,i
  limb(p,x+10,fy-42,elx,ely,wx,wy,4,dark,coat,light);
  hd_rect(p,wx-2,wy-1,5,4,HD_SKIN);
  hd_rect(p,wx-1,wy,3,1,HD_SKIN_LIT);
- int other_x=x-17+(walk?stride:0),other_y=fy-28+(walk?lift*2:0);
- limb(p,x-10,fy-42,x-14+(walk?stride/2:0),fy-35,
-      other_x,other_y,4,dark,coat,light);
- hd_rect(p,other_x-2,other_y-1,5,5,HD_SKIN);
- hd_pixel(p,other_x-1,other_y,HD_SKIN_LIT);
+ if(!prop_arm){
+  int other_x=x-17+(walk?stride:0),other_y=fy-28+(walk?lift*2:0);
+  limb(p,x-10,fy-42,x-14+(walk?stride/2:0),fy-35,
+       other_x,other_y,4,dark,coat,light);
+  hd_rect(p,other_x-2,other_y-1,5,5,HD_SKIN);
+  hd_pixel(p,other_x-1,other_y,HD_SKIN_LIT);
+ }
  /* Neck, collar and hair are behind the tapered jaw. */
  hd_rect(p,x-3,fy-51,7,7,HD_BRICK_LIT);
  hd_rect(p,x-2,fy-49,4,4,HD_SKIN);
@@ -245,6 +248,15 @@ void hd_actor_stage_directed(uint8_t *p,int x,int feet,int role,unsigned frame,i
   hd_line(p,x+19,fy-57,x+6,fy-61,HD_SKIN);
   hd_line(p,x+19,fy-56,x+6,fy-60,HD_SKIN_LIT);
  }
+}
+
+void hd_actor_stage_directed(uint8_t *p,int x,int feet,int role,unsigned frame,
+                             int emotion,int speaking,int gaze){
+ stage_actor(p,x,feet,role,frame,emotion,speaking,gaze,0);
+}
+void hd_actor_clerk_at_stamp(uint8_t *p,int x,int feet,unsigned frame,int speaking){
+ /* The desk shot supplies the complete working sleeve from its shoulder. */
+ stage_actor(p,x,feet,3,frame,0,speaking,-2,1);
 }
 
 void hd_actor_closeup_directed(uint8_t *p,int x,int base,int role,
@@ -578,6 +590,18 @@ void hd_actor_closeup_directed(uint8_t *p,int x,int base,int role,
   plane(p,x,y-66,12,15,13,18,9,HD_SKIN);
   hd_line(p,x+13,y-65,x+14,y-59,HD_SKIN_LIT);
  }
+}
+
+#include "hd_actor_portrait.h"
+
+void hd_actor_closeup_facing(uint8_t *p,int x,int base,int role,unsigned frame,
+                            int emotion,int speaking,int gaze,int facing){
+ if(!facing){
+  hd_actor_closeup_directed(p,x,base,role,frame,emotion,speaking,gaze);
+  return;
+ }
+ PortraitView view={p,x,base-111-(int)((frame/27u)&1u),facing>0?1:-1};
+ portrait_turned(&view,role,frame,emotion,speaking,gaze);
 }
 
 /* Compatibility callers retain the original face and gesture semantics. */

@@ -475,8 +475,11 @@ static void rain(uint8_t *p,unsigned tick){
    erase the base of a tree drawn on an earlier tile; Danny is inserted
    between the same interpolated planes as the original city renderer. */
 static void landscape_iso(uint8_t *p,const Story *s,unsigned tick){
- hd_landscape_sky(p,s);
  HdSceneCamera camera=hd_scene_camera(s);
+ /* The overhead camera never turns with Danny. Keep the ridge attached
+    to its interpolated world position, using the zero-heading panorama. */
+ int sky_x=camera.x-128,sky_y=camera.y-128;
+ hd_landscape_sky_phase(p,(sky_x*3+sky_y*2)>>8,(sky_x*5+sky_y*2)>>8);
  const StoryTerrainRow *mesh=story_terrain_mesh(s);
  int eye=story_mesh_height(mesh,camera.x,camera.y);
  int gx=0,gy=0;const char *goal=0;

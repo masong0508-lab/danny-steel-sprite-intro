@@ -72,6 +72,110 @@ static void stand(Story *s,int x,int y,int facing){
  s->x=(uint8_t)x;s->y=(uint8_t)y;s->facing=(uint8_t)facing;
  s->prev_x=s->x;s->prev_y=s->y;s->cooldown=0;
 }
+/* Stage travel beside the public actor tiles. A advances the real scripts.
+   The first clinic history and the day-two boundary are the only time skips. */
+static void face_station(Story *s,char station){
+ static const int dx[]={1,0,-1,0},dy[]={0,1,0,-1};
+ for(int y=0;y<STORY_H;y++)for(int x=0;x<STORY_W;x++){
+  if(story_tile(x,y)!=station)continue;
+  for(int i=0;i<4;i++){
+   int f=(i+3)%4,ax=x-dx[f],ay=y-dy[f];
+   if(story_solid(ax,ay))continue;
+   stand(s,ax,ay,f);
+   if(story_neighborhood_at(s)<0)return;
+  }
+ }
+ assert(0 && "station must have a walkable approach");
+}
+static void finish_one_dialogue(Story *s){
+ unsigned initial=s->dialogue;
+ assert(initial);
+ for(int i=0;i<32 && s->dialogue==initial;i++)press(s,1u);
+ assert(s->dialogue!=initial);
+}
+static void chapter_picture(Story *s,unsigned outside,const char *beat,
+                            unsigned page,unsigned target_tick){
+ assert(story_chair_scene(s));
+ unsigned initial=s->dialogue;
+ for(unsigned i=0;i<page && s->page<page && s->dialogue==initial;i++)press(s,1u);
+ assert(s->dialogue==initial && s->page==page);
+ for(unsigned i=0;i<target_tick && s->cinema_frame<target_tick;i++)story_tick(s,0u);
+ assert(s->cinema_frame>=target_tick);
+ char name[72];
+ snprintf(name,sizeof name,"43%c_%s_%s",outside?'b':'a',
+          outside?"outside":"notes",beat);
+ write_frame(name,s,s->cinema_frame);
+}
+static void capture_spare_chair(unsigned outside){
+ Story s;
+ story_new_seeded(&s,0,0);
+ finish_one_dialogue(&s);
+ s.flags=STORY_ALL;s.life_stage=STORY_LIFE_CLINIC;s.day_number=2;
+ face_station(&s,'K');press(&s,1u);
+ assert(s.cinema==CINE_CLINIC);
+ finish_one_dialogue(&s);
+ face_station(&s,'F');press(&s,1u);
+ assert(s.activity==STORY_ACT_CHAIR_CAFE);
+ press(&s,1u);
+ if(outside)press(&s,16u);
+ const char *option=story_chair_menu_option(&s,outside);
+ assert(option && !strcmp(option,outside?"WAIT OUTSIDE":"TAKE NOTES"));
+ write_frame(outside?"43b_outside_01_choice":"43a_notes_01_choice",&s,s.cinema_frame);
+ press(&s,1u);
+ chapter_picture(&s,outside,"02_agreement",0,149);
+ finish_one_dialogue(&s);
+
+ face_station(&s,'R');press(&s,1u);
+ assert(s.activity==STORY_ACT_CHAIR_ROOF);
+ press(&s,1u);
+ chapter_picture(&s,outside,"03_rooftop",1,155);
+ finish_one_dialogue(&s);
+ assert(s.flags&STORY_CHAIR_PREPARED);
+ s.day_frame=STORY_DAY_FRAMES-1;
+ story_tick(&s,0u);
+ assert(s.day_number==3 && s.cinema==CINE_NOTICE);
+ chapter_picture(&s,outside,"04_notice",1,155);
+ finish_one_dialogue(&s);
+
+ face_station(&s,'K');press(&s,1u);
+ assert(s.cinema==CINE_FOLLOWUP);
+ chapter_picture(&s,outside,"05_threshold",0,83);
+ finish_one_dialogue(&s); /* Stop at the chained doctor's first page. */
+ assert(s.cinema==CINE_LAST_CLINIC && s.page==0u);
+ assert(story_clinic_mara_present(&s)==!outside);
+ chapter_picture(&s,outside,"06_consultation",0,55);
+ if(!outside)chapter_picture(&s,outside,"07_doctor",1,163);
+ chapter_picture(&s,outside,"08_question",2,183);
+ if(!outside)chapter_picture(&s,outside,"09_danny",3,212);
+ finish_one_dialogue(&s);
+ face_station(&s,'F');press(&s,1u);
+ assert(s.activity==STORY_ACT_CHAIR_CAFE);
+ press(&s,1u);
+ chapter_picture(&s,outside,"10_reflection",0,143);
+ finish_one_dialogue(&s);
+}
+static void capture_bore_stamp(void){
+ Story s;
+ story_new_seeded(&s,0,0);
+ finish_one_dialogue(&s);
+ face_station(&s,'L');press(&s,1u);
+ assert(s.flags&STORY_HOME);
+ finish_one_dialogue(&s);
+ face_station(&s,'C');press(&s,1u);
+ assert(s.cinema==CINE_BORE && story_bore_stamp_elapsed(&s)<0);
+ press(&s,1u);press(&s,1u);
+ static const struct {int tick;const char *name;} shots[]={
+  {8,"44a_bore_stamp_lift"},{44,"44b_bore_stamp_contact"},{80,"44c_bore_stamp_ink"}
+ };
+ for(unsigned i=0;i<sizeof shots/sizeof *shots;i++){
+  assert(story_bore_stamp_elapsed(&s)>=0);
+  for(int j=0;j<shots[i].tick && story_bore_stamp_elapsed(&s)<shots[i].tick;j++)
+   story_tick(&s,0u);
+  assert(story_bore_stamp_elapsed(&s)==shots[i].tick);
+  write_frame(shots[i].name,&s,s.cinema_frame);
+ }
+}
+
 int main(int argc,char **argv){
  if(argc!=2)return fprintf(stderr,"usage: gallery OUTDIR\n"),2;
  snprintf(outdir,sizeof(outdir),"%s",argv[1]);
@@ -389,6 +493,9 @@ int main(int argc,char **argv){
  }
  s.paused=1;s.choice=STORY_NEIGHBORHOOD_JOURNAL;
  write_frame("42_neighborhood_journal",&s,90);
+ capture_spare_chair(0);
+ capture_spare_chair(1);
+ capture_bore_stamp();
  puts("Actual Danny Steel story renderer gallery generated");
  return 0;
 }

@@ -7,6 +7,7 @@ on:
       - "tools/story_gallery.c"
       - "tools/frame_cadence.c"
       - "tools/runtime_probe.c"
+      - "tools/campaign_probe.c"
       - "tools/opening_film.c"
       - "tools/encode_opening_film.py"
       - "Makefile"
@@ -190,6 +191,19 @@ jobs:
               }
           Path("docs/screenshots/opening_film.json").write_text(json.dumps(report, indent=2) + "\n")
           PY
+      - name: Play both Spare Chair branches through real SRAM resume and clinic entry
+        run: |
+          set -euo pipefail
+          gcc -std=c11 -O2 -Wall -Wextra -Werror -Isrc \
+            tools/campaign_probe.c src/story.c src/studio.c -lmgba -o /tmp/danny_campaign_probe
+          campaign_capture="$(mktemp -d)"
+          trap 'rm -rf "$campaign_capture"' EXIT
+          for plan in notes outside; do
+            {
+              printf 'Source commit: %s\n' "$GITHUB_SHA"
+              /tmp/danny_campaign_probe danny_steel_title.gba danny_steel_title.elf "$campaign_capture/$plan" "$plan"
+            } | tee "docs/screenshots/campaign_${plan}.txt"
+          done
       - name: Verify dimensions and save contact sheet
         run: |
           identify -format '%f %wx%h\n' docs/screenshots/*.png

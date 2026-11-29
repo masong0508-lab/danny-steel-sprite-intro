@@ -6,7 +6,7 @@
  *        [--read-dialogue] (or use --seconds NUMBER instead of seconds)
  * Encode: python3 tools/encode_opening_film.py NEW_DIRECTORY
  *
- * The default is 24 seconds. Every emulated video interval is retained,
+ * The default is 34 seconds. Every emulated video interval is retained,
  * including repeated displayed pages. PPM pixels come from mGBA's completed
  * 240x160 video buffer, never from a host version of the game's renderer.
  * ELF symbols are read-only startup/verification probes. This tool neither
@@ -322,7 +322,7 @@ static int metadata(const char *directory, const char *rom_path,
             "  \"displayed_page_flips\": %u,\n  \"changed_video_frames\": %u,\n"
             "  \"first_dialogue_page\": %u,\n  \"last_dialogue_page\": %u,\n"
             "  \"read_dialogue\": %s,\n  \"dialogue_presses\": %u,\n"
-            "  \"dialogue_cues\": %s,\n  \"max_cinema_clock_error_ticks\": %u,\n"
+            "  \"max_cinema_clock_error_ticks\": %u,\n"
             "  \"input_samples_dropped\": %u,\n"
             "  \"game_memory_writes\": false,\n  \"audio_included\": false,\n"
             "  \"capture_start\": \"first complete video frame beginning with the opening runtime active\",\n"
@@ -332,14 +332,16 @@ static int metadata(const char *directory, const char *rom_path,
             (double)frequency/cycles,requested_seconds,(double)frames*cycles/frequency,
             first->video,last->video,first->game.cinema_frame,last->game.cinema_frame,
             flips,changed,first->game.page,last->game.page,read_dialogue?"true":"false",
-            dialogue_presses,read_dialogue?"[150, 300, 480, 810, 1020, 1200]":"[]",
-            max_clock_error,last->dropped);
+            dialogue_presses,max_clock_error,last->dropped);
     for (unsigned i=0;i<input_count;i++)
         fprintf(file,"    {\"video_frame\": %u, \"keys\": %u, \"cinema_frame\": %u, "
                 "\"dialogue_page\": %u, \"cue_cinema_frame\": %u}%s\n",
                 inputs[i].video,inputs[i].keys,inputs[i].cinema_frame,
                 inputs[i].dialogue_page,inputs[i].cue,i+1u<input_count?",":"");
-    fputs("  ]\n}\n",file);
+    fputs("  ],\n  \"dialogue_cues\": [",file);
+    if(read_dialogue)for(unsigned i=0;i<DIALOGUE_STEPS;i++)
+        fprintf(file,"%s%u",i?", ":"",dialogue_beats[i]);
+    fputs("]\n}\n",file);
     int ok=!ferror(file);
     if (fclose(file)) ok=0;
     return ok;
@@ -347,7 +349,7 @@ static int metadata(const char *directory, const char *rom_path,
 
 static void usage(const char *program) {
     fprintf(stderr,"usage: %s ROM MATCHING_ELF NEW_DIRECTORY [seconds] [--read-dialogue]\n"
-            "       seconds defaults to 24; --seconds NUMBER is also accepted\n",program);
+            "       seconds defaults to %d; --seconds NUMBER is also accepted\n",program,DEFAULT_SECONDS);
 }
 static int options(int argc, char **argv, double *seconds, unsigned *read_dialogue) {
     unsigned duration_seen=0;

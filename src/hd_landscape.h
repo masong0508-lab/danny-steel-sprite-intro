@@ -16,7 +16,7 @@ static inline unsigned hd_land_marker(const Story *s,int x,int y){
  return x==56&&y==11?3u:x==43&&y==22?4u:
         x==42&&y==7?5u:x==49&&y==6?6u:x==53&&y==13?7u:0u;
 }
-static inline void hd_landscape_sky(uint8_t *p,const Story *s){
+static inline void hd_landscape_sky_phase(uint8_t *p,int far_phase,int near_phase){
  hd_rect(p,0,0,HD_W,36,HD_ROAD_COOL);
  hd_rect(p,0,36,HD_W,28,HD_GLASS);
  hd_rect(p,0,64,HD_W,96,HD_LEAF_DARK);
@@ -29,7 +29,7 @@ static inline void hd_landscape_sky(uint8_t *p,const Story *s){
  for(int x=0;x<HD_W;x+=4){
   int heights[2];
   for(unsigned layer=0;layer<2u;layer++){
-   unsigned k=(unsigned)(x+s->x*(layer?5:3)+s->y*2+s->facing*47+layer*113)&511u;
+   unsigned k=(unsigned)(x+(layer?near_phase:far_phase)+layer*113)&511u;
    unsigned i=k>>5,t=k&31u;
    heights[layer]=(ridge[layer][i]*(32u-t)+ridge[layer][(i+1u)&15u]*t)>>5;
   }
@@ -37,6 +37,10 @@ static inline void hd_landscape_sky(uint8_t *p,const Story *s){
   hd_rect(p,x,far,4,76-far,HD_STONE_DARK);
   hd_rect(p,x,near,4,84-near,HD_LEAF_DARK);
  }
+}
+static inline void hd_landscape_sky(uint8_t *p,const Story *s){
+ int phase=s->y*2+s->facing*47;
+ hd_landscape_sky_phase(p,s->x*3+phase,s->x*5+phase);
 }
 static inline void hd_land_status(uint8_t *p,const Story *s){
  unsigned action=story_land_action(s);
