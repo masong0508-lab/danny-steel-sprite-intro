@@ -57,3 +57,14 @@ button presses, completes all 42 rounds, validates all 42 artwork
 hashes, tests wrong attempts, cancellation, replay rewards, plot
 interruptions and save integrity. It preserves the sub-64-byte Story
 budget and runs before the existing host and GBA gates.
+
+The [actual-cartridge workshop probe](screenshots/campaign_workshops.txt)
+starts a fresh ordinary ROM, earns the entrance prerequisites, walks to a
+relocated laundry, completes all three rounds, checks the actual slot-tagged
+SRAM record and CRC, reloads the same slot through Load Game, and completes
+the rounds again without receiving another reward. Its
+[workroom](screenshots/cartridge-workshop-room.png),
+[saved result](screenshots/cartridge-workshop-result.png) and
+[return to the street](screenshots/cartridge-workshop-resumed-slot.png)
+are native emulator scanouts. This exercises a menu reload within the emulator;
+physical cartridge power-cycle testing remains separate.

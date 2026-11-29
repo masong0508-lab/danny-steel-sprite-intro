@@ -1,6 +1,6 @@
 # Danny Steele Complete Main Integration Plan
 
-> **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
+> **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [x]`) syntax for tracking.
 
 **Goal:** Recover missing interiors and publish the complete verified Danny game to main.
 
@@ -37,12 +37,12 @@ terrain packing and existing input actions; introduce the earlier interior APIs
 only where compatible. Use the free independent SRAM extension at 0x1a0 after
 checking its size and existing slot records.
 
-- [ ] Reproduce the missing rooms and inspect the original PR's behavior/tests.
-- [ ] Bring forward all original art, room layouts, tasks, save codec and tests.
-- [ ] Add tests for all 192 relocated entrances, safe return, current activities,
+- [x] Reproduce the missing rooms and inspect the original PR's behavior/tests.
+- [x] Bring forward all original art, room layouts, tasks, save codec and tests.
+- [x] Add tests for all 192 relocated entrances, safe return, current activities,
       corruption and saves; observe the incompatibilities before adapting code.
-- [ ] Adapt current integration points without replacing newer story systems.
-- [ ] Run interior and related host checks; commit the recovered feature.
+- [x] Adapt current integration points without replacing newer story systems.
+- [x] Run interior and related host checks; commit the recovered feature.
 
 ### Task 2: Repair current CI integration failures
 
@@ -51,18 +51,28 @@ checking its size and existing slot records.
 **Interfaces:** `story_tick`, current companion cafe activities, existing daily
 choice resources and progression.
 
-- [ ] Reproduce the exact CI assertion at `choose` before changing anything.
-- [ ] Trace the new menu and preserve all existing old-cafe behavioral assertions.
-- [ ] Correct the smallest proven mismatch and run the complete host suite.
-- [ ] Commit the fix, preserving gameplay and all checks.
+- [x] Reproduce the exact CI assertion at `choose` before changing anything.
+- [x] Trace the new menu and preserve all existing old-cafe behavioral assertions.
+- [x] Correct the smallest proven mismatch and run the complete host suite.
+- [x] Commit the fix, preserving gameplay and all checks.
 
 ### Task 3: Verify, reconcile and publish main
 
 **Files:** Git ancestry, `docs/DEVELOPMENT_HANDOFF.md`, release audit, exact artifacts.
 
-- [ ] Review the combined source and every open PR's content/ancestry.
-- [ ] Preserve equivalent historical PR heads without reintroducing obsolete code.
-- [ ] Push the candidate to the existing work branch for the required source-specific checks.
-- [ ] Fix actual build/emulator failures; inspect the exact cartridge captures.
-- [ ] Integrate the verified source into main and reconcile remaining PR states.
-- [ ] Verify main and deliver the matching ROM/package with source identity.
+- [x] Review the combined source and every open PR's content/ancestry.
+- [x] Preserve equivalent historical PR heads without reintroducing obsolete code.
+- [x] Push the candidate to the existing work branch for the required source-specific checks.
+- [x] Fix actual build/emulator failures; inspect the exact cartridge captures.
+- [x] Integrate the verified source into main and reconcile remaining PR states.
+- [x] Verify main and deliver the matching ROM/package with source identity.
+
+## Completion evidence
+
+Main integration: `f8b5ae640ce9bb71833d2aa96a084e4002daa8fc` via PR #68.
+All 17 outstanding heads are preserved; zero PRs remain open. Main build
+`46223396057`, capture `46223396039` and opening regression `46223396038`
+all passed. Publisher `7f2296ab8f403b338c5f0c14f25976be70cfccae` contains
+the verified ROM/ZIP. Their exact hashes, preservation decisions, limitations
+and next development priority are in `docs/DEVELOPMENT_HANDOFF.md` and
+`docs/MAIN_INTEGRATION_AUDIT.md`.

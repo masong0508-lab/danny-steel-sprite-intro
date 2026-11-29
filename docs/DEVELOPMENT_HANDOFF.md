@@ -1,10 +1,101 @@
 # Danny Steele — active development handoff
 
-**Updated:** 2026-11-27. Read this file first when resuming in a new chat.
+**Updated:** 2026-11-28 (America/Chicago). Read this file first when resuming in a new chat.
 This is a persistent source-controlled handoff, not a claim that the
 entire game or every cutscene is complete.
 
-## Repository and verified baseline
+## Current main integration and verified cartridge
+
+The user's request to push all outstanding Danny work and preserve forgotten
+content is complete, including the verified ROM and playable ZIP. Work now continues from **main**.
+PR [#68](https://github.com/masong0508-lab/danny-steel-sprite-intro/pull/68)
+merged as `f8b5ae640ce9bb71833d2aa96a084e4002daa8fc`, preserving all 17
+audited outstanding PR heads and the former main. GitHub marked four PRs
+merged and the 13 already-included stacked PRs were closed with integration
+links. There are zero open PRs. Historical branches remain intact.
+
+### Recovered content and compatibility
+
+PR #53's **28 walkable rooms, 42 workshop rounds, 14 original art banks,
+community callbacks and one-time rewards** had fallen out of the newer
+development stack. They are now adapted to all 192 layouts, including physical
+entrance/return positions, current controls and tracked destinations above 15.
+The later Spare Chair routes, clinic/rescue priorities, creative projects,
+integrated mixer, endings and source-guided opening are preserved.
+
+At an eligible door use B WORKSHOP, or START → SELECT → R. Risk actions keep
+their street B priority; R still revisits/opens notes. Main save versions 1–5
+are unchanged. Independent slot-tagged CRC records at 0x1A0 and 0x1A8 hold
+workshop completion. Completion saves immediately; replay has no duplicate
+reward. Story remains 62 bytes. See the [workshop guide](INTERACTIVE_INTERIORS.md)
+and [full preservation audit](MAIN_INTEGRATION_AUDIT.md).
+
+### Verified source and evidence
+
+- Game source: `16048fb09301074729f9b550c57bfb899ab32c09`, tree
+  `045ab27046128cbe8e6cede3d36746762bd713ad`; independently reviewed and
+  byte-identical to the local combined preparation. Screenshot successor
+  `f98acd0464e4c1f620d093c1a96c72c678c3da62` changes only gallery evidence.
+  Main merge `f8b5ae6` has exactly that successor's tree.
+- [Candidate build and 72 host groups](https://github.com/masong0508-lab/danny-steel-sprite-intro/actions/runs/46222973957)
+  passed, including all 2,688 entrances/returns, old saves, corruption handling,
+  existing stories and reward/input priorities.
+- [Candidate mGBA capture](https://github.com/masong0508-lab/danny-steel-sprite-intro/actions/runs/46222973941)
+  passed both companion routes and actual workshop play/SRAM/menu reload/replay.
+  World 85 moves the laundry from `(2,2)` to `(21,2)`. Three games are solved
+  twice; the slot 0 record has mask 0001 and valid CRC. Zero runtime failures,
+  dropped input samples or emulator errors. This is same-session Load Game;
+  physical handheld/power-cycle behavior has not been separately tested.
+- ROM: **6,448,384 bytes**, SHA-256
+  `1f47dc70b2d6f1aac891a272c75f3138e72477c99dece337da1b48c302c4b0e0`.
+  ARM build and emulator capture independently agree. Compiler: devkitARM
+  16.1.0; mGBA 0.10.2. Main's packaged source stamp and ZIP hash follow below.
+- Static IWRAM **24,328/24,576 bytes** (248 bytes of release headroom),
+  EWRAM **190,768/196,608** (5,840 bytes). Physical stack allowance and all
+  release gates remain unchanged. Caches: dance 872,060; camera 896,928;
+  sun 546,004; traffic 399,600 bytes, with exact-frame/guard checks passing.
+- Opening preserves the authored exit and both complete inserted shots:
+  sun **132 frames / 2.210 s**, traffic **84 / 1.406 s**, both **29.864 page
+  flips/s**. The measured overall opening window is 29.764, overhead 11.946,
+  stationary first person 28.968 and walking first person 15.031. These are
+  scene-specific emulator measurements, not an all-game 30 FPS claim.
+
+### Main publication
+
+All source-specific main workflows passed:
+[build and 72 host groups](https://github.com/masong0508-lab/danny-steel-sprite-intro/actions/runs/46223396057),
+[fresh mGBA capture](https://github.com/masong0508-lab/danny-steel-sprite-intro/actions/runs/46223396039),
+and [opening source regression](https://github.com/masong0508-lab/danny-steel-sprite-intro/actions/runs/46223396038).
+The main capture records source `f8b5ae640ce9bb71833d2aa96a084e4002daa8fc`
+and the same ROM hash above. Its evidence is preserved in gallery commit
+`3abff359c46fd4fae06060bd844607f8d7c82eb8`.
+
+Publisher commit `7f2296ab8f403b338c5f0c14f25976be70cfccae` updates
+`dist/danny_steel_title.gba` and `dist/Danny-Steel-GBA-Playable.zip`.
+The **1,668,384-byte ZIP** has SHA-256
+`65197bdfc4d0c94a9d8501e99f201b3a64437152a991316ee0249875c0eeea63`.
+The downloaded standalone ROM and packaged ROM compare byte for byte with
+the official build/capture hash. ZIP CRCs, its SHA256SUMS, the exact README
+source stamp, and the GBA fixed header/checksum were independently verified.
+The delivered filenames are `Danny-Steele-Complete-f8b5ae6.gba` and
+`Danny-Steele-Complete-f8b5ae6.zip`. They contain the ordinary source-only
+cartridge; private source videos and mattes are separate.
+
+### Next development priority
+
+Profile the overhead and moving first-person renderers on the actual cartridge
+and improve their measured cadence while retaining authored pixels, current
+save compatibility and the unchanged memory gates. The 13 closed rendering
+experiments were checked and remain archived with their measured trade-offs;
+repeating them without new evidence is not progress. The original GBA title
+and separate GBC title repository have no outstanding PRs; GBC remains a
+title port, with no new full-campaign parity claim.
+
+The records below preserve earlier work and limitations. Their old stacked-PR
+status and older cartridge identities are historical; the current section above
+governs continuation. Private original video/matte material remains private.
+
+## Historical repository and verified baseline
 
 - Repository: `masong0508-lab/danny-steel-sprite-intro`.
 - Work branch: `expand/danny-hidden-world-tools-random-new-game-20261127`

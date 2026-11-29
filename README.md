@@ -2,6 +2,28 @@
 
 **Continuing development:** read [the active development handoff](docs/DEVELOPMENT_HANDOFF.md) for the verified baseline, current cutscene work, build gates and next steps before making further changes.
 
+## Current main release — preserved campaign and recovered workshops
+
+The November 28 consolidation brings all 17 outstanding contributions into
+`main` and restores the omitted **28 walkable rooms and 42 workshop rounds**,
+including every original interior art bank. The current 192-world campaign,
+The Spare Chair, creative tools, source-guided opening and old saves are retained.
+All 72 host test groups, the ARM memory/cache limits, and real-cartridge
+campaign/workshop save-and-reload probes passed before integration.
+
+[Playable GBA ROM](dist/danny_steel_title.gba) ·
+[Playable ZIP and controls](dist/Danny-Steel-GBA-Playable.zip) ·
+[Workshop guide](docs/INTERACTIVE_INTERIORS.md) ·
+[Preservation audit](docs/MAIN_INTEGRATION_AUDIT.md)
+
+At an eligible door, press **B WORKSHOP**, or use **START → SELECT → R**.
+Inside, walk with the D-pad and interact with A; B backs out. Existing street
+risk actions and urgent story events retain priority. A completed workshop
+saves immediately and pays its bonus only once.
+
+The handoff records the current cartridge hashes and measured performance.
+Earlier milestone descriptions below are retained as development history.
+
 A small, original bittersweet comedy-adventure, with a BORE-universe continuity-office cameo. The GBA build preserves the existing DippInn logo, animated sprite introduction, drifting-painting title and bossa-nova audio. The GBA menu and overhead Old Quarter now use native 240x160 artwork with a rainy-city, record-sleeve design instead of low-resolution placeholder swipes. **NEW GAME** now enters a playable opening chapter instead of returning to the title.
 
 ## Campaign, narrative and route clarity (November 23 pass)
