@@ -71,7 +71,7 @@
 
 - [x] Add new regressions to host and dedicated rotoscope workflows; include new header paths in workflow triggers.
 - [x] Add native captures for restored sign-first reveal, face entry, readable flare, large sedan passage and late rear; preserve previous captures.
-- [ ] Run the full host gate, ARM/cache/memory build and real emulator opening, runtime and campaign checks. Compare untouched content/assets to baseline.
-- [ ] Obtain a fresh independent whole-change review, resolve material findings, and publish reviewed source directly to main with expected-head protection.
-- [ ] Wait for exact-source build, capture and rotoscope success; verify published ROM/ZIP hashes, source stamp, header, package checksums and capture agreement.
-- [ ] Deliver the newly verified ROM and ZIP; record exact source, CI evidence and measured limitations in the persistent handoff.
+- [x] Run the full host gate, ARM/cache/memory build and real emulator opening, runtime and campaign checks. Compare untouched content/assets to baseline.
+- [x] Obtain a fresh independent whole-change review, resolve material findings, and publish reviewed source directly to main with expected-head protection.
+- [x] Wait for exact-source build, capture and rotoscope success; verify published ROM/ZIP hashes, source stamp, header, package checksums and capture agreement.
+- [x] Deliver the newly verified ROM and ZIP; record exact source, CI evidence and measured limitations in the persistent handoff.

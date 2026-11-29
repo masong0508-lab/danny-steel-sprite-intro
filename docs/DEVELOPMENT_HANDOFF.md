@@ -57,13 +57,51 @@ sanitizers. The capture job now enforces the two-VBlank cadence and rejects
 the measured slower decoder, a three-frame gap, excess flips or an incomplete
 phase. No review finding remains deferred.
 
-The final local ROM is 6,532,804 bytes, SHA-256
-`a427280e91f44a88345001226fd5ad9155db807c8fcd3f32eaf230ff2c9f5134`.
-Its matching-ELF capture records zero dropped input samples and all seven
-dialogue pages. The ordinary-input runtime probe reports zero failures or
-emulator errors. Exact-source main workflows and the official released
-artifact identity remain the publication gate; the preceding ROM must not
-be labeled as this new release.
+### Verified main release
+
+Source **`5cc5fee215fa5aae5759c81723696eb7984fbf0b`** was published directly to
+main with expected-head protection and a normal fast-forward. Its tree
+`d9d5b375a58fa53c94fe3b439aa0b467303f8bc8` matches the reviewed preparation.
+There were zero open pull requests at publication. The previous source,
+milestones and local preparation branches remain intact.
+
+All three exact-source workflows passed:
+
+- [Build GBA ROM](https://github.com/masong0508-lab/danny-steel-sprite-intro/actions/runs/46286400833): all 75 host groups, devkitARM build, memory gates and playable package.
+- [Capture and campaign replay](https://github.com/masong0508-lab/danny-steel-sprite-intro/actions/runs/46286400744): runtime/input checks, the complete opening, both Spare Chair routes, the relocated laundry workshop and the Lending Shelf through SRAM reload.
+- [Source rotoscope regression](https://github.com/masong0508-lab/danny-steel-sprite-intro/actions/runs/46286400889): measured dance provenance, safe fallback, full insert timing, native projection and every production cutscene tick.
+
+The capture publisher is `32f7bd3476c12969c41a5cb55f742a9fc1f5c208`; the
+playable artifact publisher is `611067bfeffae170c91e12ed5ca9915320b75188`.
+The 38.005943-second official mGBA capture has 2,270 video frames, all seven
+dialogue pages, zero dropped inputs and no game-memory writes. Sun presents
+90 pictures in 180 video frames; traffic presents 103 in 206. Both measure
+29.863750 page flips/s with a maximum complete interval of two video frames.
+The exact-source runtime and all four campaign routes report no failures,
+dropped input or emulator errors. The campaign still saves and reloads its
+edited studio master, twelve completed workshop rounds and one-time reward.
+
+| Official artifact | Bytes | SHA-256 |
+| --- | ---: | --- |
+| `dist/danny_steel_title.gba` | 6,532,804 | `319e2a1d9e83b393487f763896be8f01c611bd192b12bc99b47d131603b31e54` |
+| `dist/Danny-Steel-GBA-Playable.zip` | 1,870,329 | `9db4ed2cee5b8e3bb5bb438d4489f5ceafda803a3d39e0652820e9278e8d50d5` |
+
+The standalone and packaged ROM are byte-identical. ZIP CRCs, its checksum
+manifest, exact source stamp and GBA title/logo/header checksum all passed.
+The official capture's ROM SHA-256 and CRC `fa3758e4` match that download;
+its ELF SHA-256 is
+`ef77a8786841d213d4fb8a78a43d93e233407fbfeae4b3f7d46d8f85625393a2`.
+ELF/ROM comparison verified 6,532,616 bytes, excluding only the 188 bytes
+rewritten by gbafix. The captured compiler record matches its own file hash.
+The official build confirms unchanged static IWRAM 24,328 and EWRAM 190,768
+bytes. The local candidate had the same size, cache payloads and measurements
+but a different complete ROM hash; the delivered files are the verified
+official build.
+
+New downloads are named `Danny-Steele-Cutscene-Refinement-5cc5fee.gba` and
+`Danny-Steele-Cutscene-Refinement-5cc5fee.zip`. Prior release files remain
+available. The updated [opening film](screenshots/opening.mp4) and
+[capture metadata](screenshots/opening_film.json) are committed on main.
 
 ### Next development priority
 

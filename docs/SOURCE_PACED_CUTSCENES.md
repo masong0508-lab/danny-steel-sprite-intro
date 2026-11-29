@@ -124,3 +124,10 @@ near sedan entry and the final traffic composition. Actual-ROM filming now
 lasts 38 seconds and derives its caption inputs from the insert duration.
 See the [development handoff](DEVELOPMENT_HANDOFF.md) for the final source,
 workflow outcomes, artifact hashes and measured runtime results.
+
+Source `5cc5fee215fa5aae5759c81723696eb7984fbf0b` passed all three required
+main workflows. The official 6,532,804-byte ROM matches the opening capture
+and the ROM inside the published ZIP. The 38.006-second capture confirms the
+two-VBlank cadence throughout both inserts and reaches all seven captions;
+ordinary-input runtime and all four campaign/save routes also pass. The
+handoff records the exact identities and retained performance limitations.
