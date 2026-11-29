@@ -49,13 +49,56 @@ static const uint8_t montage_actor_paths[]={
  10,18,152,68,156,74,165,88,173,105,183,128,185,135,180,135,173,117,163,99,155,84,
  0
 };
-/* Source-derived camera anchor/size estimates: clip frames 20,30,40,
-   50,60,70,80,85. Between them use continuous interpolation. */
-typedef struct {int tick,x,y,scale;} MontageKey;
+/* Measured 3791 camera fits, zero-based native decoded source frames.
+   Keys are video ticks (two per source picture), pivot is (125,40).
+   a,b are Q8 scale*cos and scale*sin, including the measured early turn.
+   The source's first exposure is slightly longer; the 180-tick game cut
+   differs from the 3.0315-second source by about 0.018 seconds.
+   Face/hood fits end before flare contaminates the registration; the
+   last two keys retain the established owner-reviewed hold estimates. */
+typedef struct {int tick,x,y,a,b;} MontageKey;
 static const MontageKey montage_walk_keys[]={
- {0,44,40,372},{20,77,38,305},{40,104,35,276},
- {60,117,35,264},{80,122,38,258},{100,125,41,256},
- {118,131,42,252},{131,132,43,249}
+ {16,-56,46,593,-106},
+ {20,-32,44,528,-84},
+ {24,-13,43,487,-76},
+ {28,4,41,446,-66},
+ {32,17,39,415,-61},
+ {36,29,38,391,-56},
+ {40,40,37,369,-50},
+ {48,59,36,329,-39},
+ {60,79,36,294,-30},
+ {72,93,36,270,-22},
+ {84,104,37,258,-14},
+ {100,113,38,254,-7},
+ {120,121,39,255,-1},
+ {140,125,40,256,0},
+ {148,126,40,256,0},
+ {150,127,41,258,0},
+ {160,131,42,252,0},
+ {178,132,43,249,0}
+};
+/* Independent cardboard tracking: geometry follows the same observed
+   print strokes, not the actor's scale. These transforms do not claim
+   that the physical offscreen corners were visible in the reference. */
+static const MontageKey montage_board_keys[]={
+ {0,-104,78,609,-142},
+ {8,-80,73,585,-130},
+ {16,-44,65,514,-108},
+ {24,-4,59,425,-83},
+ {32,25,53,363,-65},
+ {40,45,49,322,-53},
+ {50,65,46,287,-44},
+ {60,79,44,266,-36},
+ {72,92,42,250,-30},
+ {84,102,41,243,-21},
+ {100,112,41,245,-11},
+ {120,120,40,251,-5},
+ {140,125,40,256,0},
+ {148,126,40,257,0},
+ {156,128,40,259,2},
+ {164,130,39,261,4},
+ {172,133,39,262,6},
+ {178,135,38,264,7}
 };
 /* 3788.mp4 frame 0 and frame 80: observed long sign/head/torso/leg
    silhouette. Both paths use the same corresponding landmark order.

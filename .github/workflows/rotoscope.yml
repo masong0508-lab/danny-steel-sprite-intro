@@ -1,7 +1,7 @@
 name: Potheads source rotoscope regression
 on:
   push:
-    paths: ["src/potheads_motion.h","src/potheads_drape.h","src/potheads_leg_render.h","src/potheads_upper_render.h","src/potheads_cloth_render.h","src/hd_potheads_actor.h","src/hd_potheads_film.h","src/hd_potheads_montage.h","src/hd_montage_cars.h","src/hd_montage_trace.h","src/hd_opening_aerial.h","src/potheads_camera_cache.h","tools/build_potheads_cache.c","src/potheads_sign_geometry.h","src/potheads_sign_render.h","src/potheads_continuity.h","src/potheads_shape.h","tools/references/potheads_trace.json","tools/build_potheads_trace.py","tests/potheads*.c","tests/potheads_trace_pack_test.py",".github/workflows/rotoscope.yml"]
+    paths: ["src/potheads_motion.h","src/potheads_drape.h","src/potheads_leg_render.h","src/potheads_upper_render.h","src/potheads_cloth_render.h","src/hd_potheads_actor.h","src/hd_potheads_film.h","src/hd_potheads_montage.h","src/hd_montage_cars.h","src/hd_montage_trace.h","src/hd_montage_traffic.h","src/cinema.h","src/story.h","src/story.c","tests/opening_insert_clock_test.c","tests/montage_traffic_test.c","src/hd_opening_aerial.h","src/potheads_camera_cache.h","tools/build_potheads_cache.c","src/potheads_sign_geometry.h","src/potheads_sign_render.h","src/potheads_continuity.h","src/potheads_shape.h","tools/references/potheads_trace.json","tools/build_potheads_trace.py","tests/potheads*.c","tests/potheads_trace_pack_test.py",".github/workflows/rotoscope.yml"]
   workflow_dispatch:
 jobs:
   rotoscope:
@@ -39,6 +39,16 @@ jobs:
           /tmp/danny_sign_geometry
           gcc -std=c11 -O2 -Wall -Wextra -Werror -Wno-unused-function -Isrc src/hd_canvas.c tests/potheads_sign_body_raster_test.c -o /tmp/danny_sign_body_raster
           /tmp/danny_sign_body_raster
+      - name: Verify complete insert timing, source reveal, glare and traffic frames
+        run: |
+          gcc -std=c11 -O2 -Wall -Wextra -Werror -Isrc src/story.c src/studio.c tests/opening_insert_clock_test.c -o /tmp/danny_insert_clock
+          /tmp/danny_insert_clock
+          gcc -std=c11 -O2 -Wall -Wextra -Werror -Wno-unused-function -Isrc src/hd_canvas.c src/roto_codec.c tests/potheads_sun_reveal_test.c -o /tmp/danny_sun_reveal
+          /tmp/danny_sun_reveal
+          gcc -std=c11 -O2 -Wall -Wextra -Werror -Isrc src/hd_canvas.c tests/potheads_camera_cache_bounds_test.c -o /tmp/danny_camera_bounds
+          /tmp/danny_camera_bounds
+          gcc -std=c11 -O2 -Wall -Wextra -Werror -Wno-unused-function -Isrc src/hd_canvas.c src/roto_codec.c tests/montage_traffic_test.c -o /tmp/danny_traffic
+          /tmp/danny_traffic
       - name: Exercise every tick of the production cutscene painter
         run: |
           gcc -std=c11 -O2 -Wall -Wextra -Werror -Isrc \

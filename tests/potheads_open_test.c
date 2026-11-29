@@ -231,7 +231,7 @@ static void verify_long_reading_clock(void){
 }
 static void verify_caption_insert(void){
  _Static_assert(CINE_OPEN_SUN_TICKS>=120u,"two-second minimum sun shot");
- _Static_assert(CINE_OPEN_INSERT_TICKS<255u,"transient counter capacity");
+ _Static_assert(CINE_OPEN_INSERT_TICKS<=2u*(UINT8_MAX-1u)+1u,"transient counter capacity");
  for(unsigned late=0;late<2u;late++){
   Story s;story_new(&s,0);
   if(late)for(unsigned i=0;i<CINE_OPEN_END+50u;i++)story_tick(&s,0u);
@@ -239,7 +239,8 @@ static void verify_caption_insert(void){
   tap(&s,1u);assert(s.page==2u&&story_opening_insert_active(&s));
   unsigned held=story_opening_film_tick(&s,s.cinema_frame),prior=0,changes=0;
   for(unsigned e=0;e<CINE_OPEN_INSERT_TICKS;e++){
-   Story view=s;view.studio_tab=(uint8_t)(e+1u);view.cinema_frame=(uint16_t)(held+e);
+   Story view=s;
+   story_opening_insert_set_elapsed(&view,e);view.cinema_frame=(uint16_t)(held+e);
    unsigned h=paint_state(&view,view.cinema_frame,0);
    if(e&&h!=prior)changes++;
    prior=h;

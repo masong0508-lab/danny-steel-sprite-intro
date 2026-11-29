@@ -3476,8 +3476,24 @@ void story_tick(Story *s, uint16_t keys) {
                 begin_bad_film(s);
         }
     }
-    if (s->cinema && !s->paused && s->cinema_frame < 65530) ++s->cinema_frame;
-    if(!s->paused&&story_opening_insert_active(s))++s->studio_tab;
+    if (s->cinema && !s->paused) {
+        unsigned clock_limit=65530u;
+        unsigned next_insert_tick=0u;
+        if(s->dialogue==D_OPEN){
+            int stored_elapsed=story_opening_insert_elapsed(s);
+            unsigned elapsed=stored_elapsed<0?0u:(unsigned)stored_elapsed;
+            if(stored_elapsed>=0&&s->page==2u&&elapsed<CINE_OPEN_INSERT_TICKS){
+                ++elapsed;
+                next_insert_tick=elapsed;
+            }
+            /* Reserve room for the insert. Raise the ceiling with each
+               elapsed tick so subtracting the insert cannot rewind the film. */
+            if(elapsed<CINE_OPEN_INSERT_TICKS)
+                clock_limit-=CINE_OPEN_INSERT_TICKS-elapsed;
+        }
+        if(s->cinema_frame<clock_limit)++s->cinema_frame;
+        if(next_insert_tick)story_opening_insert_set_elapsed(s,next_insert_tick);
+    }
     /* An idle editor byte keeps the physical action running even after
        a very slow reader saturates the scene clock. It never loops. */
     if(!s->paused && s->dialogue==D_CLERK && s->page>=2u && s->studio_tab<100u)
@@ -3597,7 +3613,7 @@ void story_tick(Story *s, uint16_t keys) {
                 unsigned beat=dialogue_shot_beat(s->dialogue,s->page);
                 if(s->dialogue==D_OPEN){
                     if(s->page==2u){
-                        s->studio_cursor=STORY_OPENING_INSERT_TAG;s->studio_tab=1u;
+                        story_opening_insert_set_elapsed(s,0u);
                     }else if(s->page>2u){
                         int elapsed=story_opening_insert_elapsed(s);
                         if(elapsed>0)beat+=(unsigned)elapsed;

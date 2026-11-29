@@ -109,7 +109,7 @@ jobs:
           trap 'rm -rf "$opening_capture"' EXIT
           {
             printf 'Source commit: %s\n' "$GITHUB_SHA"
-            /tmp/danny_opening_film danny_steel_title.gba danny_steel_title.elf "$opening_capture" 34 --read-dialogue
+            /tmp/danny_opening_film danny_steel_title.gba danny_steel_title.elf "$opening_capture" 38 --read-dialogue
             python3 tools/encode_opening_film.py "$opening_capture"
           } | tee docs/screenshots/opening_capture.txt
           cp "$opening_capture/opening.mp4" docs/screenshots/opening.mp4
@@ -134,7 +134,7 @@ jobs:
           # reported separately so they cannot inflate the motion's rate.
           for name, low, high in (("seeded_city", 0, 180), ("shop_approach", 180, 240),
                                   ("descent", 240, 420), ("standing", 420, 990),
-                                  ("sun_walk", 0, 132), ("shadow_traffic", 132, 216),
+                                  ("sun_walk", 0, 180), ("shadow_traffic", 180, 386),
                                   ("floor", 990, 1514), ("authored_roll", 1514, 1561),
                                   ("final_hold", 1561, 65536)):
               montage_phase = name in ("sun_walk", "shadow_traffic")
@@ -150,6 +150,12 @@ jobs:
               present = set(indices)
               gaps = [b-a for a, b in zip(flips, flips[1:])
                       if all(k in present for k in range(a,b+1))]
+              if montage_phase:
+                  # One flip may fall on a capture boundary. All complete
+                  # intervals inside the shot must fit two video frames.
+                  if abs(2*len(flips) - len(indices)) > 2 or any(gap > 2 for gap in gaps):
+                      raise RuntimeError(f"Montage cadence {name}: {len(flips)} flips in "
+                                         f"{len(indices)} frames, longest gap {max(gaps, default=0)}")
               seconds = len(indices) / capture["video_rate_hz"]
               phase_cadence.append({
                   "phase": name, "cinema_tick_range": [low, high],

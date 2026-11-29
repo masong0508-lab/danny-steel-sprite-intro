@@ -6,14 +6,15 @@
  *        [--read-dialogue] (or use --seconds NUMBER instead of seconds)
  * Encode: python3 tools/encode_opening_film.py NEW_DIRECTORY
  *
- * The default is 34 seconds. Every emulated video interval is retained,
+ * The default is 38 seconds. Every emulated video interval is retained,
  * including repeated displayed pages. PPM pixels come from mGBA's completed
  * 240x160 video buffer, never from a host version of the game's renderer.
  * ELF symbols are read-only startup/verification probes. This tool neither
  * writes game memory nor loads a save, cheat, patch or user configuration.
  * By default only START, A (New Game), A (slot one), and releases are sent.
  * --read-dialogue adds six one-video-frame A taps after the cinematic clock
- * reaches 210,540,936,1266,1476,1656. Each tap advances one caption naturally;
+ * reaches 210,540, then film beats 720,1050,1260,1440 plus the full insert.
+ * Each tap advances one caption naturally;
  * none is sent on the final page. Clock continuity is checked throughout.
  * Audio is emulated normally but not included in this film.
  */
@@ -33,9 +34,11 @@
 #include <string.h>
 #include <sys/stat.h>
 
-enum { WIDTH=240, HEIGHT=160, KEY_A=1, KEY_START=8, DEFAULT_SECONDS=34,
+enum { WIDTH=240, HEIGHT=160, KEY_A=1, KEY_START=8, DEFAULT_SECONDS=38,
        DIALOGUE_STEPS=6 };
-static const unsigned dialogue_beats[DIALOGUE_STEPS]={210u,540u,936u,1266u,1476u,1656u};
+static const unsigned dialogue_beats[DIALOGUE_STEPS]={210u,540u,
+    720u+CINE_OPEN_INSERT_TICKS,1050u+CINE_OPEN_INSERT_TICKS,
+    1260u+CINE_OPEN_INSERT_TICKS,1440u+CINE_OPEN_INSERT_TICKS};
 typedef struct { uint32_t address, size; } Symbol;
 typedef struct { Symbol game, ticks, active, read, write, dropped; } Symbols;
 typedef struct {

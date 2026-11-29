@@ -186,7 +186,7 @@ static int build_camera(const char *path,unsigned frames,unsigned limit,void (*p
   unsigned f=k-1u;
   paint((uint8_t *)frame_words,f*2u);
   memset(hd_shared_frame,0xa5,HD_BYTES);
-  if(!pot_picture_unpack((uint8_t *)hd_shared_frame,(const uint32_t *)(void *)clip,f,frames,limit)||
+  if(!pot_picture_unpack((uint8_t *)hd_shared_frame,clip,bytes,f,frames,limit)||
      memcmp(hd_shared_frame,frame_words,HD_BYTES))goto done;
  }
  FILE *out=fopen(path,"wb");if(!out)goto done;
@@ -200,49 +200,98 @@ done:
  if(!ok)fputs("CAM1 generation, exact-pixel verification or camera budget failed\n",stderr);
  return (int)ok;
 }
-/* Prepaint only the street and stable actor. The actual runtime car
-   movement is never baked: each independent tick is composed through
-   the same masks, then compared to the live reference painter. */
-static int build_traffic(const char *path){
- uint8_t *bank=malloc(POT_TRAFFIC_BANK_BYTES);
- if(!bank)return 0;
- uint8_t *mask_base=bank+POT_TRAFFIC_PAN_FRAMES*POT_TRAFFIC_PLATE_BYTES;
- uint8_t *canvas=(uint8_t *)frame_words;
- int ok=0;
- for(unsigned pan=0;pan<POT_TRAFFIC_PAN_FRAMES;pan++){
-  uint8_t *mask=mask_base+pan*POT_TRAFFIC_MASK_BYTES;
-  montage_traffic_back(canvas,(int)pan);
-  for(unsigned i=0;i<POT_TRAFFIC_MASK_BYTES;i++)
-   mask[i]=(uint8_t)montage_shadow_at(canvas[POT_TRAFFIC_MASK_Y*HD_W+i]);
-  hd_rect(canvas,0,0,HD_W,HD_H,0u);
-  montage_traffic_foreground(canvas,(int)pan);
-  for(unsigned i=0;i<POT_TRAFFIC_MASK_BYTES;i++)
-   if(canvas[POT_TRAFFIC_MASK_Y*HD_W+i])mask[i]|=2u;
-  montage_traffic_back(canvas,(int)pan);montage_traffic_foreground(canvas,(int)pan);
-  memcpy(bank+pan*POT_TRAFFIC_PLATE_BYTES,canvas,POT_TRAFFIC_PLATE_BYTES);
- }
- for(unsigned t=0;t<CINE_OPEN_TRAFFIC_TICKS;t++){
-  /* Actual three procedural lanes must remain separated on screen. */
-  for(unsigned i=0;i<3u;i++)for(unsigned j=i+1u;j<3u;j++){
-   int a=montage_traffic_x(t,i),b=montage_traffic_x(t,j);
-   int wa=i?MONTAGE_CAR_W/2:MONTAGE_CAR_W,wb=j?MONTAGE_CAR_W/2:MONTAGE_CAR_W;
-   if(a<b?a+wa>b:b+wb>a)goto done;
+/* Only the encoder owns these search tables. The cartridge restores
+   aligned native words without another framebuffer or RAM dictionary. */
+typedef struct {uint32_t word,count;} TrafficWord;
+enum { TRAFFIC_WORD_LIMIT=4096, TRAFFIC_HASH_SIZE=8192 };
+static unsigned traffic_word_slot(uint32_t value,const TrafficWord *words,const uint16_t *hash){
+ unsigned h=(value^(value>>15))*2654435761u>>(32-13);
+ while(hash[h]&&words[hash[h]-1u].word!=value)h=(h+1u)&(TRAFFIC_HASH_SIZE-1u);
+ return h;
+}
+static int traffic_frequency(const void *pa,const void *pb){
+ const TrafficWord *a=pa,*b=pb;
+ if(a->count!=b->count)return a->count>b->count?-1:1;
+ return a->word<b->word?-1:a->word>b->word;
+}
+static unsigned traffic_encode_picture(uint8_t *packet,unsigned room,
+          const uint32_t *frame,const TrafficWord *words,const uint16_t *hash){
+ unsigned pos=0,used=0;
+ while(pos<ROTO_WORDS){
+  uint32_t value=frame[pos];
+  unsigned max=ROTO_WORDS-pos;if(max>56u)max=56u;
+  unsigned horizontal=0,vertical=0;
+  if(pos&&frame[pos-1u]==value){
+   while(horizontal<max&&frame[pos+horizontal]==value)horizontal++;
   }
-  pot_montage_traffic_reference(canvas,t);
+  if(pos>=HD_W/4u){
+   while(vertical<max&&frame[pos+vertical]==frame[pos+vertical-HD_W/4u])vertical++;
+  }
+  unsigned span=horizontal>=vertical?horizontal:vertical;
+  unsigned id=hash[traffic_word_slot(value,words,hash)]-1u;
+  if(used>=room)return 0;
+  if(span>=2u||(span==1u&&id>=128u)){
+   packet[used++]=(uint8_t)((horizontal>=vertical?143u:199u)+span);
+   pos+=span;
+  }else{
+   if(id>=128u){
+    if(used+1u>=room)return 0;
+    packet[used++]=(uint8_t)(128u+(id>>8));
+   }
+   packet[used++]=(uint8_t)id;pos++;
+  }
+ }
+ return used;
+}
+static int build_traffic(const char *path){
+ uint8_t *bank=malloc(POT_TRAFFIC_BANK_LIMIT),*canvas=(uint8_t *)frame_words;
+ TrafficWord *words=calloc(TRAFFIC_WORD_LIMIT,sizeof *words);
+ uint16_t *hash=calloc(TRAFFIC_HASH_SIZE,sizeof *hash);
+ unsigned count=0;int ok=0;
+ if(!bank||!words||!hash)goto done;
+ for(unsigned f=0;f<POT_TRAFFIC_FRAMES;f++){
+  pot_montage_traffic_reference(canvas,2u*f);
+  for(unsigned j=0;j<HD_BYTES;j++)if(canvas[j]>=64u)goto done;
+  for(unsigned j=0;j<ROTO_WORDS;j++){
+   uint32_t value=frame_words[j];unsigned slot=traffic_word_slot(value,words,hash);
+   if(!hash[slot]){
+    if(count==TRAFFIC_WORD_LIMIT)goto done;
+    words[count].word=value;hash[slot]=(uint16_t)++count;
+   }
+   words[hash[slot]-1u].count++;
+  }
+ }
+ qsort(words,count,sizeof *words,traffic_frequency);
+ memset(hash,0,TRAFFIC_HASH_SIZE*sizeof *hash);
+ uint32_t *head=(uint32_t *)(void *)bank;
+ head[0]=POT_TRAFFIC_MAGIC;head[1]=POT_TRAFFIC_FRAMES;head[3]=count;
+ for(unsigned j=0;j<count;j++){
+  head[POT_TRAFFIC_HEADER_BYTES/4u+j]=words[j].word;
+  hash[traffic_word_slot(words[j].word,words,hash)]=(uint16_t)(j+1u);
+ }
+ unsigned at=POT_TRAFFIC_HEADER_BYTES+4u*count;
+ for(unsigned f=0;f<POT_TRAFFIC_FRAMES;f++){
+  pot_montage_traffic_reference(canvas,2u*f);head[4u+f]=at;
+  unsigned n=traffic_encode_picture(bank+at,POT_TRAFFIC_BANK_LIMIT-at,frame_words,words,hash);
+  if(!n)goto done;
+  at+=n;
+ }
+ head[4u+POT_TRAFFIC_FRAMES]=at;head[2]=at;
+ for(unsigned f=POT_TRAFFIC_FRAMES;f;f--){
   memset(hd_shared_frame,0xa5,HD_BYTES);
-  pot_montage_traffic_from_cache((uint8_t *)hd_shared_frame,t,bank);
-  if(memcmp(hd_shared_frame,canvas,HD_BYTES))goto done;
-  for(unsigned i=0;i<HD_BYTES;i++)if(canvas[i]>=64u)goto done;
+  pot_montage_traffic_reference(canvas,2u*f-1u);
+  if(!pot_traffic_unpack((uint8_t *)hd_shared_frame,head,at,f-1u)||
+     memcmp(hd_shared_frame,canvas,HD_BYTES))goto done;
  }
  FILE *out=fopen(path,"wb");if(!out)goto done;
- int written=put(out,bank,POT_TRAFFIC_BANK_BYTES),closed=fclose(out);
+ int written=put(out,bank,at),closed=fclose(out);
  if(!written||closed){remove(path);goto done;}
- printf("Traffic plates: %u plates, %u bytes (limit %u), %u exact independently animated ticks\n",
-       POT_TRAFFIC_PAN_FRAMES,POT_TRAFFIC_BANK_BYTES,POT_TRAFFIC_BANK_LIMIT,CINE_OPEN_TRAFFIC_TICKS);
+ printf("Traffic TRF2: %u exact independent native pictures, %u dictionary words, %u bytes (limit %u)\n",
+        POT_TRAFFIC_FRAMES,count,at,POT_TRAFFIC_BANK_LIMIT);
  ok=1;
 done:
- free(bank);
- if(!ok)fputs("Traffic plate/mask equivalence failed\n",stderr);
+ free(hash);free(words);free(bank);
+ if(!ok)fputs("Traffic source picture, decoder equivalence or cache budget failed\n",stderr);
  return ok;
 }
 int main(int argc,char **argv){

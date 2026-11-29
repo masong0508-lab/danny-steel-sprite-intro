@@ -219,12 +219,18 @@ typedef struct {
     uint8_t neighborhood_cursor:4, terrain_style:4;
     uint8_t neighborhood_target;
 } Story;
-/* Reuse mutually exclusive transient editor bytes, not the save codec. */
+/* The transient editor bytes hold the insert clock during the opening.
+   The tab stores the tick pair plus one. Odd ticks flip the tag's low bit. */
 #define STORY_OPENING_INSERT_TAG 0xa7u
+static inline void story_opening_insert_set_elapsed(Story *s, unsigned elapsed){
+ if(elapsed>CINE_OPEN_INSERT_TICKS)elapsed=CINE_OPEN_INSERT_TICKS;
+ s->studio_tab=(uint8_t)(elapsed/2u+1u);
+ s->studio_cursor=(uint8_t)(STORY_OPENING_INSERT_TAG^(elapsed&1u));
+}
 static inline int story_opening_insert_elapsed(const Story *s){
- return s->cinema==CINE_OPEN&&s->dialogue&&s->page>=2u&&
-        s->studio_cursor==STORY_OPENING_INSERT_TAG&&s->studio_tab?
-        (int)s->studio_tab-1:-1;
+ if(s->cinema!=CINE_OPEN||!s->dialogue||s->page<2u||!s->studio_tab||
+    (s->studio_cursor|1u)!=STORY_OPENING_INSERT_TAG)return -1;
+ return 2*((int)s->studio_tab-1)+(int)(s->studio_cursor^STORY_OPENING_INSERT_TAG);
 }
 static inline int story_opening_insert_active(const Story *s){
  int elapsed=story_opening_insert_elapsed(s);

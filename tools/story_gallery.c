@@ -271,17 +271,26 @@ int main(int argc,char **argv){
  write_frame("05_story_arrival",&s,420);
  s.cinema_frame=660;s.page=1;
  write_frame("05d_potheads_dance",&s,660);
- s.page=2;s.studio_cursor=STORY_OPENING_INSERT_TAG;
- s.studio_tab=33u;s.cinema_frame=572u;
- write_frame("05e_potheads_gratitude",&s,572u);
- s.studio_tab=105u;s.cinema_frame=644u;
- write_frame("05ea_potheads_sun_reveal",&s,644u);
- s.studio_tab=131u;s.cinema_frame=670u;
- write_frame("05eb_potheads_sun_flash",&s,670u);
- s.studio_tab=(uint8_t)(CINE_OPEN_SUN_TICKS+18u+1u);s.cinema_frame=690u;
- write_frame("05ec_potheads_shadow_traffic",&s,690u);
- s.studio_tab=(uint8_t)(CINE_OPEN_SUN_TICKS+64u+1u);s.cinema_frame=736u;
- write_frame("05ed_potheads_traffic_rear",&s,736u);
+ s.page=2;
+ static const struct {unsigned tick;const char *name;} opening_inserts[]={
+  {80u,"05e_potheads_gratitude"},
+  {156u,"05ea_potheads_sun_reveal"},
+  {CINE_OPEN_SUN_TICKS-2u,"05eb_potheads_sun_flash"},
+  {CINE_OPEN_SUN_TICKS+40u,"05ec_potheads_shadow_traffic"},
+  {CINE_OPEN_SUN_TICKS+170u,"05ed_potheads_traffic_rear"},
+  {0u,"05ee_potheads_sign_first"},
+  {16u,"05ef_potheads_face_enters"},
+  {40u,"05eg_potheads_face_reveal"},
+  {140u,"05eh_potheads_before_sun"},
+  {176u,"05ei_potheads_readable_flare"},
+  {CINE_OPEN_SUN_TICKS+10u,"05ej_potheads_sedan_enters"},
+  {CINE_OPEN_INSERT_TICKS-2u,"05ek_potheads_last_traffic"}
+ };
+ for(unsigned i=0;i<sizeof opening_inserts/sizeof opening_inserts[0];i++){
+  story_opening_insert_set_elapsed(&s,opening_inserts[i].tick);
+  s.cinema_frame=(uint16_t)(540u+opening_inserts[i].tick);
+  write_frame(opening_inserts[i].name,&s,s.cinema_frame);
+ }
  s.studio_tab=s.studio_cursor=0u;
  s.cinema_frame=960;s.page=3;
  write_frame("05f_potheads_after_hours",&s,960);

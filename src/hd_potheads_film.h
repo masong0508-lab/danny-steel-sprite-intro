@@ -33,10 +33,12 @@ static void pot_film_live(uint8_t *p,unsigned t){
 }
 #if defined(DANNY_OPENING_CACHE) && defined(__arm__) && !defined(HOST_TEST)
 extern const uint32_t pot_film_cache_words[],pot_camera_cache_words[];
+extern const uint8_t pot_camera_cache_end[];
 static int pot_film_cached(uint8_t *p,unsigned t){
  return roto_cache_render(p,pot_film_cache_words,t,pot_scene_fixed,pot_film_live);
 }
 static int pot_camera_cached(uint8_t *p,unsigned t){
- return pot_camera_unpack(p,pot_camera_cache_words,t/2u);
+ unsigned bytes=(unsigned)((uintptr_t)pot_camera_cache_end-(uintptr_t)pot_camera_cache_words);
+ return pot_camera_unpack(p,pot_camera_cache_words,bytes,t/2u);
 }
 #endif

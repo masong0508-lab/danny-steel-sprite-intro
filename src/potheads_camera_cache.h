@@ -17,13 +17,19 @@ typedef uint32_t PotCameraWord __attribute__((may_alias));
 #else
 #define POT_CAMERA_CODE __attribute__((unused))
 #endif
-static POT_CAMERA_CODE int pot_picture_unpack(uint8_t *p,const uint32_t *clip,unsigned frame,
-                                     unsigned frames,unsigned limit){
- if(!clip||((uintptr_t)p&3u)||frame>=frames)return 0;
+static POT_CAMERA_CODE int pot_picture_unpack(uint8_t *p,const void *bank,unsigned bytes,
+                                     unsigned frame,unsigned frames,unsigned limit){
+ if(!p||!bank||(((uintptr_t)p|(uintptr_t)bank)&3u)||
+    bytes<16u||bytes>limit||frame>=frames)return 0;
+ const uint32_t *clip=bank;
  unsigned count=clip[2];
- if(clip[0]!=POT_CAMERA_MAGIC||clip[1]!=frames||!count||count>65535u||
-    clip[3]!=16u+16u*count+2u*frames*POT_CAMERA_BLOCKS||
-    clip[3]>limit)return 0;
+ if(clip[0]!=POT_CAMERA_MAGIC||clip[1]!=frames||clip[3]!=bytes||
+    !count||count>65535u)return 0;
+ /* The linked bank ends immediately after the final map, before alignment. */
+ unsigned map_start=16u+16u*count;
+ unsigned frame_bytes=2u*POT_CAMERA_BLOCKS;
+ if(map_start>bytes||frames>UINT32_MAX/frame_bytes||
+    frames*frame_bytes!=bytes-map_start)return 0;
  const PotCameraWord *dict=(const PotCameraWord *)(clip+4u);
  const PotCameraIndex *map=(const PotCameraIndex *)(dict+count*4u)+frame*POT_CAMERA_BLOCKS;
  PotCameraWord *out=(PotCameraWord *)(void *)p;
@@ -35,6 +41,6 @@ static POT_CAMERA_CODE int pot_picture_unpack(uint8_t *p,const uint32_t *clip,un
  hd_rect(p,0,135,HD_W,25,HD_INK);
  return 1;
 }
-static inline int pot_camera_unpack(uint8_t *p,const uint32_t *clip,unsigned frame){
- return pot_picture_unpack(p,clip,frame,POT_CAMERA_FRAMES,POT_CAMERA_LIMIT);
+static inline int pot_camera_unpack(uint8_t *p,const uint32_t *clip,unsigned bytes,unsigned frame){
+ return pot_picture_unpack(p,clip,bytes,frame,POT_CAMERA_FRAMES,POT_CAMERA_LIMIT);
 }

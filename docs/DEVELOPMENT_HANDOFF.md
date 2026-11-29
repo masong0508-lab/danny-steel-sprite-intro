@@ -1,10 +1,81 @@
 # Danny Steele — active development handoff
 
-**Updated:** 2026-11-28 (America/Chicago). Read this file first when resuming in a new chat.
+**Updated:** 2026-11-29 (America/Chicago). Read this file first when resuming in a new chat.
 This is a persistent source-controlled handoff, not a claim that the
 entire game or every cutscene is complete.
 
-## Current expansion — The Lending Shelf
+## Current pass — source-paced opening cutscenes
+
+The user reiterated direct publication to **main**, with emphasis on cutscenes
+and rotoscoping. This pass starts from `093f13b` and keeps the Lending Shelf
+and all recovered game content. Read [source-paced cutscenes](SOURCE_PACED_CUTSCENES.md)
+for source provenance, timing, art decisions, cache format and limitations.
+
+Both original insert clips were recovered and decoded: `3791.mp4` has 90
+pictures and `3788.mp4` has 103. The complete dance source was also recovered
+and its expected SHA-256 verified. Private footage and analysis frames remain
+outside public source. The sun insert now lasts 180 ticks, traffic 206, for
+approximately their original three-second and three-and-a-half-second pace.
+
+The opening restores the large sign-first crop and Danny's face entering from
+the left. Head/hood and cardboard use independent measured camera transforms,
+including early rotation. Veiling glare keeps the glasses, beard and hood
+readable; a final authored flash remains. The traffic composition follows one
+large silver sedan from its side and near wheel into a receding rear, with
+continuous curb/shadow motion and late street context. It does not repeat a
+three-car cycle. This is source-guided game art, not pixel-exact video.
+
+The longer insert uses a bounded nine-bit clock in the existing transient
+editor bytes. It preserves exact dance-clock hold/resume through elapsed
+255/256, pause, fast A, B/A+B, and even a long read that saturates scene time.
+The opening reserves the insert's 386 ticks below its raw clock ceiling;
+other scenes and work shifts retain their ceilings. Story stays 62 bytes and
+all persistent save layouts remain unchanged.
+
+TRF2 restores independent traffic pictures using four-pixel dictionary words
+directly in the existing buffer. The selected Thumb decoder was measured on
+the GBA after slower LZ4 and ARM alternatives were rejected. Cache bytes are
+dance 872,060; camera 896,928; sun 720,404; traffic 295,633. The first two are
+byte-identical to the preceding release; all four limits remain unchanged.
+Static IWRAM remains 24,328 bytes and EWRAM 190,768 bytes. No framebuffer or
+palette was added.
+
+Final local integration passed all 75 host workflow groups. Its 38.006-second
+actual-ROM capture contains all 180 sun and 206 traffic video frames: 90 and
+103 flips respectively, each with two-VBlank intervals (29.864 flips/s).
+All 268 previous gallery names remain, 264 native frames are byte-identical,
+four montage pictures intentionally change, and seven new views are added.
+The 120 dance keys, complete choreography, source crop and authored roll stay
+unchanged. All three endings, rescue, Spare Chair, Lending Shelf, 28 workshops,
+42 rounds, studio and 192 worlds remain available.
+
+Independent review approved the clock and traffic tasks and the complete
+correction wave. All 180 live sun ticks now match the 90 cached pictures;
+both CAM1 callers validate the actual linked bank length before decoding.
+Targeted malformed-bank tests also passed with address/undefined-behavior
+sanitizers. The capture job now enforces the two-VBlank cadence and rejects
+the measured slower decoder, a three-frame gap, excess flips or an incomplete
+phase. No review finding remains deferred.
+
+The final local ROM is 6,532,804 bytes, SHA-256
+`a427280e91f44a88345001226fd5ad9155db807c8fcd3f32eaf230ff2c9f5134`.
+Its matching-ELF capture records zero dropped input samples and all seven
+dialogue pages. The ordinary-input runtime probe reports zero failures or
+emulator errors. Exact-source main workflows and the official released
+artifact identity remain the publication gate; the preceding ROM must not
+be labeled as this new release.
+
+### Next development priority
+
+Use the recovered dance source to refine the difficult inverted and final
+right-cropped floor silhouettes while preserving measured support contacts,
+timing and cropping. In particular, review the observed narrow waist exposure
+before adding any pose-specific material contour. Keep the live/cached pixel
+checks, measured cartridge cadence and existing memory budgets. Overhead and
+moving first-person performance remain separate measured limitations; this
+cutscene pass makes no all-game 30 FPS claim.
+
+## Previous expansion — The Lending Shelf
 
 The user requested future updates directly on **main**, with continued
 expansion and optimization. `AGENTS.md` records that policy. Local preparation

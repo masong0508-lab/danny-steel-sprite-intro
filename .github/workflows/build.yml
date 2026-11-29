@@ -215,6 +215,16 @@ jobs:
         run: |
           gcc -std=c11 -O2 -Wall -Wextra -Werror -Wno-unused-function -Isrc src/hd_canvas.c tests/potheads_sign_body_raster_test.c -o /tmp/danny_sign_body_raster
           /tmp/danny_sign_body_raster
+      - name: Verify source-paced reveal, independent board, readable glare and smooth traffic
+        run: |
+          gcc -std=c11 -O2 -Wall -Wextra -Werror -Isrc src/story.c src/studio.c tests/opening_insert_clock_test.c -o /tmp/danny_insert_clock
+          /tmp/danny_insert_clock
+          gcc -std=c11 -O2 -Wall -Wextra -Werror -Wno-unused-function -Isrc src/hd_canvas.c src/roto_codec.c tests/potheads_sun_reveal_test.c -o /tmp/danny_sun_reveal
+          /tmp/danny_sun_reveal
+          gcc -std=c11 -O2 -Wall -Wextra -Werror -Isrc src/hd_canvas.c tests/potheads_camera_cache_bounds_test.c -o /tmp/danny_camera_bounds
+          /tmp/danny_camera_bounds
+          gcc -std=c11 -O2 -Wall -Wextra -Werror -Wno-unused-function -Isrc src/hd_canvas.c src/roto_codec.c tests/montage_traffic_test.c -o /tmp/danny_traffic
+          /tmp/danny_traffic
       - name: Validate full Potheads dance, floor contacts, source crop and captions
         run: |
           gcc -std=c11 -O2 -Wall -Wextra -Werror -Isrc \

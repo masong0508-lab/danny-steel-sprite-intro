@@ -1,5 +1,10 @@
 # Potheads opening: full reference motion
 
+**Current source-paced insert:** [November 29 cutscene refinement](SOURCE_PACED_CUTSCENES.md)
+restores the sign-first reveal and full-pace sun/traffic shots. The source
+dance described below is retained; the active handoff records its verified
+release and current camera/insert timing.
+
 ## Character and place
 
 Danny Steele works as Potheads' banana-costumed sidewalk signholder. He does
