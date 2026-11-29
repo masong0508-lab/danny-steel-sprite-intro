@@ -484,7 +484,10 @@ static void pot_costume_bevel(const PotJoint suit[7],PotJoint rounded[8]){
  rounded[5]=pot_costume_mix(suit[4],suit[5],2);
  rounded[6]=suit[5];rounded[7]=suit[6];
 }
-static void pot_tunic(uint8_t *p,const PotCamera *c,const PotPose *pose,int source_cloth){
+#include "potheads_floor_render.h"
+static void pot_tunic(uint8_t *p,const PotCamera *c,const PotPose *pose,int source_cloth,
+                      const PotFloorSample *floor){
+ if(floor->weight==16u){pot_floor_costume(p,c,floor,0,0,0);return;}
  unsigned body=(1u<<POT_LSHOULDER)|(1u<<POT_RSHOULDER)|(1u<<POT_LHIP)|(1u<<POT_RHIP);
  if((pose->located&body)!=body)return;
  PotJoint ls=pose->joint[POT_LSHOULDER],rs=pose->joint[POT_RSHOULDER];
@@ -494,7 +497,7 @@ static void pot_tunic(uint8_t *p,const PotCamera *c,const PotPose *pose,int sour
  PotJoint down=pot_direction(shoulder,hip),across={down.y,-down.x};
  if((ls.x-rs.x)*across.x+(ls.y-rs.y)*across.y<0){across.x=-across.x;across.y=-across.y;}
  PotJoint chest[4]={ls,rs,rh,lh};
- pot_cloth(p,c,chest,4u,HD_ROAD,1);
+ if(!floor->weight)pot_cloth(p,c,chest,4u,HD_ROAD,1);
  if(source_cloth>=0)return; /* Source contour is drawn after the articulated limbs. */
  /* Loose cloth falls screen-down during inversion, exposing the dark
     shirt/waist; it does not remain a rigid upright banana silhouette. */
@@ -519,7 +522,7 @@ static void pot_tunic(uint8_t *p,const PotCamera *c,const PotPose *pose,int sour
   pot_local(low_right,across,down,-fold_width,3),hem,
   pot_local(low_left,across,down,fold_width,3),pot_local(ls,across,down,fold_width+1,5)};
  PotJoint rounded[8];pot_costume_bevel(suit,rounded);
- pot_cloth(p,c,rounded,8u,HD_GOLD,0);
+ if(!floor->weight)pot_cloth(p,c,rounded,8u,HD_GOLD,0);
  /* Inset each cross-section of the light plane along the matching
     costume edge. It shares the rounded hem instead of projecting
     a second, sharper triangle out of the main silhouette. */
@@ -528,6 +531,14 @@ static void pot_tunic(uint8_t *p,const PotCamera *c,const PotPose *pose,int sour
   pot_costume_mix(rounded[2],rounded[7],1),pot_costume_mix(rounded[3],rounded[6],1),
   pot_costume_mix(rounded[4],rounded[5],1),pot_costume_mix(rounded[5],rounded[4],2),
   pot_costume_mix(rounded[6],rounded[3],2),pot_costume_mix(rounded[7],rounded[2],2)};
+ if(floor->weight){
+  PotPoint base[8],lit[8],shirt[6];
+  PotJoint body_points[6]={ls,pot_mid(ls,rs),rs,rh,pot_mid(rh,lh),lh};
+  for(unsigned i=0;i<6u;i++)shirt[i]=pot_actor_point(c,body_points[i]);
+  for(unsigned i=0;i<8u;i++){base[i]=pot_actor_point(c,rounded[i]);lit[i]=pot_actor_point(c,light[i]);}
+  pot_floor_costume(p,c,floor,shirt,base,lit);
+  return;
+ }
  pot_cloth(p,c,light,8u,HD_LAMP,0);
  hem=pot_mid(rounded[4],rounded[5]);
  /* A central folded seam follows the torso and its gravity-driven hem,
@@ -620,28 +631,13 @@ static void pot_pelvis(uint8_t *p,const PotCamera *c,const PotPose *pose){
 /* Authored continuation after the final measured source key. First
    compress the grounded pose, then rotate and translate the remaining
    visible upper body out of view. Never synthesize cropped-out legs. */
-static void pot_exit_roll(PotPose *pose,unsigned t){
- static const int16_t rotation[9][2]={
-  {256,0},{251,50},{237,98},{213,142},{181,181},
-  {142,213},{98,237},{50,251},{0,256}
- };
- if(t>CINE_OPEN_ROLL_TICKS)t=CINE_OPEN_ROLL_TICKS;
- unsigned pivot=t>32u?32u:t;
- unsigned i=pivot/4u,n=pivot%4u;
- int co=rotation[i][0],si=rotation[i][1];
- if(i<8u){co=pot_trace_lerp(co,rotation[i+1u][0],n,4u);
-          si=pot_trace_lerp(si,rotation[i+1u][1],n,4u);}
- unsigned travel=t>12u?t-12u:0u;
- int shift=(int)(travel*travel/32u);
- int squash=(int)(t<16u?t:16u);
- PotJoint palm=pose->contact[3];
+static void pot_exit_roll(PotPose *pose,const PotRoll *r,unsigned t){
+ PotPoint palm={pose->contact[3].x,pose->contact[3].y};
  for(unsigned j=0;j<POT_JOINTS;j++)if(pot_has(pose,j)){
-  int x=pose->joint[j].x-palm.x,y=pose->joint[j].y-palm.y;
-  y=y*(64-squash)/64;
-  PotJoint q={palm.x+pot_set_round(x*co-y*si,256)+shift,
-              palm.y+pot_set_round(x*si+y*co,256)};
-  if((pose->boundary&(1u<<j))&&pose->joint[j].x>=113&&q.x<113)q.x=113;
-  pose->joint[j]=q;
+  PotPoint src={pose->joint[j].x,pose->joint[j].y};
+  PotPoint q=pot_roll_point(src,palm,r,r->shift);
+  if((pose->boundary&(1u<<j))&&src.x>=113&&q.x<113)q.x=113;
+  pose->joint[j]=(PotJoint){q.x,q.y};
  }
  if(t>12u)pose->contact_mask=0u;
 }
@@ -657,12 +653,18 @@ static void pot_dancer(uint8_t *p,const PotCamera *c,unsigned t){
     source-only and partially installed matte builds. Floor staging below
     also uses this clock so a leg cannot switch depth ahead of its pose. */
  source=pot_source_pose_tick(source,cloth_frame,leg_frame,upper_frame);
- pot_render_sample(source,&pose,cloth_frame>=0||leg_frame>=0||upper_frame>=0);
+ int measured_matte=cloth_frame>=0||leg_frame>=0||upper_frame>=0;
+ pot_render_sample(source,&pose,measured_matte);
+ PotFloorSample floor={0};
+ if(!measured_matte)pot_floor_sample(&floor,source);
  if(roll){
   cloth_frame=leg_frame=upper_frame=-1;
   if(roll>=CINE_OPEN_ROLL_TICKS){pot_bag_draw(p,c,&pose);return;}
   /* Hold the last measured key for the first even cached sample. */
-  pot_exit_roll(&pose,roll-1u);
+  floor.roll=pot_roll_transform(roll-1u);
+  const PotCamera settled=pot_camera(CINE_OPEN_DESCENT_TICKS);
+  floor.palm=pot_actor_point(&settled,pose.contact[3]);
+  pot_exit_roll(&pose,&floor.roll,roll-1u);
  }
  unsigned sign=pose.flags&3u;
  for(unsigned i=0;i<4u;i++)if(pose.contact_mask&(1u<<i)){
@@ -687,15 +689,33 @@ static void pot_dancer(uint8_t *p,const PotCamera *c,unsigned t){
   pot_pelvis(p,c,&pose);
   if(!floor_work)pot_leg(p,c,&pose,near_leg);
  }else if(!floor_work)pot_source_leg_draw(p,c,leg_frame);
- if(upper_frame<0)pot_tunic(p,c,&pose,cloth_frame);
- pot_head(p,c,&pose);
+ /* In the inversion the hanging shoulder cuff overlaps the upper sleeve.
+    During the final crop the raised near sleeve passes in front instead. */
+ int arm_behind_cloth=floor.weight>=10u&&source<690u;
+ if(arm_behind_cloth)pot_arm(p,c,&pose,near_arm);
+ int bag_behind_cloth=floor.weight&&pose.bag_state==POT_BAG_ATTACHED;
+ if(bag_behind_cloth)pot_bag_draw(p,c,&pose);
+ /* A head inferred behind the raised shoulder can still contribute its
+    visible fringe, but its face must not paint over the measured fabric. */
+ int inferred_head=(pose.inferred&(1u<<POT_HEAD))!=0u;
+ int rear_head=((pose.flags>>POT_FACING_SHIFT)&3u)==3u;
+ int head_under_cuff=floor.weight>=10u&&
+     ((source<=670u&&(inferred_head||rear_head))||(source>=1000u&&inferred_head));
+ if(head_under_cuff)pot_head(p,c,&pose);
+ if(upper_frame<0)pot_tunic(p,c,&pose,cloth_frame,&floor);
+ if(!head_under_cuff)pot_head(p,c,&pose);
+ if(source>670u&&source<674u)
+  pot_floor_fold(p,c,&floor,pot_floor_passing_cuff,
+                 sizeof pot_floor_passing_cuff/sizeof *pot_floor_passing_cuff);
  if(floor_work){
   if(leg_frame>=0)pot_source_leg_draw(p,c,leg_frame);
   else pot_leg(p,c,&pose,near_leg);
  }
  int front_sign=sign&&(pose.flags&POT_SIGN_FRONT);
- if(pose.bag_state!=POT_BAG_RESTING&&(upper_frame<0||front_sign))pot_bag_draw(p,c,&pose);
- if(upper_frame<0)pot_arm(p,c,&pose,near_arm);
+ if(!bag_behind_cloth&&pose.bag_state!=POT_BAG_RESTING&&(upper_frame<0||front_sign))pot_bag_draw(p,c,&pose);
+ if(upper_frame<0&&!arm_behind_cloth)pot_arm(p,c,&pose,near_arm);
+ pot_floor_fold(p,c,&floor,pot_floor_sleeve_binding,
+                sizeof pot_floor_sleeve_binding/sizeof *pot_floor_sleeve_binding);
  if(cloth_frame>=0)pot_source_cloth_draw(p,c,cloth_frame);
  if(front_sign)pot_sign_draw(p,c,&pose);
  // Source matte contains only visible sleeve/skin pixels, including

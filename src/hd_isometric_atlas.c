@@ -532,10 +532,51 @@ void iso_aligned_row(uint8_t *out,const uint8_t *src,unsigned inset){
  if(n>4u)words[4]=ink[4];
  if(n>5u)words[5]=ink[5];
 }
-/* The infrequent side crop stays in cartridge code so the hot aligned
-   stamp fits in IWRAM alongside gameplay, audio, and the interrupt code. */
+/* The stationary camera projects its two edge columns to the same
+   four X origins in every town. With a full vertical extent all source
+   offsets, destination offsets and transfer widths are constants. */
+static inline __attribute__((always_inline))
+void iso_crop_row(uint8_t *first_row,const uint8_t *face,int px,int row){
+ int inset=row<8?16-row*2:(row-7)*2;
+ int lo=inset> -px?inset:-px;
+ int hi=32-inset<HD_W-px?32-inset:HD_W-px;
+ if(lo>=hi)return;
+ /* Compute the in-bounds screen column before forming a pointer.
+    Both cropped edges are even and px is a multiple of four. */
+ uint8_t *out=first_row+(row-1)*HD_W+(px+lo);
+ const uint8_t *src=face+row*32+lo;
+ if(lo&2){
+  *(volatile IsoHalf *)(void *)out=*(const IsoHalf *)(const void *)src;
+  out+=2;src+=2;lo+=2;
+ }
+ #pragma GCC unroll 8
+ for(int i=0;i<(hi-lo)/4;i++)
+  ((volatile IsoWord *)(void *)out)[i]=((const IsoWord *)(const void *)src)[i];
+ if(hi&2){
+  int last=hi-lo-2;
+  *(volatile IsoHalf *)(void *)(out+last)=*(const IsoHalf *)(const void *)(src+last);
+ }
+}
+
+static inline __attribute__((always_inline))
+void iso_crop_face(uint8_t *first_row,const uint8_t *face,int px){
+ #pragma GCC unroll 14
+ for(int row=1;row<=14;row++)iso_crop_row(first_row,face,px,row);
+}
+
+/* Keep these edge copies in ROM; the aligned interior stamp remains
+   in IWRAM. Arbitrarily positioned/clipped callers use the general loop. */
 static __attribute__((noinline)) void iso_tile_edge(uint8_t *p,const uint8_t *src,
                                                    int px,int py,int first,int last){
+ if(first==1&&last==15&&(((uintptr_t)p|(uintptr_t)src)&3u)==0u){
+  uint8_t *row=p+(py+1)*HD_W;
+  switch(px){
+   case -24:iso_crop_face(row,src,-24);return;
+   case -8:iso_crop_face(row,src,-8);return;
+   case HD_W-24:iso_crop_face(row,src,HD_W-24);return;
+   case HD_W-8:iso_crop_face(row,src,HD_W-8);return;
+  }
+ }
  for(int y=first;y<last;y++){
   int lo=y<8?16-y*2:(y-7)*2;
   int start=px+lo,width=32-lo*2,cut=0;

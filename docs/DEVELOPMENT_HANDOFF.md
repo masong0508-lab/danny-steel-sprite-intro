@@ -4,7 +4,76 @@
 This is a persistent source-controlled handoff, not a claim that the
 entire game or every cutscene is complete.
 
-## Current pass — source-paced opening cutscenes
+## Current pass — floor materials and faster town rendering
+
+The user's continuation starts from main
+`5d49db9af6919472cdb37fd4aaf28e5c7d9ac0c2` and retains direct-to-main
+publication. This pass improves two difficult dance intervals and the measured
+town renderer. Read [floor materials](FLOOR_MATERIALS.md) and the newest section
+of [cartridge performance evidence](GBA_PERFORMANCE_GATE.md) for the details.
+
+The source-guided yellow cuff now hangs around the inverted shoulders, with
+its underside, dark shirt and observed waist exposure painted separately.
+The final right-cropped hip has a finite visible trouser contour, and the
+raised sleeve and binding remain connected through the original roll. The
+first held picture equals the last measured pose. Independent visual review
+caught and corrected the face becoming hidden for too long: source frame 335
+stays covered, 336 shows a partial face, and 337 reveals the face again. The
+19 native material windows and the original support, crop and roll checks
+pass. No original joint, sign, caption or timing key changed. Original private
+footage and analysis masks remain outside public source.
+
+The town optimization batches the four common side-clipped diamond spans,
+with the old path retained for other positions and alignments. Independent
+tests match 64,064 material fixtures, 26,880 full scenes and 412 boundary
+fixtures. At 30 corresponding actual-ROM game ticks, all 1,152,000 framebuffer
+bytes match. The isolated change saves an average 101,537 cycles per draw,
+9.874%. The final combined cartridge presents the tested storefront every
+four video frames instead of five, **14.932 versus 11.946 page changes/s**.
+Opening, stationary first-person and walking first-person windows remain
+29.764, 28.968 and 15.031 respectively. These are mGBA 0.10.2 measurements
+for documented routes, with no all-game 30 FPS or physical-hardware claim.
+
+All 275 prior gallery names remain; 270 pictures are byte-identical and five
+floor/roll pictures intentionally change. Four new views bring the gallery
+to 279 pictures. All 892 live film pictures outside the two edited intervals
+match the baseline byte for byte. The optional source-matte combinations
+retain their precedence and previous pixels. All three endings, rescue,
+Spare Chair, Lending Shelf, 28 workshop rooms, 42 rounds, studio and 192 worlds
+remain. Story is 62 bytes; main save versions 1–5, workshop sidecar v2 and
+studio records keep their layouts.
+
+The final ordinary local cartridge uses **24,328 bytes static IWRAM** and
+**190,768 bytes EWRAM**, within the unchanged limits. The dance cache is
+875,660 bytes; camera 896,928, sun 720,404 and traffic 295,633. The last three
+banks are byte-identical to the prior release. All 572 baked dance pictures,
+1,072 presented pictures, 28 cue recoveries and 32 bounded catch-up replays
+pass the cache/live checks. The final 38.005943-second actual-ROM capture
+reaches all seven captions, with zero dropped inputs, no memory writes and
+no emulator errors. Sun retains 90 pictures in 180 video frames and traffic
+103 in 206, each with a two-video-frame complete interval.
+
+### Publication status
+
+Both isolated task reviews approve the final code with no deferred findings.
+The final integrated revision passes all 76 host workflow groups, the ordinary
+devkitARM 16.1.0 build, RAM/cache checks, native gallery comparison and the
+actual-ROM runtime, presentation and complete-opening probes. Whole-change
+review and exact-source main workflows are the remaining release gates.
+The local candidate is not the download to deliver; verify the official
+ROM/ZIP/source/capture identities and replace this status with the published
+commit and artifact record.
+
+### Next development priority
+
+Refine the fast loose-flap turn around source frame 520 and the changing limb
+contours using the preserved source, contacts and crop. The material track is
+authored game art; that fast turn is still less exact than the slower poses.
+For performance, profile moving first-person rendering on the ordinary
+cartridge before choosing the next optimization. Its measured 15.031 page
+changes/s remains a concrete limit, separate from the improved town route.
+
+## Previous release — source-paced opening cutscenes
 
 The user reiterated direct publication to **main**, with emphasis on cutscenes
 and rotoscoping. This pass starts from `093f13b` and keeps the Lending Shelf

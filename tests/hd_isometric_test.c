@@ -78,8 +78,8 @@ static void verify_iso_copies(void){
  static uint8_t expected[HD_BYTES+132] __attribute__((aligned(4)));
  static uint8_t actual[HD_BYTES+132] __attribute__((aligned(4)));
  uint8_t original[32u*16u];
- const int xs[]={-33,-32,-31,-30,-29,-28,-27,-3,-2,-1,0,1,2,3,
-                 4,5,6,7,103,104,105,207,208,209,210,235,236,237,
+ const int xs[]={-33,-32,-31,-30,-29,-28,-27,-25,-24,-23,-9,-8,-7,-3,-2,-1,0,1,2,3,
+                 4,5,6,7,103,104,105,207,208,209,210,215,216,217,231,232,233,235,236,237,
                  238,239,240,241};
  const int ys[]={-16,-15,-14,-13,-1,0,1,70,145,146,157,158,159,160};
  unsigned cases=0;

@@ -3,6 +3,36 @@
    markers is byte-for-byte the original, including both scene traversals. */
 #define hd_isometric_draw reference_isometric_draw
 #define hd_iso_furniture_index_valid reference_furniture_index_valid
+#include "hd_isometric_atlas.h"
+#include <string.h>
+
+/* Capture the 26 authored materials using the unchanged interior stamp
+   whose original byte hashes are checked by hd_isometric_test.c. Crop
+   boundary tiles byte by byte so both scene painters cannot accidentally
+   agree on the same faulty optimized edge routine. Host test storage only. */
+static void reference_iso_tile(uint8_t *p,int px,int py,unsigned material){
+ if(px>=0&&px<=HD_W-32){
+  hd_iso_tile_detail(p,px,py,material);
+  return;
+ }
+ static _Alignas(4) uint8_t canvas[HD_BYTES];
+ static uint8_t art[26][16][32],ready[26];
+ if(material>=26)material=0;
+ if(!ready[material]){
+  memset(canvas,64,sizeof canvas);
+  hd_iso_tile_detail(canvas,0,0,material);
+  for(int y=0;y<16;y++)memcpy(art[material][y],canvas+y*HD_W,32);
+  ready[material]=1;
+ }
+ for(int y=0;y<16;y++){
+  if((unsigned)(py+y)>=HD_H)continue;
+  for(int x=0;x<32;x++){
+   unsigned ink=art[material][y][x];
+   if(ink!=64&&(unsigned)(px+x)<HD_W)p[(py+y)*HD_W+px+x]=(uint8_t)ink;
+  }
+ }
+}
+#define hd_iso_tile_detail reference_iso_tile
 /* Begin frozen painter. */
 #include "hd_canvas.h"
 #include "hd_isometric_atlas.h"

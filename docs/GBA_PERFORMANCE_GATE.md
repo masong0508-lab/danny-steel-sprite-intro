@@ -1,5 +1,74 @@
 # Danny Steel — runtime, rendering and release validation
 
+## Local ARM measurement of clipped diamond copies
+
+The next town pass specializes the four common horizontally clipped tile
+positions without changing their pixels. At the stationary Potheads storefront,
+the ordinary devkitARM 16.1.0 ROM now presents a completed page every four video
+frames instead of every five: **14.932 versus 11.946 page changes/s**, a 25%
+increase for this measured route. The opening and both first-person windows
+retain their earlier cadence. This is an mGBA 0.10.2 measurement, not a physical
+hardware result or an all-world frame-rate claim.
+
+Actual ARM instruction sampling identified the diamond detail painter and its
+ROM edge helper as about 31% of the measured overhead draw. The new helper
+batches the same contiguous visible bytes at x = -24, -8, 216 and 232, only
+when all painted rows are visible and the buffer is aligned. Other clipping
+positions and buffer alignments retain the existing path. It adds no work RAM,
+framebuffer, palette entry or game-state mutation.
+
+The local baseline is source `5d49db9af6919472cdb37fd4aaf28e5c7d9ac0c2`;
+the isolated renderer change is `ab67423b1d04154caf013395d4458f8ae0a0a3ea`.
+Both used the ordinary source-only Makefile, devkitARM 16.1.0 and identical
+opening-cache payloads.
+
+| Local cartridge | ROM bytes | ROM SHA-256 |
+| --- | ---: | --- |
+| Baseline | 6,532,804 | `a427280e91f44a88345001226fd5ad9155db807c8fcd3f32eaf230ff2c9f5134` |
+| Clipped diamond copies | 6,534,652 | `da9687789b5cee354493e9297b9d76b0738d81ad049247cbd921191f4dd6f8d6` |
+
+| Standard 600-video-frame window | Baseline page changes/s | Candidate page changes/s |
+| --- | ---: | ---: |
+| Opening | 29.764 | 29.764 |
+| Potheads storefront | 11.946 | 14.932 |
+| First person, stationary | 28.968 | 28.968 |
+| First person, walking | 15.031 | 15.031 |
+
+The read-only instruction observer followed the matching ELF entry and return
+addresses and checked the same Story position. The faster presentation changes
+the draw count: 119 complete baseline draws versus 150 candidate draws in the
+window. Consequently the existing paired `overhead_cycles` equal-call-count
+guard correctly refuses to pair these two runs. Collect each ROM's trace
+independently, then compare common game ticks, rather than pairing rows by
+index or weakening the guard.
+
+| Complete draws at the 30 shared game ticks | Minimum cycles | Mean cycles | Maximum cycles |
+| --- | ---: | ---: | ---: |
+| Baseline | 1,027,933 | 1,028,331.03 | 1,028,687 |
+| Clipped diamond copies | 926,395 | 926,793.97 | 927,149 |
+| Paired savings | 101,534 | 101,537.07 | 101,542 |
+
+The average saving is **9.874% per draw**. The
+[30 matching-tick readings](measurements/overhead-diamond-cycles.csv) cover
+ticks 965 through 1545 in steps of 20; their SHA-256 is
+`123f4a47fda69a5adfc13302699af14a68a30430faf4938c4572c4d0abf0c86e`.
+Every corresponding 38,400-byte framebuffer was also compared directly:
+**1,152,000 bytes matched**. An independent reviewer repeated this comparison.
+The concatenated pages in ascending tick order have SHA-256
+`b8b44afe1488284a239afe21df5cc9fd7bb948e344eded71b122755cf817b61d`
+for both runs; the CSV's FNV column is an additional diagnostic, not the
+byte-comparison procedure.
+
+The host checks cover 64,064 independent material-copy fixtures, including
+all 26 materials, four destination alignments, the four specialized x values
+and their immediate neighbors, and both vertical clip edges. A separately
+compiled frozen baseline and the checked-in scalar crop oracle both match all
+26,880 seeded scenes and 412 boundary fixtures. The atlas data and scene
+traversal are unchanged. Address and undefined-behavior sanitizers pass the
+primitive/scene suite. Static IWRAM remains 24,328/24,576 bytes and EWRAM
+190,768/196,608 bytes. The isolated optimization costs 1,848 additional ROM
+bytes; final combined-release sizes are recorded in the development handoff.
+
 ## Local ARM measurement of whole-building clipping
 
 Skipping fully offscreen buildings at the Potheads storefront reduced the

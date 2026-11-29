@@ -296,6 +296,10 @@ int main(int argc,char **argv){
  write_frame("05f_potheads_after_hours",&s,960);
  s.cinema_frame=1020;
  write_frame("05fa_potheads_inverted",&s,1020);
+ s.cinema_frame=CINE_OPEN_DANCE_TICK+640u;
+ write_frame("05fi_potheads_shoulder_cuff",&s,s.cinema_frame);
+ s.cinema_frame=CINE_OPEN_DANCE_TICK+650u;
+ write_frame("05fj_potheads_inverted_waist",&s,s.cinema_frame);
  s.cinema_frame=1100;s.page=4;
  write_frame("05fb_potheads_bridge",&s,1100);
  s.cinema_frame=1230;
@@ -304,6 +308,10 @@ int main(int argc,char **argv){
  write_frame("05fd_potheads_leg_sweep",&s,1350);
  s.cinema_frame=1470;s.page=6;
  write_frame("05fe_potheads_right_exit",&s,1470);
+ s.cinema_frame=CINE_OPEN_DANCE_TICK+1060u;
+ write_frame("05fk_potheads_cropped_hip",&s,s.cinema_frame);
+ s.cinema_frame=CINE_OPEN_DANCE_TICK+1080u;
+ write_frame("05fl_potheads_raised_sleeve",&s,s.cinema_frame);
  s.cinema_frame=CINE_OPEN_SOURCE_END;
  write_frame("05ff_potheads_final",&s,CINE_OPEN_SOURCE_END);
  s.cinema_frame=CINE_OPEN_SOURCE_END+12u;

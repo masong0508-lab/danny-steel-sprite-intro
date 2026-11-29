@@ -207,6 +207,11 @@ jobs:
         run: |
           gcc -std=c11 -O2 -Wall -Wextra -Werror -Isrc tests/potheads_continuity_test.c -o /tmp/danny_motion_continuity
           /tmp/danny_motion_continuity
+      - name: Verify source-observed floor materials, camera crop and roll continuity
+        run: |
+          gcc -std=c11 -O2 -Wall -Wextra -Werror -Wno-unused-function -Isrc \
+            tests/potheads_floor_material_test.c src/hd_canvas.c -o /tmp/danny_floor_materials
+          /tmp/danny_floor_materials
       - name: Verify every sign silhouette, measured arrow tip and grip bounds
         run: |
           gcc -std=c11 -O2 -Wall -Wextra -Werror -Wno-unused-function -Isrc src/hd_canvas.c tests/potheads_sign_geometry_test.c -o /tmp/danny_sign_geometry
@@ -516,6 +521,8 @@ jobs:
             'After the visit, return to the cafe for REFLECT or CAFE TIME. R notes remembers your choice.' \
             'Workshop doors: B WORKSHOP, or START then SELECT then R at the site. R on the street revisits.' \
             'Side stories: finish letter, BORE and Mara; START then SELECT; A tracks a site. A STORY on arrival.' \
+            'The Lending Shelf: after the letter, stamp and Mara promise, START then A opens the chapter guide.' \
+            'Completed workshop rounds and saved studio takes count toward the chapter; its reward is paid once.' \
             'ROM: danny_steel_title.gba' \
             'Run in mGBA or Pizza Boy GBA, with SRAM saves enabled (32 KB/Auto).' \
             'Title: START. Menu: D-pad (both axes), A or START select, B back.' \
