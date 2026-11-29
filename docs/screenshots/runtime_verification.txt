@@ -1,4 +1,4 @@
-Source commit: ebd9bf59555823879ab9b268e2dcd11585ade991
+Source commit: 762abb63779387cb35c792a188a8ceabd120a68e
 mGBA 0.10.2; read-only runtime verification, Story bytes=62
 PASS: built ROM exports its real input-queue counters
 PASS: New Game selects a valid generated layout
@@ -19,7 +19,7 @@ PASS: active Mode4 display survives the clock window
 PASS: one-frame A press advances exactly one dialogue page
 PASS: B reaches overhead town gameplay
 PASS: actual ROM capture saved
-town clock: video=600, processed=600, queue=2->2, accounted=600
+town clock: video=600, processed=600, queue=3->3, accounted=600
 PASS: clock window advances 600 emulated video frames
 PASS: input queue remains bounded
 PASS: processed plus queued ticks track video time

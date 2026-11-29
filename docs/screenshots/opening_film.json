@@ -1,18 +1,18 @@
 {
-  "source_commit": "ebd9bf59555823879ab9b268e2dcd11585ade991",
-  "source_rom_sha256": "1df9506d450da52d4285bf2e1c00248ce2a6f513282adda739684c231a7c767f",
-  "source_elf_sha256": "7de14371d24e346e2d4fbe3fcaa81799e620e512141a3deee1cb52b5d0489217",
+  "source_commit": "762abb63779387cb35c792a188a8ceabd120a68e",
+  "source_rom_sha256": "4b882242cd613d1f9ecf6bf6e6e0a716767a570d653d5f9de6e45a60a1e18e35",
+  "source_elf_sha256": "4a03bba609d02a4b5f6bbaa9885358c95af55040111485fbbb3290f05333eb74",
   "arm_build_toolchain": {
     "file": "arm_build_toolchain.txt",
-    "sha256": "7f047287939ff9b729ad08550570bc5e1bd562a99dcab486a07adba2b4bfc3ba",
-    "record": "Source commit: ebd9bf59555823879ab9b268e2dcd11585ade991\nDocker image reference: devkitpro/devkitarm\nImage ID: sha256:5850ea3193e95244827a1e38cf464a0e730d1b9cc7c276888ceed984cbe38912\nRepoDigests: [\"devkitpro/devkitarm@sha256:116afba8df8453961de2936ffab20dd441edf4d682856c1ec8b0e53d7ed0bbf5\"]\n\nARM compiler: /opt/devkitpro/devkitARM/bin/arm-none-eabi-gcc\narm-none-eabi-gcc (devkitARM) 16.1.0\nCopyright (C) 2026 Free Software Foundation, Inc.\nThis is free software; see the source for copying conditions.  There is NO\nwarranty; not even for MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.\n\n"
+    "sha256": "f4c20ee6d1996f475291542b6cafd931d4a0716dd0e06ef01bdfb408e474199c",
+    "record": "Source commit: 762abb63779387cb35c792a188a8ceabd120a68e\nDocker image reference: devkitpro/devkitarm\nImage ID: sha256:5850ea3193e95244827a1e38cf464a0e730d1b9cc7c276888ceed984cbe38912\nRepoDigests: [\"devkitpro/devkitarm@sha256:116afba8df8453961de2936ffab20dd441edf4d682856c1ec8b0e53d7ed0bbf5\"]\n\nARM compiler: /opt/devkitpro/devkitARM/bin/arm-none-eabi-gcc\narm-none-eabi-gcc (devkitARM) 16.1.0\nCopyright (C) 2026 Free Software Foundation, Inc.\nThis is free software; see the source for copying conditions.  There is NO\nwarranty; not even for MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.\n\n"
   },
   "capture": {
     "source": "mGBA completed GBA video scanout",
     "emulator_version": "0.10.2",
-    "rom_crc32": "90df37b0",
-    "elf_crc32": "818bd241",
-    "elf_rom_bytes_verified": 5370412,
+    "rom_crc32": "bad74954",
+    "elf_crc32": "8077654f",
+    "elf_rom_bytes_verified": 5388192,
     "elf_match_excludes_gbafix_header_bytes": [
       4,
       191
@@ -29,21 +29,21 @@
     "last_video_frame": 4005,
     "first_cinema_frame": 0,
     "last_cinema_frame": 2030,
-    "displayed_page_flips": 1001,
-    "changed_video_frames": 858,
+    "displayed_page_flips": 1000,
+    "changed_video_frames": 857,
     "first_dialogue_page": 0,
     "last_dialogue_page": 6,
     "read_dialogue": true,
     "dialogue_presses": 6,
     "dialogue_cues": [
-      150,
-      300,
-      480,
-      810,
-      1020,
-      1200
+      210,
+      540,
+      936,
+      1266,
+      1476,
+      1656
     ],
-    "max_cinema_clock_error_ticks": 1,
+    "max_cinema_clock_error_ticks": 0,
     "input_samples_dropped": 0,
     "game_memory_writes": false,
     "audio_included": false,
@@ -199,10 +199,10 @@
         240
       ],
       "range_end_exclusive": true,
-      "video_frames": 60,
+      "video_frames": 61,
       "page_flips": 30,
-      "seconds": 1.0045623779296846,
-      "page_flips_per_second": 29.863750284803004,
+      "seconds": 1.0213050842285127,
+      "page_flips_per_second": 29.374180608002952,
       "max_complete_flip_interval": 2
     },
     {
@@ -225,10 +225,10 @@
         990
       ],
       "range_end_exclusive": true,
-      "video_frames": 570,
-      "page_flips": 284,
-      "seconds": 9.543342590332005,
-      "page_flips_per_second": 29.758965196084393,
+      "video_frames": 569,
+      "page_flips": 283,
+      "seconds": 9.526599884033176,
+      "page_flips_per_second": 29.706296416869066,
       "max_complete_flip_interval": 3
     },
     {
@@ -302,7 +302,7 @@
   "sampling_note": "20/30 FPS derivatives sample source timestamps; their final hold can round by less than one output interval",
   "mp4": {
     "file": "opening.mp4",
-    "sha256": "81ea9da3b234d2b29353214d4cc326ca792a23f37d36cbe42c297402e9c8e851",
+    "sha256": "6e951756f2524ba161b23c03a48a330d406ec937190daee1b4c62ef1e29b573b",
     "requested_rate": "native",
     "video": {
       "codec_name": "h264",
@@ -316,7 +316,7 @@
   },
   "gif": {
     "file": "opening.gif",
-    "sha256": "db4a518d3a89fdff43ceb6b5d219115c8dc186950b3537a6236d7f7c7b92f02a",
+    "sha256": "540f92eb977775411975aeff92bf498408bda2c2c37c33fdba1c8ea6cfe98b7b",
     "requested_rate": "20",
     "video": {
       "codec_name": "gif",
