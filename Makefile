@@ -22,7 +22,7 @@ LDFLAGS := $(ARCH) -specs=gba.specs -Wl,-Map=$(TARGET).map
 SRC     := $(wildcard src/*.c)
 HDR     := $(wildcard src/*.h)
 INC     := $(wildcard src/*.inc)
-ART     := $(wildcard assets/neighborhood/*.bin)
+ART     := $(wildcard assets/neighborhood/*.bin assets/interiors/*.bin)
 HOST_CC ?= cc
 # The hidden World Tools menu is included in the ordinary cartridge;
 # access is handled by the pause-screen Konami sequence in story.c.

@@ -51,6 +51,7 @@ static void heading(uint8_t *p,const Story *s){
  hd_text(p,100,143,(story_brush_mode(s)||story_debug_survey(s))?"L CAMERA SELECT EXIT":"L CAMERA  START HELP",HD_STONE_LIT,1,0);
  if(story_rural(s->x,s->y))hd_land_status(p,s);
  else if(story_risk_available(s))hd_text(p,16,152,"B RISK OPTIONS",HD_STONE_LIT,1,0);
+ else if(story_neighborhood_at(s)>=0)hd_text(p,16,152,"B WORKSHOP",HD_LAMP,1,0);
  hd_text(p,158,152,story_neighborhood_revisit(s)>=0?"R REVISIT":"R NOTES",HD_STONE_LIT,1,0);
 }
 void hd_world_draw(uint8_t *p,const Story *s,unsigned frame){

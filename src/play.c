@@ -6,6 +6,7 @@
 #include "story_save.h"
 #include "rescue_save.h"
 #include "neighborhood_save.h"
+#include "interior_save.h"
 #include "terrain_save.h"
 #include "brush_save.h"
 #include "city_tour_save.h"
@@ -44,6 +45,10 @@ static unsigned presentation_scene(void){
 /* Shared musical language for Danny and BORE. The same cue is heard in the
    associated 2D/3D location and during its corresponding cinematic. */
 static unsigned scene_music_cue(void){
+    int room=story_interior_id(&game);
+    if(room>=0)return room==8?MUSIC_CUE_CLINIC:
+        (room==2||room==12)?MUSIC_CUE_ROOFTOP:
+        (room==7||room==9)?MUSIC_CUE_FARCE:MUSIC_CUE_STREETS;
     int panel=story_neighborhood_panel(&game);
     if(panel>=0){
         unsigned id=(unsigned)panel/3u;
@@ -132,6 +137,8 @@ void play_erase_slot(int slot){
         save_ram[STUDIO_EXT_OFFSET+slot*STUDIO_EXT_LEN+i]=0xFF;
     for(unsigned i=0;i<NEIGHBORHOOD_EXT_LEN;i++)
         save_ram[NEIGHBORHOOD_EXT_OFFSET+slot*NEIGHBORHOOD_EXT_LEN+i]=0xFF;
+    for(unsigned i=0;i<INTERIOR_EXT_LEN;i++)
+        save_ram[INTERIOR_EXT_OFFSET+slot*INTERIOR_EXT_LEN+i]=0xFF;
     for(unsigned i=0;i<TERRAIN_EXT_LEN;i++)
         save_ram[TERRAIN_EXT_OFFSET+slot*TERRAIN_EXT_LEN+i]=0xFF;
     for(unsigned i=0;i<BRUSH_EXT_LEN;i++)save_ram[BRUSH_EXT_OFFSET+slot*BRUSH_EXT_LEN+i]=0xFF;
@@ -162,6 +169,10 @@ static void write_save(void){
     neighborhood_save_encode(&game,neighborhood_bytes);
     for(unsigned i=0;i<NEIGHBORHOOD_EXT_LEN;i++)
         save_ram[NEIGHBORHOOD_EXT_OFFSET+game.slot*NEIGHBORHOOD_EXT_LEN+i]=neighborhood_bytes[i];
+    uint8_t interior_bytes[INTERIOR_EXT_LEN];
+    interior_save_encode(&game,interior_bytes);
+    for(unsigned i=0;i<INTERIOR_EXT_LEN;i++)
+        save_ram[INTERIOR_EXT_OFFSET+game.slot*INTERIOR_EXT_LEN+i]=interior_bytes[i];
     uint8_t terrain_bytes[TERRAIN_EXT_LEN];
     terrain_save_encode(&game,terrain_bytes);
     for(unsigned i=0;i<TERRAIN_EXT_LEN;i++)save_ram[TERRAIN_EXT_OFFSET+game.slot*TERRAIN_EXT_LEN+i]=terrain_bytes[i];
@@ -199,6 +210,8 @@ static void draw_hidden(int page){
         /* Full native-resolution Mirror Orchard arena, with physical
            240x160 ROM scenes and original three-lane game mechanics. */
         hd_arena_draw((u8*)hd_shared_frame,&game,(unsigned)clock_ticks);
+    }else if(game.activity==STORY_ACT_INTERIOR){
+        hd_interior_draw((u8*)hd_shared_frame,&game,(unsigned)clock_ticks);
     }else if(game.activity==STORY_ACT_STUDIO){
         hd_studio_draw((u8*)hd_shared_frame,&game,(unsigned)clock_ticks);
     }else if(native_map){
@@ -280,6 +293,11 @@ void play_enter(int want_load,int slot){
                 game.slot*NEIGHBORHOOD_EXT_LEN+i];
          (void)neighborhood_save_decode(&game,neighborhood_bytes);
         }
+        {uint8_t interior_bytes[INTERIOR_EXT_LEN];
+         for(unsigned i=0;i<INTERIOR_EXT_LEN;i++)
+            interior_bytes[i]=save_ram[INTERIOR_EXT_OFFSET+game.slot*INTERIOR_EXT_LEN+i];
+         (void)interior_save_decode(&game,interior_bytes);
+        }
         if(game.rescue_stage==STORY_RESCUE_LOST){
             /* LOST repurposes these already-persisted day bytes to count
                the hopeful phone chapter. In particular day zero is valid. */
@@ -335,12 +353,13 @@ static int play_tick(u16 keys){
     int was_editor=game.activity==STORY_ACT_STUDIO||game.activity==STORY_ACT_PAINT;
     unsigned prior_show=story_show_stage(&game),prior_target=game.neighborhood_target,prior_land=game.terrain_style;
     unsigned prior_brush=story_brush_revision(game.slot),prior_hike=story_hike_stage(game.slot);
+    uint16_t prior_workshops=game.interior_done;
     unsigned prior_seed=story_world_seed(),prior_tour=story_city_tour_stage(game.slot);
     story_tick(&game,keys);
-    /* Leaving the editor commits the edited arrangement immediately,
-       instead of waiting two seconds for the periodic SRAM checkpoint. */
+    /* Commit completed workshops before showing JOB SAVED. Finished
+       edits and progression milestones also bypass the periodic checkpoint. */
     if(game.dirty&&((was_editor&&game.activity!=STORY_ACT_STUDIO&&game.activity!=STORY_ACT_PAINT)||
-       prior_show!=story_show_stage(&game)||prior_target!=game.neighborhood_target||prior_land!=game.terrain_style||prior_brush!=story_brush_revision(game.slot)||prior_hike!=story_hike_stage(game.slot)||prior_seed!=story_world_seed()||prior_tour!=story_city_tour_stage(game.slot))){
+       prior_workshops!=game.interior_done||prior_show!=story_show_stage(&game)||prior_target!=game.neighborhood_target||prior_land!=game.terrain_style||prior_brush!=story_brush_revision(game.slot)||prior_hike!=story_hike_stage(game.slot)||prior_seed!=story_world_seed()||prior_tour!=story_city_tour_stage(game.slot))){
         write_save();save_cooldown=0;
     }
     if(game.quit){

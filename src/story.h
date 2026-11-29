@@ -86,6 +86,7 @@ enum { STORY_CHAIR_OFF, STORY_CHAIR_OFFER, STORY_CHAIR_PRACTICE,
    Its two tiny UI bytes remain transient; notes/order live in studio.c. */
 #define STORY_ACT_STUDIO 'Z'
 #define STORY_ACT_NEIGHBORHOOD 'N'
+#define STORY_ACT_INTERIOR 'I'
 #define STORY_NEIGHBORHOOD_COUNT 14u
 #define STORY_NEIGHBORHOOD_MASK 0x3fffu
 #define STORY_NEIGHBORHOOD_JOURNAL 0x20u
@@ -186,7 +187,8 @@ typedef struct {
     uint8_t dialogue, page, choice;
     uint8_t cooldown, prev_x, prev_y, anim, dirty;
     /* A separate, OPTIONAL quest: persisted independently of Danny's main story. */
-    uint8_t cult_stage, cult_pre_wins, cult_post_wins;
+    uint8_t cult_stage;
+    uint8_t cult_pre_wins:3, cult_post_wins:3; /* Three opponents per win mask. */
     /* Combat uses the existing bitmap. Only a few bytes of transient state. */
     uint8_t battle, cult_enemy, battle_choice, battle_lane, battle_focus;
     uint8_t battle_progress, battle_timer, battle_parry, battle_parry_cd, battle_guard;
@@ -196,18 +198,21 @@ typedef struct {
     uint8_t energy, spark, bond, work; /* saved resources */
     uint8_t song_steps, art_steps, project_style; /* SRAM v5; stages 0..4 */
     uint8_t activity, activity_choice; /* transient daily choice menu */
-    uint8_t studio_tab, studio_cursor; /* transient editor or tagged opening insert */
+    /* The studio, opening insert and workshops are mutually exclusive. */
+    union {uint8_t studio_tab, interior_room;};
+    union {uint8_t studio_cursor, interior_pos;};
     uint8_t bad_mask, rescue_stage; /* companion SRAM record */
     uint8_t risk_menu, risk_choice; /* confirmed ethical choices */
-    uint16_t day_frame, finale_frame;
     /* Cinematic shots are transient; saves retain story flags, not camera frames. */
     uint8_t cinema;
+    uint16_t day_frame, finale_frame;
     uint16_t cinema_frame;
     /* Low ten bits are hardware keys; bits 10..13 retain directions held
        through a chapter dismissal until those particular keys are released. */
     uint16_t old_keys;
     /* Independent companion save; tracked destination persists, cursor is transient. */
     uint16_t neighborhood_seen, neighborhood_right;
+    uint16_t interior_done;
     uint8_t neighborhood_cursor:4, terrain_style:4;
     uint8_t neighborhood_target;
 } Story;
@@ -348,6 +353,10 @@ const char *story_neighborhood_name(unsigned id);
 const char *story_neighborhood_option(unsigned id,unsigned right);
 int story_neighborhood_position(unsigned id,int *x,int *y);
 unsigned story_neighborhood_count(const Story *s);
+unsigned story_interior_count(const Story *s);
+int story_interior_id(const Story *s);
+char story_interior_tile(unsigned id,unsigned room,int x,int y);
+char story_interior_action(const Story *s);
 
 /* Deterministic enemy tells and waves: shared by logic, renderer and host tests. */
 int story_attack_lane(const Story *s, int beat);

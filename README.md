@@ -73,6 +73,12 @@ cartridge pixels. 84 new dialogue pages and the route, journal, and save
 logic bring the expansion beyond one MiB of new authored data and code.
 No extra framebuffer or image RAM. See [expansion details](docs/NEIGHBORHOOD_STORIES.md).
 
+Each site also has two rooms and a three-round workshop. At the door, press
+B when the street HUD shows **B WORKSHOP**. You can always enter by pressing
+START, SELECT, then R at the door, including sites with a B risk action.
+R on the street still opens notes or a neighborhood revisit.
+[Workshop locations and controls](docs/INTERACTIVE_INTERIORS.md)
+
 ## Playable chapter: Old Quarter
 
 The city is closing, the last bus is leaving, and Danny is trying to determine which pieces of yesterday are worth carrying into tomorrow. Read a letter from home, have the BORE Continuity Office validate your existence, and speak to Mara before deciding whether to board the bus or remain behind. Finishing the optional music and art objectives raises *primary-story* completion to 100%, while the Mirror Orchard investigation remains independent. The prose is intentionally a little sad beneath the bureaucracy and bad jokes; the BORE reference is a light crossover and does not attempt to rewrite the larger game's canon.

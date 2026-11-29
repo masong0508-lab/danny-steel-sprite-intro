@@ -73,6 +73,17 @@ jobs:
             src/hd_actor.c src/hd_special.c src/hd_overlay.c \
             tests/neighborhood_test.c -o /tmp/danny_neighborhood
           /tmp/danny_neighborhood
+      - name: Verify all playable rooms, workshop games, art, rewards and saves
+        run: |
+          node tools/build_interiors.js /tmp/danny-interiors
+          for f in assets/interiors/*.bin; do cmp "$f" "/tmp/danny-interiors/$(basename "$f")"; done
+          cmp src/interior_layout.h /tmp/danny-interiors/interior_layout.h
+          gcc -std=c11 -O2 -Wall -Wextra -Werror -Isrc -Itests \
+            src/story.c src/studio.c src/hd_canvas.c src/hd_world_atlas.c \
+            src/hd_interior.c src/story_save.c tests/interior_test.c -o /tmp/danny_interior_test
+          /tmp/danny_interior_test
+          gcc -std=c11 -O2 -Wall -Wextra -Werror -Isrc src/story.c src/studio.c tests/interior_entrance_test.c -o /tmp/danny_interior_entrances
+          /tmp/danny_interior_entrances
       - name: Validate native 240x160 title, city, dialogue and double-buffer-compatible upscale
         run: |
           gcc -std=c11 -O2 -Wall -Wextra -Werror -Isrc src/story.c src/studio.c src/hd_canvas.c src/hd_menu.c src/hd_world.c src/hd_isometric.c src/hd_isometric_atlas.c src/hd_facade_art.c src/hd_world_atlas.c src/hd_overlay.c src/menu_ink.c tests/hd_graphics_test.c -o /tmp/danny_native_graphics_test
@@ -475,6 +486,7 @@ jobs:
             'The Spare Chair: after the first clinic visit, visit Mara at the cafe to plan the next appointment.' \
             'Choose TAKE NOTES or WAIT OUTSIDE. Rehearse on the roof, answer the next-day call, then walk to the clinic.' \
             'After the visit, return to the cafe for REFLECT or CAFE TIME. R notes remembers your choice.' \
+            'Workshop doors: B WORKSHOP, or START then SELECT then R at the site. R on the street revisits.' \
             'Side stories: finish letter, BORE and Mara; START then SELECT; A tracks a site. A STORY on arrival.' \
             'ROM: danny_steel_title.gba' \
             'Run in mGBA or Pizza Boy GBA, with SRAM saves enabled (32 KB/Auto).' \
