@@ -1,0 +1,35 @@
+Source commit: 71e7ae531a1b95d81e62b0baf4b72970569aa44a
+mGBA 0.10.2, ROM CRC32 027bff2d, ELF CRC32 2d6a3bf5, 6456812 matching load bytes, 59.727500570 Hz
+relay-guide: video 3799, day 1:0, scene 0, page 0, flags 07
+relay-01-copy-menu: video 4096, day 1:0, scene 19, page 0, flags 07
+relay-01-copy-scene: video 4123, day 1:0, scene 19, page 0, flags 07
+relay-repair-room: video 4744, day 1:0, scene 0, page 0, flags 07
+relay-repair-result: video 5865, day 1:0, scene 0, page 4, flags 07
+relay-02-player-menu: video 5946, day 1:0, scene 19, page 0, flags 07
+relay-02-player-scene: video 5973, day 1:0, scene 19, page 0, flags 07
+relay-studio-edit: video 6297, day 1:0, scene 7, page 0, flags 07
+relay-03-master-menu: video 6945, day 1:0, scene 19, page 0, flags 0f
+relay-03-master-scene: video 6972, day 1:0, scene 19, page 0, flags 0f
+relay-annex-room: video 7458, day 1:0, scene 0, page 0, flags 0f
+relay-annex-result: video 8521, day 1:0, scene 0, page 4, flags 0f
+relay-04-credit-menu: video 8629, day 1:0, scene 19, page 0, flags 0f
+relay-04-credit-scene: video 8656, day 1:0, scene 19, page 0, flags 0f
+relay-post-room: video 9331, day 1:0, scene 0, page 0, flags 0f
+relay-post-result: video 10267, day 1:0, scene 0, page 4, flags 0f
+relay-05-venue-menu: video 10375, day 1:0, scene 19, page 0, flags 0f
+relay-05-venue-scene: video 10402, day 1:0, scene 19, page 0, flags 0f
+return-menu: video 10624, day 1:0, scene 0, page 0, flags 0f
+resumed-slot: video 11005, day 1:0, scene 0, page 0, flags 0f
+relay-park-room: video 11410, day 1:0, scene 0, page 0, flags 0f
+relay-park-result: video 12491, day 1:0, scene 0, page 4, flags 0f
+relay-06-shelf-menu: video 12572, day 1:0, scene 19, page 0, flags 0f
+relay-06-shelf-scene: video 12599, day 1:0, scene 19, page 0, flags 0f
+relay-first-listen: video 12707, day 1:0, scene 19, page 0, flags 0f
+relay-07-neighbors-menu: video 12761, day 1:0, scene 19, page 0, flags 0f
+relay-07-neighbors-scene: video 12788, day 1:0, scene 19, page 0, flags 0f
+relay-08-receipt-menu: video 13301, day 1:0, scene 19, page 0, flags 0f
+relay-08-receipt-scene: video 13328, day 1:0, scene 19, page 0, flags 0f
+relay-09-replay-menu: video 13841, day 1:0, scene 19, page 0, flags 0f
+relay-09-replay-scene: video 13868, day 1:0, scene 19, page 0, flags 0f
+relay-permanent-shelf: video 14003, day 1:0, scene 0, page 0, flags 0f
+PASS LENDING SHELF, OUR STREET / PARK, world 8, 117 walked tiles, slot 0, relay 38, workshop mask 0498; 12 real rounds, 4 saved takes, edited master, final-A handoffs, A+B/B cancellation, SRAM CRC, Load Game, one reward, replay; zero dropped input or emulator errors
