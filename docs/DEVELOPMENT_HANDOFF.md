@@ -38,17 +38,71 @@ oracle compares 26,880 full scenes and 412 clipping fixtures, including all
 192 worlds. No art bank, opening-cache payload, static RAM budget or traversal
 order changed. [Measurements and observer](GBA_PERFORMANCE_GATE.md).
 
-Local verification is complete for the chapter and isolated renderer:
-73 host groups passed, the final strengthened chapter tests passed, and the
-ordinary-input cartridge route completed all handoffs, immediate SRAM CRC,
-Load Game, edited-master recovery and replay. Both original Spare Chair
-routes and a relocated workshop were also replayed successfully. All 241
-previous gallery filenames remain; 240 frames are byte-identical, and the
-one intentional change is the six-row guide. Twenty-seven chapter captures
-are added. The combined source, independent reviews, main CI, and published
-ROM/package identity are the remaining release gates for this expansion.
-Until those gates are recorded below, the previous milestone remains the
-latest verified downloadable cartridge.
+### Verified main release
+
+Source commit **`71e7ae531a1b95d81e62b0baf4b72970569aa44a`** was pushed
+directly to main as a normal descendant of `dbdd7e0`. Its exact tree
+`bdb5c7dba25cd250e431097820ead2442b5b94cf` matches the reviewed local
+preparation. Both task reviews and the final integration review approved the
+change. The final review's wording correction distinguishes completed workshops
+from unsaved partial rounds.
+
+The source-specific [build workflow](https://github.com/masong0508-lab/danny-steel-sprite-intro/actions/runs/46227747385)
+passed **all 74 host groups**, the ordinary devkitARM build, unchanged static
+memory limits and packaging. The [mGBA capture workflow](https://github.com/masong0508-lab/danny-steel-sprite-intro/actions/runs/46227747410)
+also passed, including both Spare Chair routes, a relocated workshop, the
+complete opening and the new chapter. The source rotoscope files did not change;
+their conditional standalone workflow was not triggered, while their existing
+host and opening-capture checks remained in the required workflows.
+
+The actual cartridge chapter route uses ordinary inputs and read-only state
+observations. On world 8 it walked 117 tiles, solved all 12 workshop rounds,
+saved four studio takes with an edited note, chose OUR STREET / PARK, verified
+immediate CRC-tagged SRAM at each handoff, returned through the real menu and
+loaded the slot. It retained both choices, completed workshops and the edited
+master, then confirmed the receipt reward and reward-free replay. Final state
+is relay `0x38`, workshop mask `0x0498`. Both original companion choices also
+passed. The independent workshop probe used world 117, with the laundry moved
+to `(21,2)`, completed its three games twice and retained one reward after load.
+Runtime verification reports zero failures, dropped input or emulator errors.
+These are emulator and same-session menu-load checks; a physical handheld
+power-cycle has not been separately tested.
+
+All 241 previous gallery filenames remain. In the native host comparison,
+240 frames were byte-identical and the one intentional change was the six-row
+guide. The update adds 27 authored chapter captures plus actual-ROM captures
+and complete button/capture timelines. Gallery commit
+`1f7bdec838fa7e59a1338cef07f55613f8cd5d9b` records the exact source above.
+
+Publisher commit **`529f03c208aeb454576ffecc6cb62440dc50e760`** contains the
+fresh `dist/danny_steel_title.gba` and `dist/Danny-Steel-GBA-Playable.zip`.
+The downloaded ROM, packaged ROM and source capture agree byte for byte;
+ZIP CRCs, SHA256SUMS, the README source stamp and the fixed GBA header/checksum
+were checked. Compiler: devkitARM 16.1.0. Official emulator: mGBA 0.10.2.
+
+| Verified deliverable | Bytes | SHA-256 |
+| --- | ---: | --- |
+| GBA ROM | 6,457,000 | `a85dc2ef903d913969eae28600b5f963af2d9e16058db280c85ab8f09d44eea9` |
+| Playable ZIP | 1,675,552 | `6367dffa921f751b6f9c6716b68380054f760dceb19dfdf9cef2c3ca6bff06dd` |
+
+The delivered files are `Danny-Steele-Lending-Shelf-71e7ae5.gba` and
+`Danny-Steele-Lending-Shelf-71e7ae5.zip`. The previous Complete release remains
+available as an earlier milestone. No original art bank changed; all four
+opening-cache binaries match the baseline. Static IWRAM remains
+**24,328/24,576 bytes**, EWRAM **190,768/196,608 bytes**. The combined official
+cadence is unchanged: opening 29.764, overhead 11.946, stationary first person
+28.968 and walking first person 15.031 page flips/s. The complete 132-frame sun
+and 84-frame traffic inserts each retain 29.864 flips/s and the authored exit.
+
+### Next development priority
+
+Measure larger overhead and moving first-person hotspots on the cartridge,
+then target work sufficient to improve visible presentation intervals. The
+whole-building rejection saves real cycles but does not cross that threshold.
+Keep the frozen pixel oracles, all content and the existing RAM/cache gates.
+The thirteen earlier discarded renderer experiments remain documented; use
+new measurements before revisiting their trade-offs. Future updates continue
+directly from main with a fresh verified cartridge and an accurate handoff.
 
 ## Previous milestone — main integration and verified cartridge
 
