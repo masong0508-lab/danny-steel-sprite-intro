@@ -222,9 +222,12 @@ static int build_traffic(const char *path){
   memcpy(bank+pan*POT_TRAFFIC_PLATE_BYTES,canvas,POT_TRAFFIC_PLATE_BYTES);
  }
  for(unsigned t=0;t<CINE_OPEN_TRAFFIC_TICKS;t++){
-  /* Also prove the two same-lane sprites cannot cover one another. */
-  int a=montage_car_x(t,34u,101u,34u),b=montage_car_x(t,78u,101u,34u);
-  if(a<b?a+34>b:b+34>a)goto done;
+  /* Actual three procedural lanes must remain separated on screen. */
+  for(unsigned i=0;i<3u;i++)for(unsigned j=i+1u;j<3u;j++){
+   int a=montage_traffic_x(t,i),b=montage_traffic_x(t,j);
+   int wa=i?MONTAGE_CAR_W/2:MONTAGE_CAR_W,wb=j?MONTAGE_CAR_W/2:MONTAGE_CAR_W;
+   if(a<b?a+wa>b:b+wb>a)goto done;
+  }
   pot_montage_traffic_reference(canvas,t);
   memset(hd_shared_frame,0xa5,HD_BYTES);
   pot_montage_traffic_from_cache((uint8_t *)hd_shared_frame,t,bank);

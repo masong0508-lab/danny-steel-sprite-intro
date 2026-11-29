@@ -1,167 +1,164 @@
 #pragma once
 #include "hd_montage_cars.h"
+#include "hd_montage_trace.h"
 #include "hd_render_copy.h"
-/* Nine immutable street/actor plates; cars remain separately animated.
-   One byte per relevant pixel encodes cast shadow and foreground occlusion. */
+/* Nine static source-guided pavement plates; cars are independent
+   moving sprites. Mask covers their actual top-of-frame road lanes. */
 #define POT_TRAFFIC_PAN_FRAMES ((CINE_OPEN_TRAFFIC_TICKS+9u)/10u)
-#define POT_TRAFFIC_MASK_Y 60u
+#define POT_TRAFFIC_MASK_Y 0u
 #define POT_TRAFFIC_MASK_ROWS 50u
 #define POT_TRAFFIC_MASK_BYTES (POT_TRAFFIC_MASK_ROWS*HD_W)
 #define POT_TRAFFIC_PLATE_BYTES (135u*HD_W)
 #define POT_TRAFFIC_BANK_BYTES (POT_TRAFFIC_PAN_FRAMES*(POT_TRAFFIC_PLATE_BYTES+POT_TRAFFIC_MASK_BYTES))
 #define POT_TRAFFIC_BANK_LIMIT 409600u
 _Static_assert(POT_TRAFFIC_BANK_BYTES<=POT_TRAFFIC_BANK_LIMIT,"traffic plate ROM budget");
-/* 3791 provides hood, glasses, strap, sign and sunlight; full walking
-   poses are authored, not claimed to be traced from a close-up. */
-static inline int montage_ease(unsigned n,unsigned d){
- if(n>=d)return 256;
- unsigned f=n*256u/d;return (int)((f*f*(768u-2u*f)+32768u)>>16);
-}
-static inline void montage_poly(uint8_t *p,int x,int y,const PotPoint *shape,unsigned n,unsigned ink){
- PotPoint q[8];if(n>8u)return;
- for(unsigned i=0;i<n;i++)q[i]=(PotPoint){shape[i].x+x,shape[i].y+y};
- pot_shape(p,q,n,ink);
-}
-static inline void montage_street(uint8_t *p,int pan,int silhouette){
- hd_rect(p,0,0,240,135,26u);
- hd_rect(p,0,0,240,22,1u);hd_rect(p,0,22,240,26,26u);
- hd_ellipse(p,37-pan/3,13,33,3,HD_GLASS_LIT);
- hd_ellipse(p,114-pan/3,31,29,2,HD_GLASS_LIT);
- hd_ellipse(p,214-pan/3,8,27,2,HD_GLASS_LIT);
- for(int i=-1;i<6;i++){
-  int x=i*48-pan,h=17+(i*i*7+17)%20,roof=62-h;
-  hd_rect(p,x,roof,45,h+9,HD_STONE_DARK);
-  unsigned wall=(i&1)?HD_PLASTER:HD_STONE;
-  hd_rect(p,x+2,roof+3,41,h+4,wall);
-  hd_rect(p,x+39,roof+3,4,h+4,HD_STONE_DARK);
-  hd_rect(p,x,roof,45,3,HD_ROAD_COOL);
-  hd_rect(p,x+1,roof+3,42,1,HD_STONE_LIT);
-  hd_rect(p,x+4,roof+8,35,3,HD_STONE_DARK);
-  hd_rect(p,x+5,roof+8,33,1,HD_PLASTER_LIT);
-  for(int w=6;w<37;w+=12){
-   int wh=h>24?9:5;
-   hd_rect(p,x+w,roof+14,9,wh,HD_GLASS);
-   hd_rect(p,x+w,roof+14,8,1,HD_REFLECT);
-   hd_rect(p,x+w+4,roof+15,1,wh-1,HD_STONE_DARK);
-   hd_rect(p,x+w-1,roof+14+wh,11,1,HD_STONE_LIT);
+
+/* General polygon painter for the simplified source contours. All
+   long paths are clipped to the film; no extra framebuffer. The
+   camera path is baked and the street plates are generated offline. */
+static void montage_trace_poly(uint8_t *p,const PotPoint *v,unsigned n,unsigned ink){
+ if(n<3u||n>32u)return;
+ int lo=135,hi=-1;
+ for(unsigned i=0;i<n;i++){if(v[i].y<lo)lo=v[i].y;if(v[i].y>hi)hi=v[i].y;}
+ if(lo<0)lo=0;
+ if(hi>134)hi=134;
+ for(int y=lo;y<=hi;y++){
+  int hits[32];unsigned used=0;
+  for(unsigned i=0;i<n;i++){
+   PotPoint a=v[i],b=v[(i+1u)%n];
+   if(a.y>b.y){PotPoint z=a;a=b;b=z;}
+   if(y<a.y||y>=b.y)continue;
+   int x=a.x+(b.x-a.x)*(2*(y-a.y)+1)/(2*(b.y-a.y));
+   unsigned k=used;while(k&&hits[k-1u]>x){hits[k]=hits[k-1u];k--;}
+   hits[k]=x;used++;
   }
-  hd_rect(p,x+4,64,38,3,HD_BRICK_DARK);
-  if(i&1){hd_rect(p,x+22,roof-5,5,5,HD_BRICK_DARK);
-          hd_rect(p,x+21,roof-5,7,1,HD_STONE_LIT);}
- }
- /* Poles and the low utility line follow the actual street pan. */
- hd_line(p,18-pan,17,219-pan,22,HD_ROAD_COOL);
- hd_rect(p,19-pan,13,2,65,HD_STONE_DARK);
- hd_rect(p,218-pan,18,2,60,HD_STONE_DARK);
- hd_rect(p,15-pan,17,11,1,HD_STONE_DARK);
- hd_rect(p,214-pan,22,11,1,HD_STONE_DARK);
- hd_rect(p,0,70,240,10,HD_STONE);
- hd_rect(p,0,80,240,31,HD_ROAD_LIGHT);
- hd_rect(p,0,81,240,1,HD_STONE);
- hd_rect(p,0,109,240,1,HD_ROAD_COOL);
- hd_rect(p,0,110,240,2,HD_STONE_DARK);
- hd_rect(p,0,112,240,23,HD_PLASTER);
- hd_rect(p,0,112,240,2,HD_STONE_LIT);
- for(int i=-1;i<6;i++){
-  int x=i*52-pan;
-  hd_rect(p,x,95,25,1,HD_MORTAR);
-  hd_line(p,x,114,x-16,134,HD_STONE);
- }
- if(silhouette){
-  const PotPoint pole[4]={{0,79},{9,79},{79,135},{69,135}};
-  montage_poly(p,153-pan,0,pole,4u,HD_ROAD_COOL);
-  const PotPoint shade[4]={{0,0},{25,0},{59,56},{36,56}};
-  montage_poly(p,70-pan,79,shade,4u,HD_ROAD_COOL);
+  for(unsigned i=0;i+1u<used;i+=2u)hd_rect(p,hits[i],y,hits[i+1u]-hits[i]+1,1,ink);
  }
 }
-static inline void montage_hood(uint8_t *p,int x,int y,int turn,int dark){
- const PotPoint hood[8]={{-17,3},{-13,-12},{-3,-20},{9,-14},{16,-4},{19,16},{9,25},{-15,19}};
- montage_poly(p,x,y,hood,8u,dark?HD_ROAD:HD_GOLD);
- const PotPoint rim[6]={{-16,3},{-12,-11},{-3,-18},{-7,-6},{-12,7},{-10,18}};
- montage_poly(p,x,y,rim,6u,dark?HD_COPPER:HD_LAMP);
- /* Profile turns toward camera; the visible far cheek and lens
-    gradually expand rather than translating a fixed front-facing mask. */
- int narrow=turn>2?turn-2:0;
- PotPoint face[7]={{-8+narrow,-6},{6,-8},{12,-1},{12,8},{7,15},{-2+narrow/2,15},{-9+narrow,7}};
- montage_poly(p,x+turn/2,y,face,7u,dark?HD_INK:HD_SKIN);
- PotPoint glasses[6]={{-10+narrow,-4},{8,-6},{13,-3},{12,3},{3,6},{-9+narrow,3}};
- montage_poly(p,x+turn/2,y,glasses,6u,HD_INK);
- hd_line(p,x-7+narrow+turn/2,y-3,x+7+turn/2,y-5,dark?HD_STONE_DARK:HD_REFLECT);
- PotPoint beard[5]={{-7+narrow,6},{0,9},{11,6},{7,15},{-2+narrow/2,15}};
- montage_poly(p,x+turn/2,y,beard,5u,dark?HD_ROAD:HD_HAIR);
- if(!dark)hd_pixel(p,x+10+turn/2,y+5,HD_SKIN_LIT);
- hd_rect(p,x+12,y-1,3,8,HD_INK);
- if(!dark)hd_pixel(p,x+13,y+1,HD_ROAD_COOL);
+static inline int montage_mix(int a,int b,unsigned n,unsigned d){
+ return a+((b-a)*(int)n+(b>=a?(int)d/2:-(int)d/2))/(int)d;
 }
-static inline void montage_figure(uint8_t *p,int x,int foot,unsigned gait,int turn,int dark,int dip){
- int stride=dark?5:0,bob=0,lift_l=0,lift_r=0;
- if(!dark){
-  unsigned ph=gait&31u;
-  stride=ph<8u?(int)ph:ph<24u?16-(int)ph:(int)ph-32;
-  unsigned arc=(ph&15u)<8u?(ph&7u):15u-(ph&15u);
-  bob=(int)arc/4;
-  if(ph<16u)lift_l=(int)arc/2;
-  else lift_r=(int)arc/2;
+static MontageKey montage_camera(unsigned t){
+ unsigned i=0,n=sizeof montage_walk_keys/sizeof montage_walk_keys[0];
+ while(i+1u<n&&t>(unsigned)montage_walk_keys[i+1u].tick)i++;
+ MontageKey a=montage_walk_keys[i];
+ if(i+1u==n)return a;
+ MontageKey b=montage_walk_keys[i+1u];
+ unsigned d=(unsigned)(b.tick-a.tick),k=t-(unsigned)a.tick;
+ return (MontageKey){(int)t,montage_mix(a.x,b.x,k,d),montage_mix(a.y,b.y,k,d),montage_mix(a.scale,b.scale,k,d)};
+}
+static inline PotPoint montage_project(MontageKey k,int x,int y){
+ return (PotPoint){k.x+pot_set_round((x-125)*k.scale,256),
+                   k.y+pot_set_round((y-40)*k.scale,256)};
+}
+static void montage_actor_trace(uint8_t *p,MontageKey k){
+ const uint8_t *a=montage_actor_paths;
+ while(*a){
+  unsigned n=*a++,ink=*a++;
+  PotPoint q[32];if(n>32u)return;
+  for(unsigned i=0;i<n;i++){
+   int x=*a++,y=*a++;
+   q[i]=montage_project(k,x,y);
+  }
+  montage_trace_poly(p,q,n,ink);
  }
- int shoulder=foot-70+bob,hip=foot-39+bob,head=foot-92+bob;
- unsigned base=dark?HD_INK:HD_ROAD,lit=dark?HD_ROAD_COOL:HD_STONE_DARK;
- hd_ellipse(p,x,foot,17,2,HD_SHADOW);
- pot_jointed(p,(PotPoint){x-5,hip},(PotPoint){x-7-stride/2,foot-19-lift_l},
-              (PotPoint){x-8-stride,foot-4-lift_l},12,10,6,base,lit,HD_ROAD,3u);
- pot_jointed(p,(PotPoint){x+4,hip},(PotPoint){x+6+stride/2,foot-20-lift_r},
-              (PotPoint){x+8+stride,foot-4-lift_r},13,10,7,base,lit,HD_ROAD,3u);
- hd_rect(p,x-12-stride,foot-4-lift_l,12,4,HD_INK);
- hd_rect(p,x+5+stride,foot-4-lift_r,12,4,HD_INK);
- hd_rect(p,x-11-stride,foot-1-lift_l,10,1,HD_STONE_DARK);
- hd_rect(p,x+6+stride,foot-1-lift_r,10,1,HD_STONE_DARK);
- const PotPoint body[7]={{-12,-1},{11,-3},{16,8},{13,27},{7,37},{-13,32},{-16,11}};
- montage_poly(p,x,shoulder,body,7u,dark?HD_INK:HD_GOLD);
- const PotPoint cloth[6]={{-10,1},{-2,-1},{5,10},{5,31},{-7,32},{-13,20}};
- montage_poly(p,x,shoulder,cloth,6u,dark?HD_ROAD:HD_LAMP);
- pot_jointed(p,(PotPoint){x-11,shoulder+4},(PotPoint){x-20-stride/2,shoulder+21},
-              (PotPoint){x-11-stride,shoulder+31},12,9,6,base,lit,HD_ROAD,3u);
- pot_jointed(p,(PotPoint){x+10,shoulder+6},(PotPoint){x+21,shoulder+16+dip/2},
-              (PotPoint){x+28,shoulder+6+dip},11,8,5,base,lit,HD_ROAD,3u);
- hd_ellipse(p,x+28,shoulder+6+dip,3,3,dark?HD_INK:HD_SKIN);
- hd_line(p,x-7,shoulder+1,x+10,hip,HD_INK);hd_line(p,x-5,shoulder+1,x+12,hip,HD_INK);
- hd_rect(p,x+5,hip-5,13,12,HD_INK);hd_rect(p,x+7,hip-4,9,2,HD_ROAD_COOL);
- montage_hood(p,x,head,turn,dark);
+ /* Fine headphone cable and garment seam are on the same camera plane. */
+ const PotPoint cable[]={{150,66},{156,78},{165,92},{174,110},{182,129},{184,135}};
+ for(unsigned i=1;i<sizeof cable/sizeof cable[0];i++){
+  PotPoint a=montage_project(k,cable[i-1u].x,cable[i-1u].y),
+           b=montage_project(k,cable[i].x,cable[i].y);
+  hd_line(p,a.x,a.y,b.x,b.y,54u);
+ }
 }
-static inline void montage_board(uint8_t *p,int grip,int y,int dip,int dark){
- /* In daylight the board fully hides the solar disc before the flick.
-    Shadow pose keeps a slightly lower, shoulder-level edge. */
- int raise=dark?0:10;
- PotPoint q[4]={{grip-15,y-30-raise},{grip+76,y-42-raise+dip/3},{grip+82,y-12+dip/3},{grip-11,y+2}};
- PotPoint tip[3]={q[1],{grip+97,y-25-raise/2+dip/3},q[2]};
- pot_shape(p,q,4u,dark?HD_ROAD:HD_PAPER);pot_shape(p,tip,3u,dark?HD_INK:HD_PLASTER_LIT);
- pot_shape_edge(p,q,4u,dark?HD_INK:HD_STONE_DARK);
- if(!dark){
-  pot_sign_print(p,q,2u);
-  hd_line(p,q[1].x,q[1].y,q[2].x,q[2].y,HD_STONE_LIT);
- }else hd_line(p,q[0].x,q[0].y,q[1].x,q[1].y,HD_STONE_DARK);
+static inline PotPoint montage_board_uv(const PotPoint q[4],int u,int v){
+ /* Affine rectangle, intentionally camera-cropped. Rotate the print
+    180 degrees to match the inverted lettering in the reference. */
+ return (PotPoint){q[2].x+pot_set_round((q[3].x-q[2].x)*u,64)+pot_set_round((q[1].x-q[2].x)*v,26),
+                   q[2].y+pot_set_round((q[3].y-q[2].y)*u,64)+pot_set_round((q[1].y-q[2].y)*v,26)};
+}
+static void montage_board_trace(uint8_t *p,MontageKey k,unsigned tick){
+ int dip=tick<91u?0:montage_mix(0,13,tick-91u>29u?29u:tick-91u,29u);
+ const PotPoint ref[4]={{-14,142},{246,22},{305,155},{45,275}};
+ PotPoint q[4];for(unsigned i=0;i<4u;i++)q[i]=montage_project(k,ref[i].x,ref[i].y+dip);
+ pot_shape(p,q,4u,57u);
+ PotPoint rim[4]={q[0],q[1],montage_project(k,249,28+dip),montage_project(k,-11,148+dip)};
+ pot_shape(p,rim,4u,20u);
+ /* A matte cardboard crease and edge highlight, not a flat arrow card. */
+ for(unsigned t=0;t<3u;t++){
+  int u=14+(int)t*18;
+  PotPoint a=montage_board_uv(q,u,0),b=montage_board_uv(q,u,26);
+  hd_line(p,a.x,a.y,b.x,b.y,37u);
+  a=montage_board_uv(q,u+1,0);b=montage_board_uv(q,u+1,26);
+  hd_line(p,a.x,a.y,b.x,b.y,38u);
+ }
+ for(int v=0;v<26;v++)for(int u=0;u<64;){
+  char c=pot_sign_art[v][u];
+  if(c!='X'&&c!='g'){u++;continue;}
+  int end=u+1;while(end<64&&pot_sign_art[v][end]==c)end++;
+  PotPoint tex[4]={montage_board_uv(q,u,v),montage_board_uv(q,end,v),
+                   montage_board_uv(q,end,v+1),montage_board_uv(q,u,v+1)};
+  pot_shape(p,tex,4u,c=='X'?56u:51u);u=end;
+ }
+}
+static void montage_daylight(uint8_t *p,MontageKey k,unsigned tick){
+ /* Low-angle street horizon and naturally backlit sky from 3791.
+    Architectural signs are anonymized, and no real location is copied. */
+ hd_rect(p,0,0,240,135,1u);
+ hd_rect(p,0,38,240,97,26u);
+ hd_rect(p,0,56,240,79,2u);
+ int horizon=76+(k.y-40)/2,drift=(k.x-125)/4;
+ hd_rect(p,0,horizon,240,135-horizon,34u);
+ PotPoint roof[4]={{-15-drift,horizon+2},{93-drift,horizon-3},{98-drift,horizon+25},{-15-drift,horizon+29}};
+ pot_shape(p,roof,4u,37u);
+ hd_rect(p,9-drift,horizon+1,77,9,38u);
+ hd_rect(p,14-drift,horizon+12,28,22,39u);
+ hd_rect(p,45-drift,horizon+12,31,22,34u);
+ hd_rect(p,49-drift,horizon+14,23,17,47u);
+ hd_rect(p,11-drift,horizon+9,68,2,39u);
+ hd_rect(p,0,horizon+34,240,135-horizon-34,33u);
+ for(int i=0;i<3;i++){
+  int x=3+i*26-drift;
+  PotPoint car[6]={{x,horizon+31},{x+5,horizon+25},{x+17,horizon+24},{x+23,horizon+30},{x+25,horizon+38},{x,horizon+38}};
+  pot_shape(p,car,6u,i==1?37u:29u);
+  hd_rect(p,x+6,horizon+28,11,3,47u);
+  hd_rect(p,x+3,horizon+35,4,4,56u);hd_rect(p,x+19,horizon+35,4,4,56u);
+ }
+ hd_line(p,26-drift,horizon-9,26-drift,horizon+22,39u);
+ hd_line(p,25-drift,horizon-9,21-drift,horizon-11,39u);
+ hd_line(p,54-drift,horizon-8,54-drift,horizon+4,39u);
+ hd_line(p,88-drift,horizon-8,98-drift,horizon-5,39u);
+ /* Utility wire and backlit, mostly clear sky. Sun emerges beside the
+    hood with the camera movement and sign dip; no painted cartoon sun. */
+ hd_line(p,162-drift,-8,199-drift,47,34u);
+ int sx=k.x-(tick<100u?montage_mix(3,46,tick,100u):montage_mix(46,63,tick-100u,31u));
+ int sy=45;
+ hd_ellipse(p,sx,sy,49,42,26u);
+ hd_ellipse(p,sx,sy,34,30,15u);
+ if(tick>=76u)hd_ellipse(p,sx,sy,18+(int)(tick-76u)/5,16+(int)(tick-76u)/6,20u);
 }
 static inline void pot_montage_walk(uint8_t *p,unsigned tick){
  if(tick>=CINE_OPEN_SUN_TICKS)tick=CINE_OPEN_SUN_TICKS-1u;
- int pan=(int)(tick/4u),x=72+(int)(tick/8u),foot=130;
- int dip=tick<82u?0:33*montage_ease(tick-82u,36u)/256;
- int turn=10-8*montage_ease(tick,92u)/256;
- montage_street(p,pan,0);
- hd_ellipse(p,170,26,18,15,HD_PLASTER_LIT);hd_ellipse(p,170,26,10,9,HD_PAPER);hd_ellipse(p,170,26,5,5,20u);
- int bob=(int)((tick&15u)<8u?(tick&7u):15u-(tick&15u))/4;
- montage_board(p,x+28,foot-64+bob+dip,dip,0);
- montage_figure(p,x,foot,tick,turn,0,dip);
- if(tick>=118u){
-  int spread=(int)(tick-118u);
-  hd_ellipse(p,170,26,22+spread*7,18+spread*5,HD_PAPER);
-  hd_ellipse(p,170,26,12+spread*3,11+spread*2,20u);
+ MontageKey k=montage_camera(tick);
+ montage_daylight(p,k,tick);
+ montage_board_trace(p,k,tick);
+ montage_actor_trace(p,k);
+ /* Backlighting from the reference's final frames, with one motivated
+    flash. Keep the subtitle strip intact, no repeating strobe. */
+ if(tick>=112u){
+  int f=(int)(tick-112u),sx=k.x-58;
+  hd_ellipse(p,sx,44,18+f*2,15+f*2,15u);
+  hd_ellipse(p,sx,44,10+f,9+f,20u);
+  if(tick>=124u){
+   hd_ellipse(p,sx,44,45+(int)(tick-124u)*12,40+(int)(tick-124u)*8,20u);
+  }
   if(tick>=130u)hd_rect(p,0,0,240,135,20u);
  }
  hd_rect(p,0,135,240,25,HD_INK);
 }
 static inline unsigned montage_shadow_ink(unsigned ink){
  switch(ink){
- case HD_PAPER:return HD_STONE;
- case HD_STONE_LIT:return HD_STONE_DARK;
+ case 20u:case HD_PAPER:return HD_STONE_LIT;
+ case HD_STONE_LIT:case 57u:return HD_STONE;
  case HD_GLASS_LIT:return HD_GLASS;
  case HD_STONE:case HD_PLASTER_LIT:case HD_PLASTER:return HD_ROAD_COOL;
  case HD_RED:return HD_RED_SHADE;
@@ -169,7 +166,7 @@ static inline unsigned montage_shadow_ink(unsigned ink){
  }
 }
 static inline unsigned montage_shadow_at(unsigned pixel){
- return pixel==HD_SHADOW||pixel==HD_ROAD_COOL;
+ return pixel==21u||pixel==29u||pixel==HD_SHADOW;
 }
 static inline void montage_car(uint8_t *p,const uint8_t *art,int x,int y,unsigned small,const uint8_t *mask){
  int w=small?MONTAGE_CAR_W/2:MONTAGE_CAR_W,h=small?MONTAGE_CAR_H/2:MONTAGE_CAR_H;
@@ -178,10 +175,9 @@ static inline void montage_car(uint8_t *p,const uint8_t *art,int x,int y,unsigne
   int sy=y+row;if(sy<0||sy>=135)continue;
   const uint8_t *src=art+(small?row*2:row)*MONTAGE_CAR_W+(small?l*2:l);
   uint8_t *out=p+sy*HD_W+x+l;
-  const uint8_t *m=mask?mask+(sy-(int)POT_TRAFFIC_MASK_Y)*HD_W+x+l:0;
+  const uint8_t *m=mask&&sy<(int)(POT_TRAFFIC_MASK_Y+POT_TRAFFIC_MASK_ROWS)?
+    mask+(sy-(int)POT_TRAFFIC_MASK_Y)*HD_W+x+l:0;
   unsigned step=small?2u:1u;
-  /* Cached per-pixel flags reproduce the complete original sign,
-     torso and utility shadows AND foreground occlusion, not a strip. */
   if(m){
    for(int col=l;col<r;col++,out++,m++,src+=step){
     unsigned ink=*src,flags=*m;
@@ -196,26 +192,74 @@ static inline void montage_car(uint8_t *p,const uint8_t *art,int x,int y,unsigne
 static inline int montage_car_x(unsigned tick,unsigned phase,unsigned period,unsigned width){
  return -(int)width-2+(int)(((tick+phase)%period)*(240u+2u*width+4u)/period);
 }
-static inline void montage_traffic_back(uint8_t *p,int pan){
- int x=62-pan/2;
- montage_street(p,pan,1);
- const PotPoint signshadow[5]={{-25,-25},{20,-30},{57,-15},{31,-6},{-13,-10}};
- const PotPoint torsoshadow[6]={{-5,-13},{14,-11},{24,10},{13,30},{-1,34},{-8,10}};
- const PotPoint legshadow[6]={{-1,20},{16,20},{3,57},{-7,57},{1,31},{-18,57}};
- montage_poly(p,x+33,96,signshadow,5u,HD_SHADOW);montage_poly(p,x+33,96,torsoshadow,6u,HD_SHADOW);
- montage_poly(p,x+33,96,legshadow,6u,HD_SHADOW);
+static inline int montage_traffic_x(unsigned tick,unsigned car){
+ static const unsigned phase[3]={12u,44u,76u};
+ return montage_car_x(tick,phase[car],96u,MONTAGE_CAR_W);
+}
+static void montage_traffic_back(uint8_t *p,int pan){
+ unsigned n=(unsigned)pan;
+ /* The actual downward-tilted asphalt-to-concrete composition.
+    Ground plane covers nearly the entire source frame, not shopfronts. */
+ hd_rect(p,0,0,240,135,43u);
+ int c0=montage_mix(60,55,n,8),c1=montage_mix(60,59,n,8),c2=montage_mix(62,73,n,8),c3=montage_mix(67,88,n,8);
+ PotPoint sidewalk[6]={{0,c0},{80,c1},{160,c2},{240,c3},{240,135},{0,135}};
+ pot_shape(p,sidewalk,6u,57u);
+ PotPoint kerb[8]={{0,c0-4},{80,c1-4},{160,c2-4},{240,c3-4},{240,c3+1},{160,c2+1},{80,c1+1},{0,c0+1}};
+ pot_shape(p,kerb,8u,21u);
+ for(int i=0;i<3;i++){
+  PotPoint a=sidewalk[i],b=sidewalk[i+1];
+  hd_line(p,a.x,a.y+2,b.x,b.y+2,20u);
+  hd_line(p,a.x,a.y+4,b.x,b.y+4,38u);
+ }
+ /* Fine, stable native texture: irregular stone/road clusters, tied
+    to world position and not to the animation frame. */
+ uint32_t rng=0x3788u;
+ for(unsigned i=0;i<720u;i++){
+  rng=rng*1664525u+1013904223u;
+  int x=(int)((rng>>16)%240u)-pan*2;
+  rng=rng*1664525u+1013904223u;int y=(int)((rng>>16)%135u);
+  if(x>=0&&x<240){
+   unsigned base=p[y*240+x];
+   if(base==43u||base==57u)hd_pixel(p,x,y,base==43u?((rng&1u)?37u:5u):((rng&1u)?38u:10u));
+  }
+ }
+ int a=montage_mix(104,43,n,8),b=montage_mix(164,105,n,8);
+ hd_line(p,a,c1+4,b,134,39u);hd_line(p,a+1,c1+5,b+1,134,20u);
+ hd_line(p,195-pan*3,84,239-pan*3,115,38u);
+ hd_ellipse(p,30-pan*2,37,5,2,37u);
+ hd_ellipse(p,210-pan*2,112,5,2,43u);
+ /* Actual long body and broad tilted board shadow, with real leg gap. */
+ PotPoint shadow[31];
+ for(unsigned i=0;i<31u;i++)shadow[i]=(PotPoint){
+  montage_mix(montage_shadow_keys[0][i][0],montage_shadow_keys[1][i][0],n,8),
+  montage_mix(montage_shadow_keys[0][i][1],montage_shadow_keys[1][i][1],n,8)};
+ montage_trace_poly(p,shadow,31u,21u);
+ /* The thin utility/roadside pole shadows cross the kerb and asphalt
+    at the measured diagonal rather than a generic striped road. */
+ int px=montage_mix(183,136,n,8),qx=montage_mix(239,175,n,8);
+ PotPoint pole[4]={{px,0},{px+3,0},{qx+6,135},{qx,135}};
+ pot_shape(p,pole,4u,21u);
+ PotPoint farpole[4]={{px+31,0},{px+34,0},{240,67+pan*2},{240,61+pan*2}};
+ pot_shape(p,farpole,4u,21u);
+ /* Far edge traffic/road horizon occupies only the upper strip. */
+ hd_rect(p,0,0,240,2,37u);
 }
 static inline void montage_traffic_foreground(uint8_t *p,int pan){
- int x=62-pan/2;
- montage_board(p,x+28,66,0,1);montage_figure(p,x,130,0u,4,1,0);
+ /* The source is a cast shadow; there is no separate foreground person
+    to occlude passing cars. Keep interface for the plate generator. */
+ (void)p;(void)pan;
 }
 static inline void montage_traffic_cars(uint8_t *p,unsigned tick,const uint8_t *mask){
- /* Shared far-lane period and separated offsets prevent overlaps.
-    Near lane begins below far-lane sprites. This makes independently
-    moving cars and the shadow lookup exact and repeatable. */
- montage_car(p,montage_white_suv,montage_car_x(tick,34u,101u,34u),65,1u,mask);
- montage_car(p,montage_sedan_side,montage_car_x(tick,78u,101u,34u),65,1u,mask);
- montage_car(p,montage_sedan_rear,montage_car_x(tick,22u,92u,68u),80,0u,mask);
+ /* Source-relative travel: the dominant silver rear three-quarter
+    sedan and smaller background vehicles stay separated across the
+    same procedural period, wrapping wholly outside the frame. */
+ int x=montage_traffic_x(tick,0u);
+ int y=-8+(x+MONTAGE_CAR_W+2)/16;
+ montage_car(p,montage_sedan_rear,x,y,0u,mask);
+ x=montage_traffic_x(tick,1u);
+ montage_car(p,montage_sedan_side,x,-5+(x+MONTAGE_CAR_W+2)/22,1u,mask);
+ x=montage_traffic_x(tick,2u);
+ montage_car(p,montage_white_suv,x,-7+(x+MONTAGE_CAR_W+2)/24,1u,mask);
 }
 static inline void pot_montage_traffic_reference(uint8_t *p,unsigned tick){
  int pan=(int)(tick/10u);
