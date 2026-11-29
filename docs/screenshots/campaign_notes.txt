@@ -1,5 +1,5 @@
-Source commit: 762abb63779387cb35c792a188a8ceabd120a68e
-mGBA 0.10.2, ROM CRC32 bad74954, ELF CRC32 8077654f, 5388192 matching load bytes, 59.727500570 Hz
+Source commit: 16048fb09301074729f9b550c57bfb899ab32c09
+mGBA 0.10.2, ROM CRC32 58ad8ce2, ELF CRC32 b5f608db, 6448196 matching load bytes, 59.727500570 Hz
 first-person-turn: video 2261, day 1:0, scene 0, page 0, flags 00
 stamp-00: video 3320, day 1:0, scene 3, page 2, flags 03
 stamp-01: video 3326, day 1:0, scene 3, page 2, flags 03
@@ -21,15 +21,15 @@ stamp-16: video 3416, day 1:0, scene 3, page 2, flags 03
 stamp-17: video 3422, day 1:0, scene 3, page 2, flags 03
 stamp-18: video 3428, day 1:0, scene 3, page 2, flags 03
 board: video 4379, day 1:0, scene 5, page 0, flags 07
-day-two: video 18821, day 2:41, scene 13, page 0, flags 07
-first-clinic: video 19037, day 2:257, scene 14, page 0, flags 07
-cafe-offer: video 19550, day 2:770, scene 4, page 0, flags 07
-plan-choice: video 19685, day 2:905, scene 4, page 0, flags 07
-agreement: video 19712, day 2:932, scene 4, page 0, flags 27
-roof-menu: video 20117, day 2:1337, scene 8, page 0, flags 27
-roof-question: video 20171, day 2:1391, scene 8, page 1, flags 27
-return-menu: video 20393, day 2:1446, scene 0, page 0, flags a7
-resumed-slot: video 20774, day 2:1622, scene 0, page 0, flags a7
+day-two: video 18822, day 2:42, scene 13, page 0, flags 07
+first-clinic: video 19038, day 2:258, scene 14, page 0, flags 07
+cafe-offer: video 19551, day 2:771, scene 4, page 0, flags 07
+plan-choice: video 19686, day 2:906, scene 4, page 0, flags 07
+agreement: video 19713, day 2:933, scene 4, page 0, flags 27
+roof-menu: video 20118, day 2:1338, scene 8, page 0, flags 27
+roof-question: video 20172, day 2:1392, scene 8, page 1, flags 27
+return-menu: video 20394, day 2:1447, scene 0, page 0, flags a7
+resumed-slot: video 20775, day 2:1623, scene 0, page 0, flags a7
 day-three: video 33621, day 3:69, scene 13, page 1, flags a7
 clinic-steps: video 33810, day 3:258, scene 15, page 0, flags a7
 consultation-0: video 34062, day 3:510, scene 16, page 0, flags a7
