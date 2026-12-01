@@ -4,7 +4,31 @@
 This is a persistent source-controlled handoff, not a claim that the
 entire game or every cutscene is complete.
 
-## Current candidate — short road-span batching
+## Current candidate — exact visibility span reuse
+
+Continuation starts from verified source `9bb30c6` and its distribution /
+capture successors on main `3e154066fe2e7be05179a1452992733415182573`. The floor renderer's 60
+scanlines formerly traversed all 45 rays every row to merge the uncovered
+spans. Its depth limit decreases monotonically. Rebuild the same spans only
+when the limit drops below the greatest depth that is still hiding floor.
+The small stack-local plan has up to 46 byte boundaries, two unsigned
+fields, and no persistent allocation. The ordinary-code rebuild avoids
+growing the IWRAM pixel loop with a second copy of the ray-scanning routine.
+The original exact pixel shader, floor dither, parity, clip edges, wall
+depth and foreground occlusion remain unchanged.
+
+The standalone helper and regression test ran locally with GCC address and
+undefined-behavior sanitizers: 4,096 synthetic ray layouts, 245,760 rows,
+58,982,400 independent per-column comparisons and zero discrepancies.
+The plan rebuilt 64,003 times instead of 245,760 scans across those
+synthetic fixtures (73.96% fewer scans), not an actual-game FPS estimate.
+The host CI repeats this oracle and the original full-frame golden checks.
+The new main source must pass the real GBA build, static RAM/stack budgets,
+capture/campaign replays, and ARM profiler. Actual walking speed is not
+yet established. Retain the verified previous package until then.
+No new campaign or cutscene art is authored in this performance-only pass.
+
+## Verified previous pass — short road-span batching
 
 Continuation begins at main `f2b6c1236e538d3f611bab32a2697783ac2143b9` (publisher of verified 430399a).
 The instrumented walking profile identifies the floor/material stage as
@@ -27,10 +51,48 @@ sanitizers. The checked-in floor-run test repeats those comparisons with
 the generated dither table; the complete original golden-image and
 campaign gates remain required. No added runtime allocation. The ordinary
 GBA linker must still satisfy the existing 24,576-byte IWRAM limit.
-Treat this as a candidate until the main host/build, capture and stage
-profiler report fresh results. Reject a meaningful regression rather than
-lowering resolution or changing pixels. No source footage or art keys
-are altered; local ARM and original private dance footage remain unavailable.
+All three exact-source workflows succeeded for
+`9bb30c6c2bc1bf12790c3599215ce721f3a96134`:
+[build](https://github.com/masong0508-lab/danny-steel-sprite-intro/actions/runs/46653995676),
+[capture](https://github.com/masong0508-lab/danny-steel-sprite-intro/actions/runs/46653995507),
+[stage profiler](https://github.com/masong0508-lab/danny-steel-sprite-intro/actions/runs/46653995635).
+The build logs confirm 171,360 short-span fixtures, 49,152 dry-view fixtures,
+360 sky-refresh comparisons and the 3,456 original golden frames passed.
+Static IWRAM fell from 24,328 to 24,304 bytes; EWRAM remains 190,768.
+The opening cache sizes remain unchanged. The complete film contains all
+2,270 scanouts, zero dropped inputs and 90/103 pictures in the two inserts,
+each at 29.864 page changes/s. Runtime probe reports zero failures/errors.
+
+| Metric | Prior 430399a | Verified 9bb30c6 |
+| --- | ---: | ---: |
+| Ordinary walking page changes/s | 15.231 | 16.126 |
+| Instrumented walking floor mean cycles | 509484 | 473413 |
+| Instrumented walking total mean cycles | 841746 | 799690 |
+| Ordinary stationary first-person page changes/s | 28.968 | 28.968 |
+| Ordinary town page changes/s | 14.932 | 14.932 |
+| Ordinary opening page changes/s | 29.764 | 29.764 |
+
+This is nine more displayed pages in 600 video frames, about 5.88%.
+Instrumented sample counts differ (153 versus 160), so these are route
+means, not paired same-camera draw costs. The diagnostic ROM and ELF hashes
+are `637487f6bcb366103e81453a39f73f14876b72f408a7025aa6d8cafeeda84371`
+and `0b1789ca34b9057fa91baf2c4adbbca9ac2b519163945b22e4527cc7db31e713`.
+Do not deliver the diagnostic ROM.
+
+Publisher `42e09a225fc9de07ae7e60e637ea6aa337ea4bc3` and capture successor
+`3e154066fe2e7be05179a1452992733415182573` preserve the verified source. Actions archive 15491262858
+(3,791,932 bytes) matches SHA-256
+`81886d8e1ebdeaa4a58397386f0f876e025910ea4ad9765a50b08f33d9bd4ef9`.
+ROM (6,546,844 bytes) SHA-256
+`3309932539e1608ecc0cceebf7e589efe3f5ca7d2ca5b9bed3f656f70cc985f1`,
+CRC32 af20ed0b, matches build and capture. The downloaded standalone and
+ZIP member are identical, both ZIP CRC checks pass, and the manifest,
+exact source stamp, GBA logo (compared to the prior cartridge), title and
+header checksum are verified. Playable ZIP (1,882,407 bytes) SHA-256
+`c1decd8d5c15edfb5a3fdcee8d8d8a2ec7823ae72329f567cdc2983e6919abd4`.
+Delivered as Danny-Steele-9bb30c6.gba and Danny-Steele-9bb30c6-Playable.zip.
+No original source footage or art keys were altered. The remaining visual
+priority is the fast cloth/limb turn; the private footage is still unavailable.
 
 ## Verified previous pass — dry sky refresh and main ARM profiling
 

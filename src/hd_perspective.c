@@ -9,6 +9,7 @@
 #include "hd_wall_shades.h"
 #include "hd_floor_runs.inc"
 #include "hd_floor_short_span.h"
+#include "hd_floor_visibility.h"
 #include "hd_skyline_rom.h"
 #include "hd_extra_floor_atlas.h"
 #include "hd_stone_rain.h"
@@ -64,6 +65,7 @@ static uint8_t wall_type[HD_W],wall_u[HD_W],wall_tx[HD_W],wall_ty[HD_W],wall_top
    at most 150 vertical palette entries per ray (6,750 EWRAM bytes).
    This is NOT another framebuffer and never caches moving sky or rain. */
 enum { WALL_RAYS=45, WALL_SHADE_ROWS=150 };
+_Static_assert((int)WALL_RAYS==(int)HD_FLOOR_RAYS,"floor visibility ray count");
 static uint8_t wall_face[WALL_RAYS];
 static uint8_t wall_shade_cache[WALL_RAYS][WALL_SHADE_ROWS]
  __attribute__((section(".ewram"),aligned(4)));
@@ -443,9 +445,15 @@ static HD_CANVAS_CODE __attribute__((noinline)) void floor_render(uint8_t *p,con
     scanline. Keep it in Q8, advancing by addition. Negative directions
     add 255 before negation to preserve the original arithmetic shift. */
  int along_x=rx!=0,sign=along_x?rx:ry;
+ HdFloorVisibility visibility={.next_depth=UINT16_MAX};
  for(int y=80;y<140;y++){
   const FloorProjection *pr=&floor_projection[y-80];
   int dist=pr->distance,unit=pr->side,limit=pr->wall_limit;
+  /* Limits decrease monotonically down the frame. Only the greatest
+     still-hidden depth can trigger a change in the visible intervals. */
+  if((unsigned)limit<visibility.next_depth)
+   hd_floor_visibility_update(&visibility,wall_type,wall_depth,ray_end,(unsigned)limit);
+  if(!visibility.count)continue;
   int fixed=along_x?cy+fy*dist:cx+fx*dist;
   int origin=along_x?cx+fx*dist:cy+fy*dist;
   int ft=fixed>>8;
@@ -457,15 +465,8 @@ static HD_CANVAS_CODE __attribute__((noinline)) void floor_render(uint8_t *p,con
   const uint8_t *runs=((origin&15)||(fixed&255)<5)?0:hd_floor_run_next[sign<0][y-80];
   const uint8_t *dither=hd_floor_dither_skip[step-1];
   uint8_t *row=p+y*HD_W;
-  int begin=0;
-  unsigned ray=0;
-  while(ray<WALL_RAYS){
-   int end=ray_end[ray++];
-   if(wall_type[begin]&&wall_depth[begin]<=limit){begin=end;continue;}
-   /* Adjacent uncovered rays are a continuous floor span, not a new
-      texture setup and duplicate odd half-sample for every ray. */
-   while(ray<WALL_RAYS&&(!wall_type[end]||wall_depth[end]>limit))
-    end=ray_end[ray++];
+  for(unsigned span=0;span<visibility.count;span+=2){
+   int begin=visibility.bounds[span],end=visibility.bounds[span+1];
    int x=begin&~(step-1);
    int q=origin*256+sign*(x-120)*unit+(sign<0?255:0);
    while(x<end){
@@ -544,7 +545,6 @@ static HD_CANVAS_CODE __attribute__((noinline)) void floor_render(uint8_t *p,con
      }
     }
    }
-   begin=end;
   }
  }
 }

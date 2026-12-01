@@ -13,6 +13,7 @@ on:
       - "src/hd_background_cache.h"
       - "src/hd_floor_revisit.h"
       - "src/hd_floor_short_span.h"
+      - "src/hd_floor_visibility.h"
       - "src/hd_floor_runs.inc"
       - "src/hd_scene_geometry.h"
       - "tools/renderer_cycles.c"
