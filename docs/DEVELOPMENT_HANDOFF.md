@@ -4,7 +4,35 @@
 This is a persistent source-controlled handoff, not a claim that the
 entire game or every cutscene is complete.
 
-## Current candidate — exact visibility span reuse
+## Current candidate — street cutscene motion and art
+
+The user requested renewed cutscene and artwork work. Start from the
+verified visibility-span source and its main publisher `00b120ce40c519b93d24fcc8c369922ce95881df`.
+The native bus scene has a left-facing, stepped roof/body silhouette,
+sloped windshield, window reflections, seat silhouettes, a route display,
+hub spokes, coherent lights and wet-road contact. Wheels follow travelled
+distance rather than elapsed time and stop at the existing arrival tick
+116. Two door leaves retract across the full doorway through tick 152,
+retaining the narrative timing and Danny's existing blocking/reaction.
+The café passer now traverses the full screen with articulated leg/arm
+motion, grounded shadow and shoulder bag; the wrap occurs offscreen.
+Existing scenes, dialogue beats, original rotoscope source, music, story
+progression and saves are unchanged.
+
+The dusk painter no longer fills ground rows that the street/roof callers
+always overwrite: 11,760 or 13,920 pixel stores per draw, respectively.
+This is a reduction in commanded work, not a measured cartridge FPS claim.
+The local new street-motion header and test pass 221 timeline ticks,
+121 clipped positions and 530 passer samples with ASan/UBSan using a
+separate scalar drawing harness. A standalone contact sheet was visually
+reviewed; it is not a full game screenshot. CI links the same test against
+the actual native canvas. Four new gallery frames cover approach,
+parked/closed, opening and open doors. Full story/cinema checks, emulator
+capture and existing memory/cache gates remain required. Original private
+dance footage was not available; no new source-guided rotoscope changes
+are asserted. Prior verified ROM stays available while CI runs.
+
+## Verified previous pass — exact visibility span reuse
 
 Continuation starts from verified source `9bb30c6` and its distribution /
 capture successors on main `3e154066fe2e7be05179a1452992733415182573`. The floor renderer's 60
@@ -23,10 +51,35 @@ undefined-behavior sanitizers: 4,096 synthetic ray layouts, 245,760 rows,
 The plan rebuilt 64,003 times instead of 245,760 scans across those
 synthetic fixtures (73.96% fewer scans), not an actual-game FPS estimate.
 The host CI repeats this oracle and the original full-frame golden checks.
-The new main source must pass the real GBA build, static RAM/stack budgets,
-capture/campaign replays, and ARM profiler. Actual walking speed is not
-yet established. Retain the verified previous package until then.
-No new campaign or cutscene art is authored in this performance-only pass.
+All three main workflows passed for source
+`84d520446caee7c22c327438f17e8363eb0289b7`:
+[build](https://github.com/masong0508-lab/danny-steel-sprite-intro/actions/runs/46655720312),
+[capture](https://github.com/masong0508-lab/danny-steel-sprite-intro/actions/runs/46655720434),
+[profiler](https://github.com/masong0508-lab/danny-steel-sprite-intro/actions/runs/46655720649).
+The host log confirms 58,982,400 coverage checks and 64,003 rebuilds.
+Ordinary walking page changes/s rise from 16.126 to 17.421 (162 to 175
+pages in the 600-frame window); maximum complete gap drops from five
+to four video frames. Opening 29.764, stationary first person 28.968 and
+town 14.932 remain unchanged. The instrumented walking route records
+174 complete samples without skipped generations; mean floor cycles fall
+from 473,413 to 375,450 and total renderer cycles from 799,690 to 701,488.
+These are route means, not same-pose paired measurements. Static IWRAM
+24,264 bytes, EWRAM 190,768 bytes, and all existing gates pass.
+The capture records 2,270 video frames, zero dropped inputs and zero
+runtime failures. Both opening insert phases retain their two-VBlank cadence.
+
+Publisher `00b120ce40c519b93d24fcc8c369922ce95881df`. Actions archive 15491503759
+(3,791,773 bytes) SHA-256
+`f6f10fc2033afaab903009c454eae14d77e7a67035db1f2eef1f3d884b8de6eb`.
+The ROM (6,546,948 bytes) SHA-256
+`4d538e64bd4402db2d6d21364fd68c0f8a0dbb6876faf7d0db4477568f68f0f4`,
+CRC32 de4a5652 matches the build and opening capture. Playable ZIP
+(1,882,444 bytes) SHA-256
+`0adcce004b39b4a5885ce4d82880660518c0455cd7f918daf83e1adb37b8a7a0`.
+Both archives pass CRC checks, source stamp and checksum manifest agree,
+the ZIP ROM equals the standalone bytes, and the GBA header/title/logo
+are verified. Delivered as Danny-Steele-84d5204.gba and
+Danny-Steele-84d5204-Playable.zip. No new cutscene art in that release.
 
 ## Verified previous pass — short road-span batching
 

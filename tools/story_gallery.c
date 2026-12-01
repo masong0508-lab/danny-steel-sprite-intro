@@ -329,6 +329,10 @@ int main(int argc,char **argv){
  write_frame("05i_mara_table",&s,140);
  s.cinema=CINE_BUS;s.page=2;
  write_frame("05j_bus_boarding",&s,160);
+ write_frame("05ja_bus_approach",&s,92);
+ write_frame("05jb_bus_parked_closed",&s,116);
+ write_frame("05jc_bus_doors_opening",&s,134);
+ write_frame("05jd_bus_doors_open",&s,152);
  s.cinema=CINE_ART;s.page=2;
  write_frame("05k_rooftop_brush",&s,215);
  s.cinema=CINE_LAST_CLINIC;s.page=2;

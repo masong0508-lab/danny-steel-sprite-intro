@@ -2,6 +2,7 @@
 #include "hd_actor_acting.h"
 #include "hd_city_canvas.h"
 #include "hd_neighborhood_panels.h"
+#include "hd_cinema_street_motion.h"
 #include <string.h>
 
 /* Carefully staged Old Quarter locations use the SAME narrative scene and
@@ -28,17 +29,14 @@ static int ease(int from,int to,unsigned t,unsigned begin,unsigned span){
  unsigned smooth=f*f*(768u-2u*f)>>16;
  return from+(to-from)*(int)smooth/256;
 }
-static void dusk(uint8_t *p,unsigned frame,int night){
- /* Six contiguous bands are byte-for-byte identical to the old 160
-    scanline fills, with 154 fewer rectangle dispatches per frame. These
-    scenes run on the GBA CPU; reducing setup work matters more than
-    adding another decorative layer or framebuffer. */
+static void dusk(uint8_t *p,unsigned frame,int night,int ground_y){
+ /* Every caller paints an opaque ground from ground_y to row 159.
+    Avoid the hidden sky/ground fills while preserving the exposed bands.
+    No additional framebuffer or caching of animated street art. */
  hd_rect(p,0,  0,HD_W,37,night?19:17);
  hd_rect(p,0, 37,HD_W,34,night?24:25);
  hd_rect(p,0, 71,HD_W,20,night?HD_GLASS:HD_GLASS_LIT);
- hd_rect(p,0, 91,HD_W,26,HD_STONE_DARK);
- hd_rect(p,0,117,HD_W,18,HD_ROAD_COOL);
- hd_rect(p,0,135,HD_W,25,HD_ROAD);
+ hd_rect(p,0, 91,HD_W,ground_y-91,HD_STONE_DARK);
  /* Warm layered cloud banks turn the dead-flat night sky into a location.
     Bands use the existing palette and drift only on coarse frame ticks. */
  /* Layered cloud silhouettes, moon/sun halo, and two roof depths.
@@ -116,7 +114,7 @@ static void sidewalk(uint8_t *p,unsigned frame){
  }
 }
 static void street(uint8_t *p,unsigned frame,int night){
- dusk(p,frame,night);
+ dusk(p,frame,night,111);
  hd_rect(p,16,55,53,60,HD_BRICK_DARK);
  for(int y=60;y<110;y+=9){
   hd_line(p,17,y,68,y,HD_BRICK);
@@ -132,35 +130,6 @@ static void street(uint8_t *p,unsigned frame,int night){
  hd_rect(p,17,98,51,4,HD_STONE_LIT);
  hd_rect(p,0,104,240,8,HD_BRICK_DARK);
  sidewalk(p,frame);
-}
-static void bus(uint8_t *p,int x,int y,unsigned t){
- /* Larger authored bus with window muntins, reflectors and shadows. */
- hd_ellipse(p,x+56,y+40,62,5,HD_SHADOW);
- hd_rect(p,x,y+3,112,36,HD_RED_SHADE);
- hd_rect(p,x+3,y,106,5,HD_PLASTER);
- hd_line(p,x+6,y+1,x+103,y+1,HD_PAPER);
- hd_rect(p,x+3,y+5,106,26,HD_RED);
- hd_rect(p,x+6,y+7,97,17,HD_GLASS);
- hd_rect(p,x+6,y+7,97,3,HD_ROAD_COOL);
- hd_line(p,x+7,y+22,x+102,y+22,HD_BRICK_DARK);
- for(int k=0;k<4;k++){
-  int xx=x+7+k*25;
-  hd_rect(p,xx,y+7,1,18,HD_COPPER);
-  hd_rect(p,xx+3,y+9,15,2,HD_GLASS_LIT);
- }
- hd_rect(p,x+7,y+26,96,2,HD_PLASTER_LIT);
- hd_rect(p,x+63,y+25,2,13,HD_BRICK_LIT);
- hd_rect(p,x+1,y+31,108,5,HD_BRICK_DARK);
- hd_rect(p,x+6,y+33,102,1,HD_COPPER);
- hd_ellipse(p,x+24,y+40,8,8,HD_INK);
- hd_ellipse(p,x+85,y+40,8,8,HD_INK);
- hd_ellipse(p,x+24,y+40,4,4,HD_STONE);
- hd_ellipse(p,x+85,y+40,4,4,HD_STONE);
- hd_rect(p,x+104,y+23,6,5,(t/32u)&1u?HD_LAMP:HD_PLASTER_LIT);
- hd_rect(p,x+9,y+29,18,2,HD_LAMP);
- hd_rect(p,x+91,y+7,12,8,HD_INK);
- hd_text(p,x+92,y+7,"01",HD_GOLD,1,0);
- hd_pixel(p,x+104,y+30,HD_PAPER);
 }
 /* All narrative characters share one connected skeletal renderer. */
 static int scene_speaking(const Story *s,int role,int emotion){
@@ -441,7 +410,7 @@ static void record_room(uint8_t *p,const Story *s,unsigned t){
  actor(p,s,38,136,1,t,t<80?2:3);
 }
 static void rooftop(uint8_t *p,const Story *s,unsigned t,unsigned page){
- dusk(p,t,0);
+ dusk(p,t,0,102);
  hd_rect(p,0,103,HD_W,57,HD_ROAD);
  hd_rect(p,0,102,HD_W,4,HD_STONE);
  for(int i=0;i<6;i++){
@@ -682,18 +651,8 @@ void hd_cinema_draw(uint8_t *p,const Story *s,unsigned t){
     hd_city_painting(p,178,39,41,26,s->art_steps,
                      !!(s->project_style&STORY_STYLE_ART_WARM),0u);
    }
-   /* Background commuter: connected legs and depth BEFORE the actors. */
-   int passer=235-(int)((t/5u)%80u);
-   int stride=((t/8u)&1u)?2:-2;
-   hd_ellipse(p,passer,113,7,2,HD_SHADOW);
-   hd_line(p,passer-1,104,passer-3+stride,112,HD_INK);
-   hd_line(p,passer+1,104,passer+3-stride,112,HD_INK);
-   hd_rect(p,passer-3+stride,112,4,1,HD_SHADOW);
-   hd_rect(p,passer+2-stride,112,4,1,HD_SHADOW);
-   hd_rect(p,passer-3,95,7,10,HD_STONE_DARK);
-   hd_line(p,passer-2,96,passer-5-stride,103,HD_ROAD_COOL);
-   hd_rect(p,passer-2,89,5,6,HD_SKIN);
-   hd_rect(p,passer-2,89,5,2,HD_HAIR);
+   /* Background commuter crosses the full pavement before the actors. */
+   hd_cinema_passer_draw(p,t);
    table(p,121,110,t);
    int danny=ease(78,91,t,11,60);
    int mara=ease(178,164,t,18,63);
@@ -728,22 +687,12 @@ void hd_cinema_draw(uint8_t *p,const Story *s,unsigned t){
   case CINE_BUS:{
    street(p,t,1);
    /* Arrival, settle and opening door are sequential physical events. */
-   int bx=ease(260,74,t,0,116);
-   bus(p,bx,67,t);
+   hd_cinema_bus_draw(p,hd_cinema_bus_pose(t),67);
    hd_rect(p,201,68,30,19,HD_INK); /* bus route timetable */
    hd_rect(p,203,70,26,14,HD_PAPER);
    hd_line(p,207,74,224,74,HD_STONE);
    hd_line(p,207,78,220,78,HD_STONE);
    hd_rect(p,200,88,3,25,HD_BARK);
-   if(t>=116u){
-    int gap=ease(0,12,t,116,36);
-    hd_rect(p,bx+66,92,20,12,HD_INK);
-    hd_rect(p,bx+68,94,16,9,HD_STONE_DARK);
-    hd_rect(p,bx+68,94,8-gap/3,9,HD_RED);
-    hd_rect(p,bx+84-gap/3,94,2,9,HD_COPPER);
-    hd_rect(p,bx+85,103,4,9,HD_STONE_LIT);
-    hd_line(p,bx+68,113,bx+92,113,HD_LAMP);
-   }
    int danny=ease(192,165,t,20,78);
    if(page>=2u&&t>=170u)close_actor(p,s,162,143,1,t,7);
    else actor(p,s,danny,142,1,t,t<100u?2:page>=2?7:0);

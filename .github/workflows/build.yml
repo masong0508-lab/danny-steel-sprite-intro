@@ -256,6 +256,9 @@ jobs:
             src/hd_ending.c tests/cinematic_staging_test.c \
             -o /tmp/danny_cinematic_staging
           /tmp/danny_cinematic_staging
+          gcc -std=c11 -O2 -Wall -Wextra -Werror -Isrc \
+            src/hd_canvas.c tests/hd_cinema_street_motion_test.c -o /tmp/danny_street_motion
+          /tmp/danny_street_motion
       - name: Verify aligned canvas fills against independent byte rendering
         run: |
           gcc -std=c11 -O2 -Wall -Wextra -Werror -Isrc src/hd_canvas.c tests/canvas_span_test.c -o /tmp/danny_canvas_spans
