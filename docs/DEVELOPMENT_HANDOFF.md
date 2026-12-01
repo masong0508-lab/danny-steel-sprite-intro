@@ -4,7 +4,32 @@
 This is a persistent source-controlled handoff, not a claim that the
 entire game or every cutscene is complete.
 
-## Current candidate — exact first-person dry-view admission
+## Current candidate — dry sky refresh and main ARM profiling
+
+Continuation begins at main `e686fd7f98b4286effb4d1e0f050b33f6d5a3514`, the publisher of the verified
+`44cf49b` ROM below. The current source change reuses the dry, exact-camera
+lower environment band (native rows 80–139) when only the sky key changes.
+The existing full sky and wall pass still runs, and the lower band retains
+its original opaque wall/floor pixels. The cache's upper and bottom bands
+are refreshed before live actors, rain and HUD. Wet views, movement, world
+changes, brush/terrain changes, slot changes and host reference modes retain
+their existing invalidations. No extra framebuffer, cache or save data is
+introduced. The new host test compares 360 consecutive warm/cold and sky
+transition frames against the uncached painter, including live story state,
+terrain invalidation, unsigned clock wrap and a known wet waterfront pose.
+No source video, motion keys, material art, dialogue or campaign data change.
+
+Restore the existing instrumented stage profiler as a main-branch workflow.
+Its controller route now matches the ordinary cadence probe's opening, town,
+stationary and walking windows. Stage counters publish only completed
+generations, exclude billboard restoration from wall-only shading and reject
+inconsistent totals, lost generations, invalid display samples or emulator
+errors. Logs bind the diagnostic ROM and ELF to the source. Instrumented
+builds are not published as playable cartridges and do not establish ordinary
+ROM FPS. Actual speed and memory must be checked by fresh source-matched CI;
+the previous verified playable files remain valid while this pass is pending.
+
+## Verified previous pass — exact first-person dry-view admission
 
 Continuation begins at the verified checkpoint `381e96052d254fb0daf96bbd7ac4a042a74b8ca2`.
 This candidate removes repeated water-visibility map queries in the
@@ -28,12 +53,39 @@ tile offsets, before its existing pixel checks.
 The cadence probe now fails a workflow for an incomplete/non-Mode4
 sampling window or emulator error rather than returning success after
 printing a warning. No arbitrary minimum FPS threshold is introduced.
-The prior verified ROM remains the supported release until fresh CI and
-source-matched artifact/capture checks pass. The current session could
-not access the original private dance footage or run devkitARM locally;
-no new source-guided choreography or device-speed claim is made.
-The remaining priorities are the fastest loose-flap and limb contours,
-and profiling the ordinary walking ROM before further raster changes.
+The new candidate's exact-source build and capture both passed on main:
+[build 46567004559](https://github.com/masong0508-lab/danny-steel-sprite-intro/actions/runs/46567004559),
+[capture 46567004501](https://github.com/masong0508-lab/danny-steel-sprite-intro/actions/runs/46567004501).
+All 49,152 comparisons and the existing 3,456 golden frames passed. The
+verified source is `44cf49b9695d0f4c639bfef505cceabf3d336af0`; publisher
+`e686fd7f98b4286effb4d1e0f050b33f6d5a3514`. Static IWRAM 24,328 bytes and EWRAM 190,768 bytes
+are unchanged. The four cache sizes remain 875,660 (dance), 896,928 (camera),
+720,404 (sun) and 295,633 (traffic).
+
+| Measured mGBA 0.10.2 page changes/s | Prior | Verified |
+| --- | ---: | ---: |
+| Opening | 29.764 | 29.764 |
+| Overhead | 14.932 | 14.932 |
+| Stationary first person | 28.968 | 28.968 |
+| Walking first person | 15.031 | 15.131 |
+
+The walking window adds only one completed page in 600 video frames.
+The complete 38.006-second opening retains all seven captions, zero dropped
+input, and both 29.864-page/s inserts. The downloaded Actions artifact
+15448247919 (3,791,215 bytes) has SHA-256
+`3021b8b4622e775ff3daa7ef3179c21876a2557a1677f6aa0ad7867a707e6a90`.
+The standalone ROM (6,546,652 bytes) matches the packaged ROM and capture:
+`4163f5a0c4f6997ed5b62ff244422042df4f3cbfd406fe0eb7ff9dd43a0a5702`.
+Playable ZIP (1,882,169 bytes) SHA-256:
+`f12960a116990cd7a21059726ffb824bb22df79a190a62dd396ff3b2ee83cbbf`.
+Both ZIP CRCs, manifest, source stamp, Nintendo logo bytes, header checksum
+and ROM CRC32 f32497fe were independently checked. The files are
+Danny-Steele-44cf49b.gba and Danny-Steele-44cf49b-Playable.zip.
+
+The original private dance footage and a local devkitARM toolchain were
+unavailable during this continuation. No new source-guided choreography
+or physical-hardware claim is made. The fastest costume flap and limb
+contours remain the next visual priority.
 
 ## Previous verified pass — floor materials and faster town rendering
 

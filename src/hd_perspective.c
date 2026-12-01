@@ -22,6 +22,10 @@
 /* Debug-build-only counters. Normal release builds allocate NONE of these.
    TM3 is reserved for PSG music; this probe temporarily uses TM0/TM1. */
 volatile uint32_t gba_profile_frames;
+/* Guard the short publication window, not the entire render. A host
+   sampling mid-draw otherwise risks reading a mixture of generations. */
+volatile uint32_t gba_profile_publishing;
+static uint32_t gba_profile_wallshade_pending;
 volatile uint32_t gba_profile_sky_cycles;
 volatile uint32_t gba_profile_wall_cycles;
 volatile uint32_t gba_profile_wallshade_cycles;
@@ -65,9 +69,10 @@ static uint8_t wall_shade_cache[WALL_RAYS][WALL_SHADE_ROWS]
 static int wall_cache_valid,wall_cam_x,wall_cam_y,wall_cam_fx,wall_cam_fy;
 #if !defined(__arm__)
 static int legacy_scenery,reference_restore,reference_floor,reference_ray,reference_shades;
-static unsigned debug_background_hits,debug_floor_replays;
+static unsigned debug_background_hits,debug_floor_replays,debug_sky_refreshes;
 unsigned hd_debug_background_hits(void){return debug_background_hits;}
 unsigned hd_debug_floor_replays(void){return debug_floor_replays;}
+unsigned hd_debug_sky_refreshes(void){return debug_sky_refreshes;}
 void hd_debug_invalidate_wall_cache(void){
  wall_cache_valid=0;background.valid=background.checked=0;hd_floor_revisit_reset();
 }
@@ -654,7 +659,7 @@ static void wall_column_reference(uint8_t *p,int x,int width,int top,int bottom,
  }
  if(top>18 && top<140)hd_rect(p,x,top,width,1,tree?HD_LEAF_LIT:HD_STONE_LIT);
 #if defined(GBA_PROFILE_RENDER) && defined(__arm__)
- gba_profile_wallshade_cycles+=gba_profile_clock()-wallshade_start;
+ gba_profile_wallshade_pending+=gba_profile_clock()-wallshade_start;
 #endif
 }
 #endif
@@ -682,7 +687,7 @@ static HD_CANVAS_CODE void wall_column(uint8_t *p,int x,int width,int top,int bo
  }
  if(top>18&&top<140)hd_rect(p,x,top,width,1,type=='T'?HD_LEAF_LIT:HD_STONE_LIT);
 #if defined(GBA_PROFILE_RENDER) && defined(__arm__)
- gba_profile_wallshade_cycles+=gba_profile_clock()-wallshade_start;
+ gba_profile_wallshade_pending+=gba_profile_clock()-wallshade_start;
 #endif
 }
 /* Warm-camera path reads only the exact indexed shades computed by the
@@ -703,7 +708,7 @@ static HD_CANVAS_CODE void wall_cached_column(uint8_t *p,int x,int width,
  if(top>18 && top<140)
   hd_rect(p,x,top,width,1,type=='T'?HD_LEAF_LIT:HD_STONE_LIT);
 #if defined(GBA_PROFILE_RENDER) && defined(__arm__)
- gba_profile_wallshade_cycles+=gba_profile_clock()-wallshade_start;
+ gba_profile_wallshade_pending+=gba_profile_clock()-wallshade_start;
 #endif
 }
 /* 72 bytes replace the height division in cold rays, warm rays,
@@ -1334,8 +1339,9 @@ void hd_first_person_draw(uint8_t *p,const Story *s,unsigned tick){
  if(story_rural(s->x,s->y)){landscape_perspective(p,s,tick);return;}
 #if defined(GBA_PROFILE_RENDER) && defined(__arm__)
  gba_profile_begin();
- gba_profile_wallshade_cycles=0u;
+ gba_profile_wallshade_pending=0u;
  uint32_t profile_last=0u,profile_now=0u;
+ uint32_t profile_sky,profile_walls,profile_wallshade,profile_floor,profile_billboards;
 #endif
  int fx,fy,rx,ry;
  dirs(s,&fx,&fy,&rx,&ry);
@@ -1357,7 +1363,8 @@ void hd_first_person_draw(uint8_t *p,const Story *s,unsigned tick){
 #endif
  if(!warm||!allow)background.valid=background.checked=0;
  unsigned sky_key=hd_background_sky_key(tick);
- int reused=allow&&warm&&background.valid&&background.sky_key==sky_key;
+ int cached=allow&&warm&&background.valid;
+ int reused=cached&&background.sky_key==sky_key;
  if(reused){
   hd_background_copy(p,background.pixels);
 #if !defined(__arm__)
@@ -1369,16 +1376,31 @@ void hd_first_person_draw(uint8_t *p,const Story *s,unsigned tick){
  }
 #if defined(GBA_PROFILE_RENDER) && defined(__arm__)
  profile_now=gba_profile_clock();
- gba_profile_sky_cycles=profile_now-profile_last;profile_last=profile_now;
+ profile_sky=profile_now-profile_last;profile_last=profile_now;
 #endif
  /* Walls use no destination reads. Paint them first so the floor can
     omit only pixels those same opaque columns already cover. */
  if(!reused)cast_walls(p,camx,camy,fx,fy,rx,ry);
 #if defined(GBA_PROFILE_RENDER) && defined(__arm__)
  profile_now=gba_profile_clock();
- gba_profile_wall_cycles=profile_now-profile_last;profile_last=profile_now;
+ profile_walls=profile_now-profile_last;profile_last=profile_now;
+ profile_wallshade=gba_profile_wallshade_pending;
 #endif
- if(!reused){
+ if(!reused&&cached){
+  /* The dry, exact-pose memo already contains every opaque floor/wall
+     pixel in rows 80..139. Sky and distant-hill lighting cannot change
+     this band. Refresh the surrounding rows after the normal sky/wall
+     pass and retain the lower band without another floor paint. */
+  const unsigned start=HD_FLOOR_TOP*HD_W,end=start+HD_FLOOR_BYTES;
+  uint8_t *memo=(uint8_t *)background.pixels;
+  hd_render_copy(p+start,memo+start,HD_FLOOR_BYTES);
+  hd_render_copy(memo,p,start);
+  hd_render_copy(memo+end,p+end,HD_BYTES-end);
+  background.sky_key=sky_key;
+#if !defined(__arm__)
+  debug_sky_refreshes++;
+#endif
+ }else if(!reused){
   HdFloorKey key={camx,camy,(unsigned)s->facing&3u,1u};
   int slot=allow?hd_floor_revisit_find(&key):-1;
   if(slot>=0){
@@ -1411,12 +1433,12 @@ void hd_first_person_draw(uint8_t *p,const Story *s,unsigned tick){
  }
 #if defined(GBA_PROFILE_RENDER) && defined(__arm__)
  profile_now=gba_profile_clock();
- gba_profile_floor_cycles=profile_now-profile_last;profile_last=profile_now;
+ profile_floor=profile_now-profile_last;profile_last=profile_now;
 #endif
  render_billboards(p,camx,camy,fx,fy,rx,ry,tick,s);
 #if defined(GBA_PROFILE_RENDER) && defined(__arm__)
  profile_now=gba_profile_clock();
- gba_profile_billboard_cycles=profile_now-profile_last;profile_last=profile_now;
+ profile_billboards=profile_now-profile_last;profile_last=profile_now;
 #endif
  /* Dynamic weather is always painted after the cached environment. */
 #if !defined(__arm__)
@@ -1433,10 +1455,18 @@ void hd_first_person_draw(uint8_t *p,const Story *s,unsigned tick){
  hd_rain_draw(p,tick);
 #if defined(GBA_PROFILE_RENDER) && defined(__arm__)
  profile_now=gba_profile_clock();
+ R16(0x04000102)=0u;R16(0x04000106)=0u;
+ gba_profile_publishing=1u;
+ gba_profile_sky_cycles=profile_sky;
+ gba_profile_wall_cycles=profile_walls;
+ /* Exclude the separate billboard occlusion restoration from walls. */
+ gba_profile_wallshade_cycles=profile_wallshade;
+ gba_profile_floor_cycles=profile_floor;
+ gba_profile_billboard_cycles=profile_billboards;
  gba_profile_weather_cycles=profile_now-profile_last;
  gba_profile_total_cycles=profile_now;
- R16(0x04000102)=0u;R16(0x04000106)=0u;
- ++gba_profile_frames; /* Publish the completed sample last. */
+ ++gba_profile_frames;
+ gba_profile_publishing=0u;
 #endif
 }
 

@@ -38,6 +38,7 @@ void hd_debug_wall_store_span(uint8_t *canvas,int x,int y,int width,uint8_t ink)
 void hd_debug_invalidate_wall_cache(void);
 unsigned hd_debug_background_hits(void);
 unsigned hd_debug_floor_replays(void);
+unsigned hd_debug_sky_refreshes(void);
 void hd_debug_legacy_scenery(int enabled);
 void hd_debug_reference_restore(int enabled);
 void hd_debug_reference_floor(int enabled);
@@ -198,6 +199,52 @@ static void verify_background_replay(void){
  printf("Static environment replay: %u exact dynamic/pose comparisons, %u actual cache hits\n",
         cases,hd_debug_background_hits()-start);
 }
+/* Compare consecutive cached frames with a separate uncached pass.
+   Do not invalidate the optimized memo between sky transitions. */
+static void verify_sky_refresh(void){
+ const int sites[][2]={{20,11},{12,13},{18,13},{14,15},{8,12},{11,8}};
+ const unsigned ticks[]={0u,2u,41u,42u,43u,83u,84u,179u,180u,181u,
+                         209u,210u,UINT32_MAX-4u,UINT32_MAX,0u};
+ static uint8_t expected[sizeof ticks/sizeof ticks[0]][HD_BYTES];
+ Story s;story_new(&s,0);s.dialogue=0;s.cinema=CINE_NONE;s.flags=STORY_FULL;s.anim=0;
+ unsigned initial=hd_debug_sky_refreshes(),cases=0;
+ for(unsigned site=0;site<sizeof sites/sizeof sites[0];site++){
+  s.x=(uint8_t)sites[site][0];s.y=(uint8_t)sites[site][1];
+  s.prev_x=s.x;s.prev_y=s.y;
+  assert(!story_solid(s.x,s.y));
+  for(unsigned facing=0;facing<4u;facing++){
+   s.facing=(uint8_t)facing;
+   unsigned before=hd_debug_sky_refreshes();
+   for(unsigned pass=0;pass<2u;pass++){
+    hd_debug_reference_floor(pass==0u);
+    hd_debug_invalidate_wall_cache();
+    for(unsigned i=0;i<sizeof ticks/sizeof ticks[0];i++){
+     s.art_steps=(uint8_t)(i%5u);s.song_steps=(uint8_t)((i+2u)%5u);
+     s.rescue_stage=(uint8_t)((i&1u)?STORY_RESCUE_MISSING:STORY_RESCUE_NONE);
+     s.terrain_style=(uint8_t)(i>=8u?1u:0u);
+     Story unchanged=s;
+     memset(&canvas,0xA6,sizeof canvas);
+     hd_first_person_draw(canvas.pixels,&s,ticks[i]);
+     assert(!memcmp(&unchanged,&s,sizeof s));
+     if(!pass)memcpy(expected[i],canvas.pixels,HD_BYTES);
+     else{
+      assert(!memcmp(expected[i],canvas.pixels,HD_BYTES));
+      cases++;
+     }
+     for(unsigned j=0;j<32u;j++)
+      assert(canvas.before[j]==0xA6u&&canvas.after[j]==0xA6u);
+    }
+   }
+   /* This waterfront pose is already covered by the wet-floor oracle.
+      No dry sky refresh may be admitted there. */
+   if(site==2u&&facing==1u)assert(hd_debug_sky_refreshes()==before);
+  }
+ }
+ hd_debug_reference_floor(0);hd_debug_invalidate_wall_cache();
+ assert(cases==360u&&hd_debug_sky_refreshes()>initial);
+ printf("Dry sky refresh: %u exact consecutive frames, %u actual refreshes; wet views and terrain changes guarded\n",
+        cases,hd_debug_sky_refreshes()-initial);
+}
 static void verify_floor_revisits(void){
  static uint8_t prior[3][HD_BYTES];
  const unsigned pos[][2]={{19,11},{20,11},{20,12}};
@@ -270,6 +317,7 @@ int main(void){
  puts("City horizon: 3113 exact signed lateral offsets and projected rises");
  verify_floor_revisits();
  verify_background_replay();
+ verify_sky_refresh();
  verify_original_road_material_rom();
  verify_halfword_wall_spans();
  verify_camera_shade_cache();

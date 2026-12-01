@@ -5,6 +5,8 @@
 #define _POSIX_C_SOURCE 200809L
 #include <elf.h>
 #include <mgba/core/core.h>
+#include <mgba/core/log.h>
+#include <mgba/core/version.h>
 #include <mgba/core/blip_buf.h>
 #include <mgba-util/vfs.h>
 #include <stdint.h>
@@ -13,8 +15,8 @@
 #include <string.h>
 
 enum { KEY_START=8u,KEY_A=1u,KEY_B=2u,KEY_UP=64u,KEY_DOWN=128u,
-       KEY_L=512u,WINDOW_FRAMES=600u,STAGES=7u };
-static const char *const names[STAGES+1u]={
+       KEY_L=512u,WINDOW_FRAMES=600u,STAGES=7u,SYMBOLS=STAGES+2u };
+static const char *const names[SYMBOLS]={
  "gba_profile_frames",
  "gba_profile_sky_cycles",
  "gba_profile_wall_cycles",
@@ -22,13 +24,23 @@ static const char *const names[STAGES+1u]={
  "gba_profile_billboard_cycles",
  "gba_profile_weather_cycles",
  "gba_profile_total_cycles",
- "gba_profile_wallshade_cycles"
+ "gba_profile_wallshade_cycles",
+ "gba_profile_publishing"
 };
 static const char *const labels[STAGES]={
  "sky and skyline","walls and depth","floor and materials",
  "billboards/occlusion","weather/rain","total renderer",
  "wall texture paint (part of walls)"
 };
+static unsigned emulator_errors;
+static void log_errors(struct mLogger *logger,int category,enum mLogLevel level,
+                       const char *format,va_list args){
+ (void)logger;(void)category;
+ if(level&(mLOG_FATAL|mLOG_ERROR)){
+  ++emulator_errors;vfprintf(stderr,format,args);fputc('\n',stderr);
+ }
+}
+static struct mLogger logger={.log=log_errors,.filter=NULL};
 static int range_ok(size_t size,uint64_t offset,uint64_t length){
  return offset<=size&&length<=size-offset;
 }
@@ -39,7 +51,7 @@ static int section(const uint8_t *bytes,size_t size,const Elf32_Ehdr *h,
  if(!range_ok(size,where,sizeof(*out)))return 0;
  memcpy(out,bytes+where,sizeof(*out));return 1;
 }
-static int locate_symbols(const char *path,uint32_t out[STAGES+1u]){
+static int locate_symbols(const char *path,uint32_t out[SYMBOLS]){
  FILE *in=fopen(path,"rb");if(!in){perror(path);return 0;}
  if(fseek(in,0,SEEK_END)){fclose(in);return 0;}
  long n=ftell(in);
@@ -71,14 +83,14 @@ static int locate_symbols(const char *path,uint32_t out[STAGES+1u]){
       ELF32_ST_TYPE(sym.st_info)!=STT_OBJECT||sym.st_size!=4u)continue;
    const char *name=(const char *)bytes+strings.sh_offset+sym.st_name;
    if(!memchr(name,0,strings.sh_size-sym.st_name)){ok=0;break;}
-   for(unsigned j=0;j<STAGES+1u;j++)
+   for(unsigned j=0;j<SYMBOLS;j++)
     if(!strcmp(name,names[j]))out[j]=sym.st_value;
   }
   if(!ok)break;
  }
  free(bytes);
  if(!ok)return 0;
- for(unsigned i=0;i<STAGES+1u;i++)if(!out[i]){
+ for(unsigned i=0;i<SYMBOLS;i++)if(!out[i]){
   fprintf(stderr,"Profile ELF is missing %s\n",names[i]);return 0;
  }
  return 1;
@@ -105,8 +117,9 @@ int main(int argc,char **argv){
  if(walking && strcmp(argv[3],"walking")){
   fputs("The only optional mode is walking\n",stderr);return 2;
  }
- uint32_t symbol[STAGES+1u]={0};
+ uint32_t symbol[SYMBOLS]={0};
  if(!locate_symbols(argv[2],symbol))return 2;
+ mLogSetDefaultLogger(&logger);
  struct mCore *core=mCoreFind(argv[1]);if(!core)return 2;
  mCoreInitConfig(core,NULL);
  if(!core->init(core))return 2;
@@ -123,9 +136,12 @@ int main(int argc,char **argv){
  press(core,KEY_START);advance(core,95u);
  press(core,KEY_A);advance(core,95u);
  press(core,KEY_A);advance(core,120u);
+ advance(core,WINDOW_FRAMES); /* same opening window as frame_cadence */
  press(core,KEY_B);advance(core,120u);
+ advance(core,WINDOW_FRAMES); /* same town window */
  core->setKeys(core,KEY_L);advance(core,96u);
  core->setKeys(core,0u);advance(core,192u);
+ if(walking)advance(core,WINDOW_FRAMES); /* same stationary window */
  unsigned display=core->busRead16(core,0x04000000u);
  if((display&7u)!=4u||(display&0x0400u)==0u){
   fputs("Failed to reach the native Mode4 scene\n",stderr);
@@ -134,7 +150,8 @@ int main(int argc,char **argv){
  uint32_t last=core->busRead32(core,symbol[0]);
  uint64_t sum[STAGES]={0};uint32_t lo[STAGES],hi[STAGES];
  for(unsigned i=0;i<STAGES;i++){lo[i]=UINT32_MAX;hi[i]=0;}
- unsigned samples=0u,missed=0u;
+ unsigned samples=0u,missed=0u,invalid=0u;
+ uint32_t start_frame=core->frameCounter(core);
  for(unsigned frame=0;frame<WINDOW_FRAMES;frame++){
   /* Match tools/frame_cadence.c: hold reverse/forward for 48 frames
      each on the physically walkable Potheads pavement. This changes
@@ -142,22 +159,31 @@ int main(int argc,char **argv){
   if(walking)
    core->setKeys(core,(frame%96u)<48u?KEY_DOWN:KEY_UP);
   advance(core,1u);
+  display=core->busRead16(core,0x04000000u);
+  if((display&7u)!=4u||!(display&0x0400u)||(display&0x0080u))invalid++;
+  if(core->busRead32(core,symbol[STAGES+1u]))continue;
   uint32_t current=core->busRead32(core,symbol[0]);
   if(current==last)continue;
   if(current-last>1u)missed+=current-last-1u;
   last=current;samples++;
+  uint32_t stage[STAGES];
+  for(unsigned i=0;i<STAGES;i++)stage[i]=core->busRead32(core,symbol[i+1u]);
+  uint64_t elapsed_total=0;
+  for(unsigned i=0;i<5u;i++)elapsed_total+=stage[i];
+  if(!stage[5]||elapsed_total!=stage[5]||stage[6]>stage[1])invalid++;
   for(unsigned i=0;i<STAGES;i++){
-   uint32_t elapsed=core->busRead32(core,symbol[i+1u]);
+   uint32_t elapsed=stage[i];
    sum[i]+=elapsed;
    if(elapsed<lo[i])lo[i]=elapsed;
    if(elapsed>hi[i])hi[i]=elapsed;
   }
  }
  if(walking)core->setKeys(core,0u);
+ uint32_t duration=core->frameCounter(core)-start_frame;
  unsigned hz=(unsigned)core->frequency(core);
- printf("Native ARM renderer stage profiler (%s): %u sample(s) in %u video frames; "
+ printf("mGBA %s; native ARM renderer stage profiler (%s): %u sample(s) in %u video frames; "
         "%u skipped sampled generations; CPU=%u Hz\n",
-        walking?"held walking":"stationary",samples,WINDOW_FRAMES,missed,hz);
+        projectVersion,walking?"held walking":"stationary",samples,duration,missed,hz);
  if(samples>=20u){
   for(unsigned i=0;i<STAGES;i++){
    double mean=(double)sum[i]/samples;
@@ -171,6 +197,9 @@ int main(int argc,char **argv){
   printf("Profiled GBA source: complete first-person renderer, "
          "not host execution time or physical hardware timing.\n");
  }
+ if(invalid||missed||emulator_errors||duration!=WINDOW_FRAMES)
+  fprintf(stderr,"Invalid profile: %u inconsistent samples, %u skipped, %u emulator errors, %u video frames\n",
+          invalid,missed,emulator_errors,duration);
  free(video);mCoreConfigDeinit(&core->config);core->deinit(core);
- return samples<20u?1:0;
+ return samples<20u||invalid||missed||emulator_errors||duration!=WINDOW_FRAMES?1:0;
 }

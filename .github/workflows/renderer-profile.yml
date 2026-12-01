@@ -4,11 +4,15 @@ on:
   workflow_dispatch:
   push:
     branches:
+      - "main"
       - "perf/**"
       - "test/arm-moving-render-profile-20261122"
     paths:
       - ".github/workflows/renderer-profile.yml"
       - "src/hd_perspective.c"
+      - "src/hd_background_cache.h"
+      - "src/hd_floor_revisit.h"
+      - "src/hd_scene_geometry.h"
       - "tools/renderer_cycles.c"
       - "tools/install_emulator_deps.sh"
       - "src/hd_wall_shades*"
@@ -45,5 +49,7 @@ jobs:
         run: |
           set -euo pipefail
           gcc -std=c11 -O2 -Wall -Wextra -Werror tools/renderer_cycles.c -lmgba -o /tmp/danny-render-profile
+          printf 'Profile source: %s\n' "$GITHUB_SHA"
+          sha256sum danny_steel_title.gba danny_steel_title.elf
           /tmp/danny-render-profile danny_steel_title.gba danny_steel_title.elf
           /tmp/danny-render-profile danny_steel_title.gba danny_steel_title.elf walking
