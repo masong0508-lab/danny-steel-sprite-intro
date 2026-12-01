@@ -1004,6 +1004,29 @@ static void render_billboards(uint8_t *p,int cx,int cy,
    water animation is altered. Computed only on the second equal pose. */
 static int background_may_see_water(int cx,int cy,int fx,int fy,int rx,int ry){
  int along_x=rx!=0,sign=along_x?rx:ry;
+ int previous_fixed=0;
+ for(unsigned row=0;row<60u;row++){
+  int d=floor_projection[row].distance,u=floor_projection[row].side;
+  int fixed=(along_x?cy+fy*d:cx+fx*d)>>8;
+  /* Cardinal projection keeps the lateral origin constant. Distance
+     and side width decrease monotonically, so rows in the same fixed
+     map tile can only visit a subset of the first row's lateral tiles.
+     Skip those duplicate map lookups, including on wet views. */
+  if(row&&fixed==previous_fixed)continue;
+  previous_fixed=fixed;
+  int origin=along_x?cx+fx*d:cy+fy*d;
+  int a=(origin+sign*((-120*u)>>8))>>8;
+  int b=(origin+sign*((119*u)>>8))>>8;
+  int lo=a<b?a:b,hi=a>b?a:b;
+  for(int v=lo;v<=hi;v++)
+   if(story_tile(along_x?v:fixed,along_x?fixed:v)=='~')return 1;
+ }
+ return 0;
+}
+#if !defined(__arm__)
+/* Independent pre-optimization scan. Keep it out of the cartridge. */
+static int background_may_see_water_reference(int cx,int cy,int fx,int fy,int rx,int ry){
+ int along_x=rx!=0,sign=along_x?rx:ry;
  for(unsigned row=0;row<60u;row++){
   int d=floor_projection[row].distance,u=floor_projection[row].side;
   int fixed=(along_x?cy+fy*d:cx+fx*d)>>8;
@@ -1016,6 +1039,16 @@ static int background_may_see_water(int cx,int cy,int fx,int fy,int rx,int ry){
  }
  return 0;
 }
+
+int hd_debug_water_coverage_equal(int cx,int cy,unsigned facing){
+ Story s={0};
+ s.facing=facing&3u;
+ int fx,fy,rx,ry;
+ dirs(&s,&fx,&fy,&rx,&ry);
+ return background_may_see_water(cx,cy,fx,fy,rx,ry)==
+        background_may_see_water_reference(cx,cy,fx,fy,rx,ry);
+}
+#endif
 /* Near-to-far heightfield projection: a 3-pixel column stops as soon
    as nearer terrain covers its lower pixels. Elevation determines eye
    height, silhouettes, and occlusion. The old city raycaster stays in

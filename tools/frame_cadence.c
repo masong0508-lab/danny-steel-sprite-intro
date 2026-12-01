@@ -25,11 +25,13 @@
 enum { SAMPLE_FRAMES = 600, KEY_A = 1, KEY_B = 2, KEY_START = 8,
        KEY_UP = 64, KEY_DOWN = 128, KEY_L = 512 };
 
+static unsigned emulator_errors;
 static void log_errors(struct mLogger *logger, int category,
                        enum mLogLevel level, const char *format, va_list args) {
     (void)logger;
     (void)category;
     if (level & (mLOG_FATAL | mLOG_ERROR)) {
+        ++emulator_errors;
         vfprintf(stderr, format, args);
         fputc('\n', stderr);
     }
@@ -81,7 +83,7 @@ static void picture(struct mCore *core, const char *directory,
     if (!ok) fprintf(stderr, "Cannot encode %s\n", path);
 }
 
-static void measure(struct mCore *core, const char *name, double video_hz,
+static int measure(struct mCore *core, const char *name, double video_hz,
                     int moving) {
     unsigned flips = 0, mode4 = 0, intervals = 0, total_gap = 0;
     unsigned shortest = UINT_MAX, longest = 0, over_two = 0, previous_flip = 0;
@@ -131,10 +133,11 @@ static void measure(struct mCore *core, const char *name, double video_hz,
     } else puts("  no complete flip-to-flip interval observed");
     printf("  window edges: %u frames before first observed flip, "
            "%u after last (partial intervals)\n", leading, trailing);
-    if (mode4 != SAMPLE_FRAMES || !flips || elapsed != SAMPLE_FRAMES)
-        puts("  WARNING: scripted route/timing needs screenshot review; "
-             "do not treat this sample as a validated gameplay benchmark.");
+    int valid=mode4==SAMPLE_FRAMES && flips && elapsed==SAMPLE_FRAMES;
+    if (!valid)
+        fputs("  ERROR: scripted route/timing is not a valid Mode4 benchmark.\n",stderr);
     fflush(stdout);
+    return valid;
 }
 
 int main(int argc, char **argv) {
@@ -180,26 +183,27 @@ int main(int argc, char **argv) {
     press(core, KEY_A); advance(core, 120);
     const char *directory = argc == 3 ? argv[2] : NULL;
     picture(core, directory, "opening-start");
-    measure(core, "opening after New Game", video_hz,0);
+    int valid=measure(core, "opening after New Game", video_hz,0);
     picture(core, directory, "opening-end");
     press(core, KEY_B); advance(core, 120);
     picture(core, directory, "town-start");
-    measure(core, "town after B dismisses opening", video_hz,0);
+    valid &= measure(core, "town after B dismisses opening", video_hz,0);
     picture(core, directory, "town-end");
     /* The original first-person renderer can block for over half a second.
        A long single hold keeps this comparison route valid on that baseline. */
     core->setKeys(core,KEY_L); advance(core,96);
     core->setKeys(core,0); advance(core,192);
     picture(core,directory,"first-person-start");
-    measure(core,"first-person after L changes camera",video_hz,0);
+    valid &= measure(core,"first-person after L changes camera",video_hz,0);
     picture(core,directory,"first-person-end");
     /* The same GBA ROM also needs an active-motion measurement: a cache
        improving idle frames must not be mistaken for smooth walking. */
     picture(core,directory,"first-person-walk-start");
-    measure(core,"first-person held walking (48-frame back/forward)",video_hz,1);
+    valid &= measure(core,"first-person held walking (48-frame back/forward)",video_hz,1);
     picture(core,directory,"first-person-walk-end");
     mCoreConfigDeinit(&core->config);
     core->deinit(core);
     free(pixels);
-    return 0; /* Informational: no invented FPS pass/fail threshold. */
+    if(emulator_errors)fprintf(stderr,"Emulator errors: %u\n",emulator_errors);
+    return valid&&!emulator_errors?0:1; /* No invented FPS threshold. */
 }

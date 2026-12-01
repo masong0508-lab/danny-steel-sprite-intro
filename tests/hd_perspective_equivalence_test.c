@@ -6,6 +6,7 @@
 /* Host-only validator is deliberately excluded from the cartridge. */
 int hd_first_person_anchor_map_valid(void);
 int hd_city_horizon_tables_valid(void);
+int hd_debug_water_coverage_equal(int cx,int cy,unsigned facing);
 unsigned hd_debug_road_rom_category(int tx,int ty,unsigned cx,unsigned cy);
 unsigned hd_debug_packed_road_row_category(int tx,int ty,unsigned cx,unsigned cy);
 unsigned hd_debug_packed_road_column_category(int tx,int ty,unsigned cx,unsigned cy);
@@ -243,7 +244,28 @@ static void verify_floor_revisits(void){
  printf("Floor revisits: %u exact changing-state frames, %u dry cache replays, no wet replays\n",
         cases,dry_hits-initial);
 }
+/* Exercise every generated world, all four headings and quarter-tile
+   camera offsets, including the waterfront and out-of-map clip edges. */
+static void verify_water_coverage(void){
+ const int sites[][2]={{20,11},{18,13},{0,0},{STORY_CITY_W-1,STORY_H-1}};
+ unsigned prior=story_world_seed(),cases=0;
+ for(unsigned seed=0;seed<STORY_WORLD_LAYOUTS;seed++){
+  story_world_set(seed);
+  for(unsigned site=0;site<sizeof sites/sizeof sites[0];site++)
+   for(unsigned facing=0;facing<4u;facing++)
+    for(int x=0;x<256;x+=64)for(int y=0;y<256;y+=64){
+     assert(hd_debug_water_coverage_equal(sites[site][0]*256+x,
+                                         sites[site][1]*256+y,facing));
+     cases++;
+    }
+ }
+ story_world_set(prior);
+ hd_debug_invalidate_wall_cache();
+ assert(cases==STORY_WORLD_LAYOUTS*4u*4u*16u);
+ printf("Dry-view admission: %u exact reference checks across all generated worlds\n",cases);
+}
 int main(void){
+ verify_water_coverage();
  assert(hd_city_horizon_tables_valid());
  puts("City horizon: 3113 exact signed lateral offsets and projected rises");
  verify_floor_revisits();

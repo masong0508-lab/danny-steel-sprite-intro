@@ -4,7 +4,38 @@
 This is a persistent source-controlled handoff, not a claim that the
 entire game or every cutscene is complete.
 
-## Current pass — floor materials and faster town rendering
+## Current candidate — exact first-person dry-view admission
+
+Continuation begins at the verified checkpoint `381e96052d254fb0daf96bbd7ac4a042a74b8ca2`.
+This candidate removes repeated water-visibility map queries in the
+first-person background and floor-revisit admission checks. The cardinal
+camera has a constant lateral origin, and both projection distance and
+width decrease by row. For successive rows in the same fixed map tile the
+lateral interval can only narrow: visiting its tiles once is sufficient.
+No water animation, admission result, map, pixel painter, cache size,
+campaign, original choreography, save structure or audio data is changed.
+
+An independent geometry enumeration of the actual 60-row projection
+table checked all 262,144 sub-tile origins/headings (256 x 256 x 4).
+With early water exits disabled for counting, the original scan would
+visit 70,010,880 tiles and the grouped scan 19,982,328, a 71.458% reduction
+in tile visits in this specific calculation. This is not ARM timing or
+a measured FPS increase. The host perspective suite now compares the
+optimized query with the pre-change scalar query in 49,152 camera/map
+fixtures covering all 192 layouts, waterfront, map boundaries and quarter
+tile offsets, before its existing pixel checks.
+
+The cadence probe now fails a workflow for an incomplete/non-Mode4
+sampling window or emulator error rather than returning success after
+printing a warning. No arbitrary minimum FPS threshold is introduced.
+The prior verified ROM remains the supported release until fresh CI and
+source-matched artifact/capture checks pass. The current session could
+not access the original private dance footage or run devkitARM locally;
+no new source-guided choreography or device-speed claim is made.
+The remaining priorities are the fastest loose-flap and limb contours,
+and profiling the ordinary walking ROM before further raster changes.
+
+## Previous verified pass — floor materials and faster town rendering
 
 The user's continuation starts from main
 `5d49db9af6919472cdb37fd4aaf28e5c7d9ac0c2` and retains direct-to-main
