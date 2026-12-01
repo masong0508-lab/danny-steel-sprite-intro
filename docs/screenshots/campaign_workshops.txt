@@ -1,7 +1,7 @@
-Source commit: 84d520446caee7c22c327438f17e8363eb0289b7
-mGBA 0.10.2, ROM CRC32 de4a5652, ELF CRC32 2cb9c3ca, 6546760 matching load bytes, 59.727500570 Hz
+Source commit: af18c16ec323f51dea1f2c6d770458bcd49ff7ae
+mGBA 0.10.2, ROM CRC32 58624840, ELF CRC32 90812a6e, 6547640 matching load bytes, 59.727500570 Hz
 workshop-room: video 4823, day 1:0, scene 0, page 0, flags 07
 workshop-result: video 5693, day 1:0, scene 0, page 4, flags 07
 return-menu: video 5915, day 1:0, scene 0, page 0, flags 07
 resumed-slot: video 6296, day 1:0, scene 0, page 0, flags 07
-PASS workshop LAUNDRY, world 117, source (2,2), door (21,2), slot 0, mask 0001; 3 rounds twice, SRAM CRC, reload, zero dropped input or emulator errors
+PASS workshop LAUNDRY, world 85, source (2,2), door (21,2), slot 0, mask 0001; 3 rounds twice, SRAM CRC, reload, zero dropped input or emulator errors
