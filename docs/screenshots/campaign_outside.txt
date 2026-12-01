@@ -1,5 +1,5 @@
-Source commit: 430399add34dad985f3bf09aff0b59cb56286d5d
-mGBA 0.10.2, ROM CRC32 9e238b51, ELF CRC32 e0a493a8, 6546680 matching load bytes, 59.727500570 Hz
+Source commit: 9bb30c6c2bc1bf12790c3599215ce721f3a96134
+mGBA 0.10.2, ROM CRC32 af20ed0b, ELF CRC32 849fafa7, 6546656 matching load bytes, 59.727500570 Hz
 first-person-turn: video 2261, day 1:0, scene 0, page 0, flags 00
 stamp-00: video 3320, day 1:0, scene 3, page 2, flags 03
 stamp-01: video 3326, day 1:0, scene 3, page 2, flags 03
@@ -40,4 +40,4 @@ consultation-4: video 34169, day 3:617, scene 16, page 4, flags e7
 reflection-menu: video 34574, day 3:1021, scene 4, page 0, flags e7
 ordinary-cafe: video 34682, day 3:1129, scene 4, page 0, flags e7
 reflection: video 34790, day 3:1238, scene 4, page 0, flags e7
-PASS WAIT OUTSIDE, 88 walked tiles, world 8, zero dropped input and emulator errors
+PASS WAIT OUTSIDE, 88 walked tiles, world 104, zero dropped input and emulator errors
