@@ -8,6 +8,7 @@
 #include "hd_ray_trace.h"
 #include "hd_wall_shades.h"
 #include "hd_floor_runs.inc"
+#include "hd_floor_short_span.h"
 #include "hd_skyline_rom.h"
 #include "hd_extra_floor_atlas.h"
 #include "hd_stone_rain.h"
@@ -453,7 +454,7 @@ static HD_CANVAS_CODE __attribute__((noinline)) void floor_render(uint8_t *p,con
   /* The run boundaries repeat every 16 world units. A real camera is
      quarter-tile aligned; arbitrary external origins keep the exact
      existing single-sample path. */
-  const uint8_t *runs=(origin&15)?0:hd_floor_run_next[sign<0][y-80];
+  const uint8_t *runs=((origin&15)||(fixed&255)<5)?0:hd_floor_run_next[sign<0][y-80];
   const uint8_t *dither=hd_floor_dither_skip[step-1];
   uint8_t *row=p+y*HD_W;
   int begin=0;
@@ -484,16 +485,18 @@ static HD_CANVAS_CODE __attribute__((noinline)) void floor_render(uint8_t *p,con
       unsigned cell=((unsigned)v>>4)&15u;
       unsigned category=(word>>(cell*2u))&3u;
       /* Road texel color stays constant within a run, except the
-         17-pixel dither and the narrow original tile seams. Batch long
-         non-seam spans through the existing aligned IWRAM painter.
-         The original floor sample parity is retained at odd ray edges. */
-      if(runs&&cell&&(fixed&255)>=5){
+         17-pixel dither and the narrow original tile seams. Batch
+         clipped short spans directly and long spans via the aligned
+         painter. Row-invariant seam rejection is above the ray loop.
+         Original even-sample parity is retained at odd ray edges. */
+      if(runs&&cell){
        int next=runs[x];
        if(next>end)next=(end+step-1)&~(step-1);
        int left=x>begin?x:begin,right=next<end?next:end;
-       if(right-left>=5){
+       if(right-left>=2){
         unsigned ink=category==0u?HD_REFLECT:category==1u?HD_ROAD_LIGHT:HD_ROAD;
-        hd_rect(row,left,0,right-left,1,ink);
+        if(right-left<5)hd_floor_short_span(row,left,right,(uint8_t)ink);
+        else hd_rect(row,left,0,right-left,1,ink);
         if(category>=2u){
          int mark=x+dither[x+y];
          for(;mark<right;mark+=17*step)

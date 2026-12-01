@@ -1,12 +1,51 @@
 #include "hd_canvas.h"
 #include "hd_floor_runs.inc"
+#include "hd_floor_short_span.h"
+#include <string.h>
 #include <assert.h>
 #include <stdio.h>
 static uint32_t ref_texel(unsigned x,unsigned y){
  uint32_t v=(x+31u)*1664525u+(y+79u)*1013904223u;
  v^=v>>13;v*=2246822519u;return v^(v>>11);
 }
+/* Every short clipped road span at both sample rates, including odd
+   far-ray edges and all four packed shade categories. Compare complete
+   guarded rows against independently computed scalar road dither. */
+static void verify_short_road_spans(void){
+ unsigned cases=0;
+ for(int step=1;step<=2;step++)
+  for(int left=0;left<HD_W;left++)
+   for(int len=2;len<=4&&left+len<=HD_W;len++){
+    int right=left+len,x=left&~(step-1);
+    for(int y=80;y<140;y++){
+     if(step!=(y<98?2:1))continue;
+     for(unsigned cat=0;cat<4;cat++){
+      uint8_t want[HD_W+8],got[HD_W+8];
+      memset(want,0xa6,sizeof want);memset(got,0xa6,sizeof got);
+      uint8_t *w=want+4,*p=got+4;
+      for(int j=left;j<right;j++){
+       int sample=j&~(step-1);
+       w[j]=(uint8_t)(cat==0?HD_REFLECT:cat==1?HD_ROAD_LIGHT:
+                      (sample+y)%17==0?HD_ROAD_COOL:HD_ROAD);
+      }
+      unsigned ink=cat==0?HD_REFLECT:cat==1?HD_ROAD_LIGHT:HD_ROAD;
+      hd_floor_short_span(p,left,right,(uint8_t)ink);
+      if(cat>=2u){
+       int mark=x+hd_floor_dither_skip[step-1][x+y];
+       for(;mark<right;mark+=17*step){
+        if(mark>=left)p[mark]=HD_ROAD_COOL;
+        if(step==2&&mark+1<right)p[mark+1]=HD_ROAD_COOL;
+       }
+      }
+      assert(!memcmp(want,got,sizeof want));cases++;
+     }
+    }
+   }
+ assert(cases==171360u);
+ printf("Short road spans: %u guarded exact pixel/dither fixtures\n",cases);
+}
 int main(void){
+ verify_short_road_spans();
  unsigned checks=0,windows=0,dither=0,coverage=0;
  for(int negative=0;negative<2;negative++)
   for(int y=80;y<140;y++){

@@ -1,10 +1,38 @@
 # Danny Steele — active development handoff
 
-**Updated:** 2026-11-29 (America/Chicago). Read this file first when resuming in a new chat.
+**Updated:** 2026-12-01 (America/Chicago). Read this file first when resuming in a new chat.
 This is a persistent source-controlled handoff, not a claim that the
 entire game or every cutscene is complete.
 
-## Current candidate — dry sky refresh and main ARM profiling
+## Current candidate — short road-span batching
+
+Continuation begins at main `f2b6c1236e538d3f611bab32a2697783ac2143b9` (publisher of verified 430399a).
+The instrumented walking profile identifies the floor/material stage as
+509,484 of 841,746 mean CPU cycles (60.5%). The original road/landmark
+batching only admits clipped spans at least five pixels wide. Extend this
+exact fast path to two-, three- and four-pixel spans, using bounded direct
+byte stores rather than the general rectangle painter for those spans.
+Move the invariant fixed-coordinate seam check out of the inner loop.
+The original scalar path remains for a single pixel, seam texels,
+unaligned camera origins, and other materials. Preserve the same 17-pixel
+road dither, original far sample parity, occlusion and all art data.
+
+An independent enumeration of the projection geometry without map or wall
+filtering found 103,641 two-to-four-pixel runs among 178,613 eligible
+non-seam runs across the quarter-tile offsets, axes/signs and 60 floor rows.
+This is opportunity counting, not a measured reduction in ARM time.
+A local standalone C fixture using the exact new short-span helper passed
+171,360 full guarded row comparisons under address/undefined-behavior
+sanitizers. The checked-in floor-run test repeats those comparisons with
+the generated dither table; the complete original golden-image and
+campaign gates remain required. No added runtime allocation. The ordinary
+GBA linker must still satisfy the existing 24,576-byte IWRAM limit.
+Treat this as a candidate until the main host/build, capture and stage
+profiler report fresh results. Reject a meaningful regression rather than
+lowering resolution or changing pixels. No source footage or art keys
+are altered; local ARM and original private dance footage remain unavailable.
+
+## Verified previous pass — dry sky refresh and main ARM profiling
 
 Continuation begins at main `e686fd7f98b4286effb4d1e0f050b33f6d5a3514`, the publisher of the verified
 `44cf49b` ROM below. The current source change reuses the dry, exact-camera
@@ -26,8 +54,47 @@ generations, exclude billboard restoration from wall-only shading and reject
 inconsistent totals, lost generations, invalid display samples or emulator
 errors. Logs bind the diagnostic ROM and ELF to the source. Instrumented
 builds are not published as playable cartridges and do not establish ordinary
-ROM FPS. Actual speed and memory must be checked by fresh source-matched CI;
-the previous verified playable files remain valid while this pass is pending.
+ROM FPS. All three exact-source workflows for
+`430399add34dad985f3bf09aff0b59cb56286d5d` passed:
+[build](https://github.com/masong0508-lab/danny-steel-sprite-intro/actions/runs/46570737162),
+[capture](https://github.com/masong0508-lab/danny-steel-sprite-intro/actions/runs/46570737052),
+[stage profiler](https://github.com/masong0508-lab/danny-steel-sprite-intro/actions/runs/46570737013).
+The host logs confirm 360 exact consecutive frames, 98 actual dry sky
+refreshes, all 49,152 water-coverage fixtures and 3,456 original golden frames.
+The opening/campaign capture retained zero dropped inputs. Static IWRAM
+24,328 and EWRAM 190,768 bytes, and all four cache sizes, are unchanged.
+The ordinary mGBA 0.10.2 capture measures 29.764 opening, 14.932 town,
+28.968 stationary first person and 15.231 walking page changes/s.
+This is one extra walking flip in the 600-frame window, not a large gain.
+
+The diagnostic ARM stage profiler recorded 291 stationary and 153 walking
+samples without missed generations. Mean cycles:
+
+| Stage | Stationary | Walking |
+| --- | ---: | ---: |
+| Sky | 114074 | 72362 |
+| Walls | 13597 | 212134 |
+| Floor | 7219 | 509484 |
+| Billboards | 13671 | 35233 |
+| Weather | 12516 | 12532 |
+| Total | 161077 | 841746 |
+
+Walking floor work accounts for approximately 60.5% of the measured
+instrumented renderer, the priority for subsequent optimization.
+Profiler ROM hash `1e38f046e4209376973f6ecbf3cc0d9f9841f5500c04b470b3ff9afd5fe91360`
+and ELF hash `5fdd9d10b40ba2c2ee0ab1bd34db52af5cd37d5d1dfa090f1fe98497248e91c1`.
+Do not ship this diagnostic ROM.
+
+Verified ordinary publisher `f2b6c1236e538d3f611bab32a2697783ac2143b9`. The downloaded Actions
+archive 15450860996 (3,791,802 bytes) matches SHA-256
+`4e80bf42d4a8ef3ab12ac49e2570c07dfe0e51c5b42b3898b537c583e5827b29`.
+The ordinary ROM (6,546,868 bytes) is byte-identical to its packaged
+counterpart, with matching build and opening-capture SHA-256
+`1da04cbb514cd02d3ad78e110ff513704d3238bb724dff3a0ee8ffdad8b52867`,
+CRC32 9e238b51, header/logo/checksum and source-stamped manifest verified.
+Playable ZIP (1,882,385 bytes) SHA-256
+`814d09423437e7c08a5d8b2ef524abcf6e8c66031d61722e0b90a1c4b7b76fb1`.
+Delivered as Danny-Steele-430399a.gba and Danny-Steele-430399a-Playable.zip.
 
 ## Verified previous pass — exact first-person dry-view admission
 
