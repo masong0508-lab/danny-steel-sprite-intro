@@ -1,8 +1,8 @@
-Source commit: 9bb30c6c2bc1bf12790c3599215ce721f3a96134
+Source commit: 84d520446caee7c22c327438f17e8363eb0289b7
 mGBA 0.10.2; read-only runtime verification, Story bytes=62
 PASS: built ROM exports its real input-queue counters
 PASS: New Game selects a valid generated layout
-generated world seed: 104
+generated world seed: 8
 opening state: scene=1, dialogue=1, page=0, ticks=176
 PASS: New Game reaches the scripted opening
 PASS: held menu confirm does not skip opening dialogue
