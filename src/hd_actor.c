@@ -97,10 +97,12 @@ static void stage_actor(uint8_t *p,int x,int feet,int role,unsigned frame,
  else if(walk){wx=x+16-stride;wy=fy-31-lift;elx=x+15-stride/2;}
  else if(emotion==1){wx=x+19;wy=fy-37+(int)((frame/10u)&1u)*2;
                      elx=x+17;ely=fy-30;}
- limb(p,x+10,fy-42,elx,ely,wx,wy,4,dark,coat,light);
- hd_rect(p,wx-2,wy-1,5,4,HD_SKIN);
- hd_rect(p,wx-1,wy,3,1,HD_SKIN_LIT);
- if(!prop_arm){
+ if(!(prop_arm&2)){
+  limb(p,x+10,fy-42,elx,ely,wx,wy,4,dark,coat,light);
+  hd_rect(p,wx-2,wy-1,5,4,HD_SKIN);
+  hd_rect(p,wx-1,wy,3,1,HD_SKIN_LIT);
+ }
+ if(!(prop_arm&1)){
   int other_x=x-17+(walk?stride:0),other_y=fy-28+(walk?lift*2:0);
   limb(p,x-10,fy-42,x-14+(walk?stride/2:0),fy-35,
        other_x,other_y,4,dark,coat,light);
@@ -257,6 +259,29 @@ void hd_actor_stage_directed(uint8_t *p,int x,int feet,int role,unsigned frame,
 void hd_actor_clerk_at_stamp(uint8_t *p,int x,int feet,unsigned frame,int speaking){
  /* The desk shot supplies the complete working sleeve from its shoulder. */
  stage_actor(p,x,feet,3,frame,0,speaking,-2,1);
+}
+
+/* The rooftop prop owns the right wrist, not a second arm over a
+   stock reaching pose. Use the torso's actual breathing anchor. */
+static void painting_sleeve(uint8_t *p,int ax,int ay,int bx,int by){
+ int dx=bx-ax,dy=by-ay,horizontal=dx*dx>dy*dy;
+ for(int k=-2;k<=2;k++){
+  int xx=horizontal?0:k,yy=horizontal?k:0;
+  unsigned ink=k==-2?HD_RED_SHADE:k==2?HD_BRICK_LIT:HD_RED;
+  hd_line(p,ax+xx,ay+yy,bx+xx,by+yy,ink);
+ }
+}
+void hd_actor_painter_at_easel(uint8_t *p,int x,int feet,unsigned frame,
+                               int speaking,int hand_x,int hand_y){
+ stage_actor(p,x,feet,1,frame,0,speaking,2,2);
+ int sx=x+10,sy=hd_acting_anchor(feet,frame,0).torso-42;
+ int ex=(sx+hand_x)/2,ey=(sy>hand_y?sy:hand_y)+4;
+ painting_sleeve(p,sx,sy,ex,ey);
+ painting_sleeve(p,ex,ey,hand_x,hand_y);
+ hd_ellipse(p,ex,ey,2,2,HD_RED);
+ hd_line(p,hand_x-2,hand_y+2,hand_x+1,hand_y+2,HD_STONE_LIT);
+ hd_rect(p,hand_x-2,hand_y-1,5,4,HD_SKIN);
+ hd_line(p,hand_x-1,hand_y,hand_x+1,hand_y,HD_SKIN_LIT);
 }
 
 void hd_actor_closeup_directed(uint8_t *p,int x,int base,int role,

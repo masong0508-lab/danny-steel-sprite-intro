@@ -241,6 +241,35 @@ int main(void){
  uint32_t arriving=film(&s,CINE_BUS,80u,0u);
  uint32_t boarding=film(&s,CINE_BUS,160u,2u);
  assert(arriving!=boarding);
+ /* Check the actual drawn canvas before contact and after the authored
+    brush stroke sequence. The completed saved painting is never altered. */
+ {
+  Story creative;story_new(&creative,0);creative.dialogue=0;creative.art_steps=0;
+  (void)film(&creative,CINE_ART,85u,0u);
+  assert(color(160,78)==HD_PLASTER);
+  (void)film(&creative,CINE_ART,212u,0u);
+  assert(color(160,78)==HD_RED_SHADE);
+  assert(color(200,79)==HD_COPPER);
+  creative.art_steps=STORY_PROJECT_DONE;
+  (void)film(&creative,CINE_ART,80u,0u);
+  uint8_t finished_canvas[53*38];
+  for(int y=59;y<97;y++)memcpy(finished_canvas+(y-59)*53,sample.pixels+y*HD_W+158,53u);
+  (void)film(&creative,CINE_ART,212u,0u);
+  for(int y=59;y<97;y++)assert(!memcmp(finished_canvas+(y-59)*53,sample.pixels+y*HD_W+158,53u));
+  /* The real turntable has a fixed spindle and stylus through its
+     rotating groove and label highlights. */
+  creative.song_steps=2;
+  (void)film(&creative,CINE_MUSIC,100u,0u);
+  assert(color(70,100)==HD_PAPER&&color(83,98)==HD_PAPER);
+  uint8_t vinyl[20*50];
+  for(int y=90;y<110;y++)memcpy(vinyl+(y-90)*50,sample.pixels+y*HD_W+45,50u);
+  (void)film(&creative,CINE_MUSIC,104u,0u);
+  assert(color(70,100)==HD_PAPER&&color(83,98)==HD_PAPER);
+  unsigned differences=0;
+  for(int y=90;y<110;y++)for(int x=45;x<95;x++)
+   differences+=vinyl[(y-90)*50+x-45]!=color(x,y);
+  assert(differences>0u);
+ }
  /* Rooftop paint is progressive while the physical easel stays fixed. */
  uint32_t early=film(&s,CINE_ART,65u,0u);
  uint32_t finished=film(&s,CINE_ART,295u,2u);

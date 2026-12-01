@@ -381,12 +381,17 @@ int main(int argc,char **argv){
   Story art=s;
   art.cinema=CINE_ART;art.dialogue=0;art.page=0;
   art.art_steps=0;write_frame("05zd_canvas_underdrawing",&art,80);
+  write_frame("05zda_brush_first_contact",&art,103);
+  write_frame("05zdb_brush_working",&art,147);
+  write_frame("05zdc_brush_last_stroke",&art,184);
+  write_frame("05zdd_brush_settled",&art,215);
   art.art_steps=2;write_frame("05ze_canvas_silhouette",&art,80);
   art.art_steps=4;art.project_style=STORY_STYLE_ART_WARM;
   write_frame("05zf_canvas_finished",&art,80);
   art.cinema=CINE_MUSIC;art.song_steps=4;
   art.project_style=STORY_STYLE_SONG_SOFT;
   write_frame("05zg_recording_finished",&art,80);
+  write_frame("05zga_vinyl_phase",&art,104);
  }
  s.cinema=CINE_NONE;s.scene=STORY_SCENE_NONE;s.view=0;
  /* The first controllable view is now the same storefront as the film. */

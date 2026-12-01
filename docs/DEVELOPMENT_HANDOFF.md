@@ -4,7 +4,32 @@
 This is a persistent source-controlled handoff, not a claim that the
 entire game or every cutscene is complete.
 
-## Current candidate — street cutscene motion and art
+## Current candidate — creative cutscene acting and art
+
+Continue from the verified bus/café release and its main publisher
+`a1981809b19dfd57c832778d6f8453512246b8a7`. The rooftop painting shot now has an authored six-stroke
+motion track, a connected right sleeve/elbow/wrist and a brush whose tip
+drives the partial mark. The six original mark endpoints remain, but
+their contact beats finish by tick 188, before the existing reaction
+cut at tick 192. Danny shifts toward the canvas, withdraws the brush
+and returns to a grounded rest pose. Close-ups retain completed marks.
+The rehearsal and already-finished painting do not add new marks.
+The turntable uses concentric grooves, a rotating label and rim highlight,
+a fixed spindle, and a connected pickup arm. These are authored game-art
+motions, not a new source-video rotoscope or audio-synchronized playback.
+
+The interior painter now fills only wall rows 10–87 instead of 0–111,
+omitting 8,160 overwritten pixels per interior draw. Existing ceiling,
+panel and floor fills still cover every native pixel. This is commanded
+draw-work savings, not measured GBA FPS. No additional persistent RAM,
+palette, source dance frames, save format, project reward or scene timing
+change. Five additional native gallery views show the brush contact,
+working/settled poses and record phase. The standalone motion test passed
+under GCC ASan/UBSan: 512 brush ticks, 72 contact samples and 512 vinyl
+samples. Full production renderer and cartridge tests are added to CI
+and must pass before the new ROM is called verified.
+
+## Verified previous pass — street cutscene motion and art
 
 The user requested renewed cutscene and artwork work. Start from the
 verified visibility-span source and its main publisher `00b120ce40c519b93d24fcc8c369922ce95881df`.
@@ -27,10 +52,23 @@ The local new street-motion header and test pass 221 timeline ticks,
 separate scalar drawing harness. A standalone contact sheet was visually
 reviewed; it is not a full game screenshot. CI links the same test against
 the actual native canvas. Four new gallery frames cover approach,
-parked/closed, opening and open doors. Full story/cinema checks, emulator
-capture and existing memory/cache gates remain required. Original private
-dance footage was not available; no new source-guided rotoscope changes
-are asserted. Prior verified ROM stays available while CI runs.
+parked/closed, opening and open doors. The exact-source [GBA build](https://github.com/masong0508-lab/danny-steel-sprite-intro/actions/runs/46657811949)
+and [emulator capture](https://github.com/masong0508-lab/danny-steel-sprite-intro/actions/runs/46657811997)
+both passed on `af18c16ec323f51dea1f2c6d770458bcd49ff7ae`.
+The 2,270-frame opening capture reports zero dropped inputs. Ordinary
+presentation is unchanged: 29.764 opening, 14.932 town, 28.968 stationary
+first person and 17.421 walking page changes/s. The downloaded Actions
+archive 15492977228 (3,793,676 bytes) has SHA-256
+`688c9630fd5917caaf360f2c939e435a32d80b34e5defeecd94d610ff7d01128`.
+The 6,547,828-byte ROM has SHA-256
+`585eed53683e84367a9056dd9d93ae60d80e5082946851d5dd31e13f4f37ad8e`
+and CRC32 58624840, matching capture. The 1,883,832-byte playable ZIP
+has SHA-256 `88111aeffceb9c19f0947a4a699372fe595eec9ef2c57fb0756b4de3501236a3`.
+Both archives pass CRC checks; the ROM member matches the standalone,
+source stamp, checksum manifest and GBA header/title/logo checks.
+Delivered as Danny-Steele-af18c16.gba and Danny-Steele-af18c16-Playable.zip.
+Original private dance footage was unavailable; no new source-video
+rotoscope work is claimed.
 
 ## Verified previous pass — exact visibility span reuse
 

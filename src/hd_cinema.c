@@ -3,6 +3,7 @@
 #include "hd_city_canvas.h"
 #include "hd_neighborhood_panels.h"
 #include "hd_cinema_street_motion.h"
+#include "hd_creative_motion.h"
 #include <string.h>
 
 /* Carefully staged Old Quarter locations use the SAME narrative scene and
@@ -241,7 +242,8 @@ static void interior(uint8_t *p,unsigned t,int variant){
  unsigned wall=variant==1?HD_STONE_DARK:variant==2?HD_ROAD_COOL:HD_BRICK_DARK;
  unsigned panel=variant==2?HD_STONE:variant==1?HD_ROAD:HD_BARK;
  unsigned trim=variant==2?HD_STONE_LIT:HD_COPPER;
- hd_rect(p,0,0,HD_W,112,wall);
+ /* Ceiling, wainscot and floor overwrite all other rows. */
+ hd_rect(p,0,10,HD_W,78,wall);
  hd_rect(p,0,0,240,7,HD_SHADOW);
  hd_rect(p,0,7,240,2,panel);
  hd_rect(p,0,9,240,1,trim);
@@ -375,14 +377,34 @@ static void record_room(uint8_t *p,const Story *s,unsigned t){
  hd_rect(p,19,102,208,10,HD_BARK);
  hd_rect(p,26,112,8,35,HD_BARK);
  hd_rect(p,212,112,8,35,HD_BARK);
- hd_ellipse(p,70,100,31,10,HD_INK);
- hd_ellipse(p,70,100,26,8,HD_BRICK_DARK);
- hd_ellipse(p,70,100,20,6,HD_STONE_DARK);
- hd_ellipse(p,70,100,7,4,HD_GOLD);
- int px=(int)(t/7u&3u);
- hd_line(p,70,100,76+px,97,HD_PAPER);
- hd_rect(p,97,80,3,16,HD_COPPER);
- hd_line(p,99,82,87,92,HD_COPPER);
+ /* Bevelled deck, concentric grooves, rotating pressed label and
+    separate, stationary pickup. No motion of the physical spindle. */
+ hd_rect(p,37,91,66,18,HD_INK);
+ hd_rect(p,39,89,62,16,HD_STONE_DARK);
+ hd_line(p,40,90,99,90,HD_COPPER);
+ hd_rect(p,39,106,62,3,HD_BARK);
+ hd_ellipse(p,70,100,30,10,HD_INK);
+ hd_ellipse(p,70,100,27,9,HD_STONE);
+ hd_ellipse(p,70,100,25,8,HD_BRICK_DARK);
+ hd_ellipse(p,70,100,22,7,HD_ROAD_COOL);
+ hd_ellipse(p,70,100,20,6,HD_INK);
+ hd_ellipse(p,70,100,16,5,HD_STONE_DARK);
+ hd_ellipse(p,70,100,7,4,phase>=STORY_PROJECT_DONE?take_ink:HD_GOLD);
+ HdCreativePoint groove=hd_vinyl_point(t,24,7);
+ HdCreativePoint label=hd_vinyl_point(t,5,2);
+ hd_pixel(p,70+groove.x,100+groove.y,HD_STONE_LIT);
+ hd_line(p,70,100,70+label.x,100+label.y,HD_INK);
+ hd_pixel(p,70,100,HD_PAPER);
+ hd_rect(p,95,83,7,6,HD_BARK);
+ hd_ellipse(p,98,86,3,2,HD_COPPER);
+ hd_line(p,98,86,94,91,HD_STONE_LIT);
+ hd_line(p,94,91,83,98,HD_PAPER);
+ hd_line(p,94,92,83,99,HD_STONE_DARK);
+ hd_rect(p,82,97,4,2,HD_STONE_LIT);
+ hd_pixel(p,83,98,HD_PAPER);
+ hd_pixel(p,83,99,HD_INK);
+ hd_rect(p,94,103,4,2,HD_INK);
+ hd_pixel(p,95,103,HD_LAMP);
  hd_rect(p,150,87,46,12,HD_BARK);
  hd_rect(p,153,85,40,9,HD_PAPER); /* a real illustrated sleeve */
  hd_rect(p,155,87,13,5,HD_GOLD);
@@ -458,8 +480,35 @@ static void rooftop(uint8_t *p,const Story *s,unsigned t,unsigned page){
  int painter=ease(78,128,t,7,78);
  int rehearsal=story_chair_scene(s);
  int reaction=page>=1u&&t>=(rehearsal?96u:192u);
+ HdBrushPose brush=hd_brush_pose(t);
+ int painting=!rehearsal&&phase<STORY_PROJECT_DONE;
+ /* Lay down completed and partial marks BEFORE drawing the artist.
+    Every partial mark ends at the moving physical brush tip. The six
+    beats finish before the reaction shot can replace the working pose. */
+ if(painting){
+  for(unsigned j=0;j<brush.completed;j++){
+   HdCreativePoint a=hd_brush_start(j),b=hd_brush_end(j);
+   hd_line(p,a.x,a.y,b.x,b.y,j&1u?HD_COPPER:HD_RED_SHADE);
+  }
+  if(brush.contact){
+   HdCreativePoint a=hd_brush_start(brush.completed);
+   hd_line(p,a.x,a.y,brush.tip.x,brush.tip.y,
+           brush.completed&1u?HD_COPPER:HD_RED_SHADE);
+  }
+ }
  if(reaction)close_actor(p,s,106,143,1,t,5);
- else actor(p,s,painter,142,1,t,t<92u?2:rehearsal?7:3);
+ else if(painting&&t>=85u&&t<HD_BRUSH_SETTLE){
+  HdCreativePoint tip=brush.tip;
+  if(t<HD_BRUSH_START){
+   tip.x=hd_creative_lerp(152,153,t-85u,7u);
+   tip.y=hd_creative_lerp(108,87,t-85u,7u);
+  }
+  painter=brush.body_x;
+  int hx=tip.x-8,hy=tip.y+6;
+  hd_actor_painter_at_easel(p,painter,142,t,scene_speaking(s,1,0),hx,hy);
+  hd_line(p,hx,hy,tip.x,tip.y,HD_BARK);
+  hd_pixel(p,tip.x,tip.y,brush.completed&1u?HD_COPPER:HD_RED_SHADE);
+ }else actor(p,s,painter,142,1,t,t<85u?2:rehearsal?7:0);
  if(rehearsal){
   /* The question rests on the easel shelf without advancing the painting. */
   hd_rect(p,183,110,25,13,HD_PAPER);
@@ -467,21 +516,11 @@ static void rooftop(uint8_t *p,const Story *s,unsigned t,unsigned page){
   hd_line(p,186,116,200,116,HD_STONE);
   hd_line(p,186,119,194,119,HD_STONE);
   hd_line(p,181,124,211,124,HD_BARK);
- }else if(t>=92u){
-  /* Foreground reaction shots do not ERASE the work that was painted
-     before the camera cut. Only the physically absent brush is hidden. */
-  if(!reaction){
-   int hand=painter+23;
-   hd_line(p,hand,93,hand+8,87,HD_BARK);
-   hd_pixel(p,hand+8,87,HD_RED_SHADE);
-  }
-  int strokes=(int)((t-92u)/32u);
-  if(strokes>6)strokes=6;
-  for(int j=0;j<strokes&&phase<STORY_PROJECT_DONE;j++){
-   int px=160+j*7;
-   hd_line(p,px,78-(j&1)*3,px+5,76+(j&1)*3,
-           j&1?HD_COPPER:HD_RED_SHADE);
-  }
+ }else if(!painting||t>=HD_BRUSH_SETTLE){
+  /* The brush is at rest on the tray, not suspended in the shot. */
+  hd_rect(p,149,106,22,3,HD_BARK);
+  hd_line(p,152,105,164,105,HD_COPPER);
+  hd_pixel(p,164,105,HD_RED_SHADE);
  }
 }
 static void consultation_chair(uint8_t *p){

@@ -58,6 +58,8 @@ void hd_actor_stage_spoken(uint8_t *p,int x,int feet,int role,unsigned frame,int
 void hd_actor_closeup_spoken(uint8_t *p,int x,int base,int role,unsigned frame,int emotion,int speaking);
 void hd_actor_stage_directed(uint8_t *p,int x,int feet,int role,unsigned frame,int emotion,int speaking,int gaze);
 void hd_actor_clerk_at_stamp(uint8_t *p,int x,int feet,unsigned frame,int speaking);
+void hd_actor_painter_at_easel(uint8_t *p,int x,int feet,unsigned frame,
+                              int speaking,int hand_x,int hand_y);
 void hd_actor_closeup_directed(uint8_t *p,int x,int base,int role,unsigned frame,int emotion,int speaking,int gaze);
 /* Direction of the shoulders/head and screen-space pupil gaze are independent. */
 void hd_actor_closeup_facing(uint8_t *p,int x,int base,int role,unsigned frame,
