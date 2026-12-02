@@ -22,7 +22,21 @@ round-trip through the cartridge decoders. All 102 pairs of consecutive
 street pictures have moving vehicles and identical lower foreground.
 The capture workflow exports a silent MP4 of the turn and street cut from
 the native mGBA frame sequence, with a second of the dance at either end.
-The release record follows after main's ROM and capture publications.
+
+[Build](https://github.com/masong0508-lab/danny-steel-sprite-intro/actions/runs/46954847347),
+[capture](https://github.com/masong0508-lab/danny-steel-sprite-intro/actions/runs/46954847370)
+and [rotoscope regression](https://github.com/masong0508-lab/danny-steel-sprite-intro/actions/runs/46954847288)
+passed on main at source `f8162c7eb478d5fb7e1eb67d434fc2857f7d8865`. The playable
+publisher is `8d5925eb078eee6946c46635c322534833613983`. The 6,551,664-byte ROM
+and the mGBA film share SHA-256 `7c32972c4253e1d64e72c74137cb7f316c32745a4b2784345850f7b99987bf51`.
+
+The [review clip](screenshots/profile-to-traffic.mp4) covers native frames
+481 through 986, lasts 8.472 seconds, and has SHA-256
+`1c1cdc5c9443cd6e0078a625095ffb922d69d3cf960fb8737153eaf784f54303`.
+mGBA 0.10.2 presented all 90 portrait and 103 street pictures at two video
+frames per picture. The full opening had zero dropped inputs and emulator
+errors. If the owner supplies a new take, measure the visible roof, rear
+window and wheel contours against that footage for the next pass.
 
 ## First-evening workshops
 
