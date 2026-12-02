@@ -27,7 +27,22 @@ the existing bounded word-span decoder. The source-only bake verified all
 independently located wheel centres, 163 consecutive motion changes, the
 stationary near pavement and sky, malformed bank rejection and the
 508-tick opening clock, including pause, skip and late caption reads.
-The release record follows after the real-cartridge capture and package checks.
+
+[Cartridge build](https://github.com/masong0508-lab/danny-steel-sprite-intro/actions/runs/46959627873),
+[mGBA capture](https://github.com/masong0508-lab/danny-steel-sprite-intro/actions/runs/46959627723)
+and [rotoscope regression](https://github.com/masong0508-lab/danny-steel-sprite-intro/actions/runs/46959627747)
+passed on main for source `f685a138c1de061f6853d2d4fd07094777e23961`. Publisher
+`c480ca6a48ecf5c44b6d52351270c5fcd6ad1497` contains the 6,549,576-byte matching
+ROM (SHA-256 `c2f6a52ea0bca303897e8df09f491b043cb547e77d8a743374705241a5947f62`) and the
+verified playable ZIP (SHA-256 `cab0508d8c3037ccc5b6ff562c169e577301dcdab8a4cd01c37a69d67d8799f6`).
+
+The [silent opening excerpt](screenshots/profile-to-traffic.mp4) runs
+10.514 seconds and spans source scanouts 481–1108.
+mGBA recorded 90 page flips in the 180 portrait intervals and 165 in the
+328 street intervals, including a boundary flip. The longest complete flip
+interval was two video frames. The exported video contains all 164 street poses. The full opening recorded zero dropped inputs.
+For the next visual review, compare the late, right-edge rear-quarter view
+of the second sedan against the uploaded take at native display size.
 
 ## Profile turn, sunlight and the locked traffic shot
 
