@@ -1,5 +1,5 @@
-Source commit: f685a138c1de061f6853d2d4fd07094777e23961
-mGBA 0.10.2, ROM CRC32 cb07ec0a, ELF CRC32 10271d74, 6549388 matching load bytes, 59.727500570 Hz
+Source commit: 2a9ec1bbf97d6c97d74f34a2b82feec9924203cd
+mGBA 0.10.2, ROM CRC32 063f9111, ELF CRC32 865f79df, 6551968 matching load bytes, 59.727500570 Hz
 relay-guide: video 3799, day 1:0, scene 0, page 0, flags 07
 relay-01-copy-menu: video 4096, day 1:0, scene 19, page 0, flags 07
 relay-01-copy-scene: video 4123, day 1:0, scene 19, page 0, flags 07
@@ -32,4 +32,4 @@ relay-08-receipt-scene: video 13328, day 1:0, scene 19, page 0, flags 0f
 relay-09-replay-menu: video 13841, day 1:0, scene 19, page 0, flags 0f
 relay-09-replay-scene: video 13868, day 1:0, scene 19, page 0, flags 0f
 relay-permanent-shelf: video 14003, day 1:0, scene 0, page 0, flags 0f
-PASS LENDING SHELF, OUR STREET / PARK, world 8, 117 walked tiles, slot 0, relay 38, workshop mask 0498; 12 real rounds, 4 saved takes, edited master, final-A handoffs, A+B/B cancellation, SRAM CRC, Load Game, one reward, replay; zero dropped input or emulator errors
+PASS LENDING SHELF, OUR STREET / PARK, world 104, 117 walked tiles, slot 0, relay 38, workshop mask 0498; 12 real rounds, 4 saved takes, edited master, final-A handoffs, A+B/B cancellation, SRAM CRC, Load Game, one reward, replay; zero dropped input or emulator errors

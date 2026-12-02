@@ -1,5 +1,5 @@
-Source commit: f685a138c1de061f6853d2d4fd07094777e23961
-mGBA 0.10.2, ROM CRC32 cb07ec0a, ELF CRC32 10271d74, 6549388 matching load bytes, 59.727500570 Hz
+Source commit: 2a9ec1bbf97d6c97d74f34a2b82feec9924203cd
+mGBA 0.10.2, ROM CRC32 063f9111, ELF CRC32 865f79df, 6551968 matching load bytes, 59.727500570 Hz
 first-person-turn: video 2261, day 1:0, scene 0, page 0, flags 00
 stamp-00: video 3320, day 1:0, scene 3, page 2, flags 03
 stamp-01: video 3326, day 1:0, scene 3, page 2, flags 03
@@ -21,7 +21,7 @@ stamp-16: video 3416, day 1:0, scene 3, page 2, flags 03
 stamp-17: video 3422, day 1:0, scene 3, page 2, flags 03
 stamp-18: video 3428, day 1:0, scene 3, page 2, flags 03
 board: video 4379, day 1:0, scene 5, page 0, flags 07
-day-two: video 18822, day 2:42, scene 13, page 0, flags 07
+day-two: video 18822, day 2:41, scene 13, page 0, flags 07
 first-clinic: video 19038, day 2:258, scene 14, page 0, flags 07
 cafe-offer: video 19551, day 2:770, scene 4, page 0, flags 07
 plan-choice: video 19713, day 2:933, scene 4, page 0, flags 07
@@ -40,4 +40,4 @@ consultation-4: video 34169, day 3:617, scene 16, page 4, flags e7
 reflection-menu: video 34574, day 3:1021, scene 4, page 0, flags e7
 ordinary-cafe: video 34682, day 3:1129, scene 4, page 0, flags e7
 reflection: video 34790, day 3:1238, scene 4, page 0, flags e7
-PASS WAIT OUTSIDE, 88 walked tiles, world 8, zero dropped input and emulator errors
+PASS WAIT OUTSIDE, 88 walked tiles, world 104, zero dropped input and emulator errors
