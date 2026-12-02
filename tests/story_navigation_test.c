@@ -142,7 +142,7 @@ int main(void){
  }
  s.rescue_stage=STORY_RESCUE_NONE;
  s.x=20;s.y=11;s.flags=0;s.facing=0;
- assert(!strcmp(story_action_hint(&s),"A SHIFT"));
+ assert(!strcmp(story_action_hint(&s),"A CHECK SHIFT"));
  assert(!strcmp(story_goal_reason(&s),"LETTER / WEST OLD QUARTER"));
  int dir,steps;
  assert(story_route(&s,&dir,&steps)&&steps>0);

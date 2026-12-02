@@ -474,11 +474,11 @@ static void workshops(Run *r) {
     require(r,story_neighborhood_position(id,&x,&y) && (x!=2 || y!=2),"laundry moved from the canonical door");
     walk(r,2,2,0);
     Story street=state(r);
-    require(r,street.x==x && street.y==y && !street.interior_done,"new slot at seeded workshop door");
+    require(r,street.x==x && street.y==y && street.interior_done==(1u<<STORY_POTHEADS_WORKSHOP),"seeded laundry door after the staff-room job");
     complete_workshop(r,id,1);
     Story earned=state(r);
     unsigned reward=interior_tasks[id].reward;
-    require(r,earned.interior_done==(1u<<id) && earned.x==x && earned.y==y &&
+    require(r,earned.interior_done==(before.interior_done|(1u<<id)) && earned.x==x && earned.y==y &&
             earned.bond==before.bond+(reward==IN_REWARD_BOND) &&
             earned.spark==before.spark+(reward==IN_REWARD_SPARK) &&
             earned.work==before.work+2u*(reward==IN_REWARD_WORK),"first completion grants one reward");
@@ -499,7 +499,7 @@ static void workshops(Run *r) {
             replay.spark==earned.spark && replay.work==earned.work && replay.flags==earned.flags,
             "replaying all three rounds preserves progress without another reward");
     printf("PASS workshop %s, world %u, source (%d,%d), door (%d,%d), slot %u, mask %04x; "
-           "3 rounds twice, SRAM CRC, reload, zero dropped input or emulator errors\n",
+           "opening staff job and 3 laundry rounds twice, SRAM CRC, reload, zero dropped input or emulator errors\n",
            story_neighborhood_name(id),r->seed,2,2,x,y,replay.slot,replay.interior_done);
 }
 
@@ -709,6 +709,20 @@ static void campaign(Run *r, int mode) {
             story_world_set(r->seed); tap(r,B);
             require(r,!state(r).dialogue,"dismiss new opening");
         }
+        /* Use the storefront control before earning a single story flag. */
+        tap(r,B);
+        require(r,state(r).paused && state(r).neighborhood_cursor==STORY_POTHEADS_WORKSHOP,
+                "fresh storefront job board selects the staff room");
+        picture(r,"job-board");
+        tap(r,A);
+        require(r,!state(r).paused && state(r).neighborhood_target==STORY_POTHEADS_WORKSHOP+1u,
+                "track the staff room from the board");
+        walk(r,20,9,0);tap(r,A);
+        finish_workshop(r,STORY_POTHEADS_WORKSHOP,"first-job");
+        Story first_job=state(r);
+        require(r,!first_job.flags && !first_job.neighborhood_target &&
+                first_job.work==2u && first_job.interior_done==(1u<<STORY_POTHEADS_WORKSHOP),
+                "first job pays before letter and restores main route");
     } else if (!lending_run) test_turn(r);
     walk(r,4,5,'L'); tap(r,A);
     require(r,state(r).cinema==CINE_LETTER,"letter scene"); dismiss(r);

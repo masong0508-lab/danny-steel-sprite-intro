@@ -5,7 +5,7 @@ This adds another 1,048,320 bytes of visible, ROM-backed artwork (28
 furniture use the exact same authored collision layout; no additional
 image RAM or framebuffer is allocated.
 
-- **Entry:** complete letter/stamp/Mara, choose a site in START → SELECT,
+- **Entry:** from the first evening, choose a site at the Potheads job board (B) or in START → SELECT,
   follow the outdoor route, then press B when the street HUD shows B WORKSHOP.
   At every eligible door, START → SELECT → R also enters the building shown
   in the journal. R on the street opens notes or the existing revisit. A

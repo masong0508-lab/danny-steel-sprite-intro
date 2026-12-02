@@ -446,7 +446,7 @@ static void field_guide_120(uint8_t *p,const Story *s){
     box(p,7,53,106,1,3);
     text(p,7,57,story_action_hint(s),20,16);
     text(p,57,57,story_risk_available(s)?"B RISK":
-         story_neighborhood_at(s)>=0?"B WORKSHOP":"B NOT HERE",18,15);
+         story_job_board_here(s)?"B JOB BOARD":story_workshop_at(s)>=0?"B WORKSHOP":"B NOT HERE",18,15);
     text(p,7,65,story_neighborhood_revisit(s)>=0?"A ACT L VIEW R REVISIT":"A ACT  L VIEW  R NOTES",20,27);
     text(p,7,73,"LEFT RIGHT PAGE B BACK",18,26);
 }
@@ -1007,7 +1007,8 @@ void story_draw(const Story *s,int frame,uint8_t *p) {
             int revisit=story_neighborhood_revisit(s)>=0;
             const char *controls=revisit?"L VIEW R REVISIT":"L VIEW R NOTES";
             if(story_risk_available(s))controls=revisit?"B RISK R REVISIT":"B RISK L VIEW R NOTES";
-            else if(story_neighborhood_at(s)>=0)controls=revisit?"B JOB R REVISIT":"B JOB R NOTES";
+            else if(story_job_board_here(s))controls="B JOB BOARD";
+            else if(story_workshop_at(s)>=0)controls=revisit?"B JOB R REVISIT":"B JOB R NOTES";
             text(p,49,74,controls,18,26);
         }
     }

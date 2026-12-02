@@ -46,7 +46,7 @@ static void workstation(uint8_t *p,const Story *s,unsigned id){
  hd_render_copy(p,hd_interior_art+id*BUILDING_BYTES+2*ROOM_BYTES,STRIP_BYTES);
  hd_rect(p,0,32,240,128,HD_ROAD);
  hd_rect(p,0,32,240,2,HD_COPPER);
- label(p,12,39,story_neighborhood_name(id),HD_PAPER);
+ label(p,12,39,story_workshop_name(id),HD_PAPER);
  label(p,90,39,t->steps[step],HD_LAMP);
  progress(p,190,39,s->activity_choice);
  card(p,12,54,216,86);
@@ -138,7 +138,7 @@ void hd_interior_draw(uint8_t *p,const Story *s,unsigned frame){
  hd_ellipse(p,px,foot-1,7,2,HD_SHADOW);
  hd_world_person_projected(p,px,foot,20,0u,facing,gait);
  hd_rect(p,0,140,240,20,HD_INK);hd_rect(p,0,140,240,1,HD_COPPER);
- label(p,8,143,story_neighborhood_name(id),HD_PAPER);
+ label(p,8,143,story_workshop_name(id),HD_PAPER);
  label(p,88,143,room?"WORKROOM":"ENTRY",HD_STONE_LIT);
  progress(p,190,143,s->activity_choice);
  char action=story_interior_action(s);
@@ -166,7 +166,11 @@ void hd_interior_draw(uint8_t *p,const Story *s,unsigned frame){
   label(p,18,98,(s->neighborhood_seen&bit)?
         ((s->neighborhood_right&bit)?t->right:t->left):
         "You made something useful.",HD_PAPER);
-  label(p,18,109,"JOB SAVED / ONE-TIME BONUS",HD_GOLD);
+  const char *stat=t->reward==IN_REWARD_BOND?"BOND":t->reward==IN_REWARD_SPARK?"SPARK":"WORK";
+  unsigned value=t->reward==IN_REWARD_BOND?s->bond:t->reward==IN_REWARD_SPARK?s->spark:s->work;
+  char total[]={(char)('0'+value/10u),(char)('0'+value%10u),0};
+  label(p,18,109,"JOB SAVED",HD_GOLD);
+  label(p,96,109,stat,HD_PAPER);label(p,132,109,total,HD_PAPER);
  }else if(s->page==IN_RESULT){
   label(p,18,75,"STEP COMPLETE",HD_LAMP);
   label(p,18,87,"NEXT:",HD_PAPER);

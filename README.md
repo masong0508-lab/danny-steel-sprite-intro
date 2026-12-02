@@ -2,6 +2,20 @@
 
 **Continuing development:** read [the active development handoff](docs/DEVELOPMENT_HANDOFF.md) for the verified baseline, current cutscene work, build gates and next steps before making further changes.
 
+## Play a job on the first evening
+
+At the end of the opening, face Potheads and press **B JOB BOARD**. The staff
+room is highlighted. Press **A** to track it, follow the street chevrons, and
+press **A WORKSHOP** at the door. Walk to the back room and use the numbered
+stations to clean the mascot suit, fold it, and sign out. Finishing pays two
+work points and saves. The compass picks up Danny's previous objective.
+
+All fourteen workshops are open during ordinary exploration from the first
+evening. Choose another job with the D-pad on the board, or open it anywhere
+with **START → SELECT**. You can also enter an untracked room at its door with
+**B WORKSHOP** or **START → SELECT → R**. The illustrated stories and their
+two-way choices open after the letter, BORE stamp and promise to Mara.
+
 ## The Lending Shelf — a new neighborhood chapter
 
 After the letter, BORE stamp and promise to Mara, open **START → A** and

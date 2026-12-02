@@ -121,7 +121,7 @@ int main(void){
   assert(!used[next]);used[next]=1;next=world_seed_next(next);
   story_new_seeded(&s,0,seed);done(&s);
   assert(story_world_seed()==seed&&hd_first_person_anchor_map_valid());
-  assert(!strcmp(story_action_hint(&s),"A SHIFT"));
+  assert(!strcmp(story_action_hint(&s),"A CHECK SHIFT"));
   int bx=21,by=11;story_world_place(&bx,&by);
   assert(story_world_potheads(bx,by)&&story_tile(bx,by)=='#');
   assert(flood(&s)==1351u);

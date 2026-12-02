@@ -90,6 +90,8 @@ enum { STORY_CHAIR_OFF, STORY_CHAIR_OFFER, STORY_CHAIR_PRACTICE,
 #define STORY_NEIGHBORHOOD_COUNT 14u
 #define STORY_NEIGHBORHOOD_MASK 0x3fffu
 #define STORY_NEIGHBORHOOD_JOURNAL 0x20u
+/* While this journal is open, B returns directly to its street entrance. */
+#define STORY_STREET_BOARD 0x02u
 /* Four authored stages per creative project. No project gates an ending. */
 #define STORY_PROJECT_DONE 4u
 #define STORY_STYLE_SONG_SOFT 1u
@@ -367,6 +369,12 @@ int story_master_showcase(const Story *s);
 int story_track_available(const Story *s,unsigned choice);
 const char *story_track_name(unsigned choice);
 unsigned story_track_selected(const Story *s);
+#define STORY_POTHEADS_WORKSHOP 9u
+int story_free_roam_available(const Story *s);
+int story_job_board_here(const Story *s);
+int story_workshop_at(const Story *s);
+const char *story_workshop_name(unsigned id);
+const char *story_workshop_brief(unsigned id);
 int story_neighborhood_enabled(const Story *s);
 int story_neighborhood_at(const Story *s);
 /* Returns a saved-outcome site only while ordinary exploration is safe. */

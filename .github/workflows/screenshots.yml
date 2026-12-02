@@ -219,7 +219,7 @@ jobs:
             printf 'Source commit: %s\n' "$GITHUB_SHA"
             /tmp/danny_campaign_probe danny_steel_title.gba danny_steel_title.elf "$campaign_capture/workshops" workshops
           } | tee "docs/screenshots/campaign_workshops.txt"
-          for shot in workshop-room workshop-result resumed-slot; do
+          for shot in job-board first-job-room first-job-result workshop-room workshop-result resumed-slot; do
             cp "$campaign_capture/workshops/$shot.png" "docs/screenshots/cartridge-workshop-${shot#workshop-}.png"
           done
           {

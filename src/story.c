@@ -248,17 +248,17 @@ int story_terrain_height(const Story *s,int wx,int wy){
  if(!story_rural(wx>>8,wy>>8))return 0;
  return story_mesh_height(story_terrain_mesh(s),wx,wy);
 }
-static int outdoor_available(const Story *s){
+int story_free_roam_available(const Story *s){
  return !s->ended&&
     (s->life_stage==STORY_LIFE_NONE||s->life_stage==STORY_LIFE_WAIT||s->life_stage==STORY_LIFE_FOLLOWUP_WAIT)&&
     (s->rescue_stage==STORY_RESCUE_NONE||s->rescue_stage==STORY_RESCUE_SAVED);
 }
-static int land_safe(const Story *s){return outdoor_available(s)&&story_rural(s->x,s->y);}
+static int land_safe(const Story *s){return story_free_roam_available(s)&&story_rural(s->x,s->y);}
 /* Transient input recognizer, deliberately outside the save codec.
    Only the ordinary pause root can consume the full Konami sequence. */
 static uint8_t konami_step;
 static int konami_root(const Story *s){
- return s->paused&&!(s->choice&~1u)&&outdoor_available(s)&&
+ return s->paused&&!(s->choice&~1u)&&story_free_roam_available(s)&&
         !s->dialogue&&!s->cinema&&!s->activity&&!s->battle&&!s->risk_menu&&!s->choosing;
 }
 static int konami_input(Story *s,uint16_t keys,uint16_t pressed){
@@ -280,10 +280,10 @@ static int konami_input(Story *s,uint16_t keys,uint16_t pressed){
 }
 static int hike_tracking(const Story *s){
  unsigned stage=story_hike_stage(s->slot);
- return outdoor_available(s)&&stage>=1u&&stage<=3u;
+ return story_free_roam_available(s)&&stage>=1u&&stage<=3u;
 }
 int story_city_tour_visible(const Story *s){
- return outdoor_available(s)&&(s->flags&STORY_ALL)==STORY_ALL;
+ return story_free_roam_available(s)&&(s->flags&STORY_ALL)==STORY_ALL;
 }
 static int city_tour_tracking(const Story *s){
  unsigned stage=story_city_tour_stage(s->slot);
@@ -300,7 +300,7 @@ static int city_tour_here(const Story *s){
 static unsigned brush_x(const Story *s){return ((unsigned)s->x-STORY_CITY_W+1u)/2u;}
 static unsigned brush_y(const Story *s){return ((unsigned)s->y+1u)/2u;}
 int story_debug_menu(const Story *s){
- return outdoor_available(s)&&s->paused&&
+ return story_free_roam_available(s)&&s->paused&&
         (s->choice&(STORY_DEBUG_MENU|0xe0u))==STORY_DEBUG_MENU&&
         (s->choice&STORY_DEBUG_SELECT_MASK)<STORY_DEBUG_ROWS;
 }
@@ -383,10 +383,7 @@ neighborhood[STORY_NEIGHBORHOOD_COUNT]={
  {22,15,"SHELTER","MARK","WAIT"}
 };
 int story_neighborhood_enabled(const Story *s){
- return !s->ended&&(s->flags&STORY_ALL)==STORY_ALL&&
- (s->life_stage==STORY_LIFE_NONE||s->life_stage==STORY_LIFE_WAIT||
-  s->life_stage==STORY_LIFE_FOLLOWUP_WAIT)&&
- (s->rescue_stage==STORY_RESCUE_NONE||s->rescue_stage==STORY_RESCUE_SAVED);
+ return (s->flags&STORY_ALL)==STORY_ALL && story_free_roam_available(s);
 }
 int story_neighborhood_position(unsigned id,int *x,int *y){
  if(id>=STORY_NEIGHBORHOOD_COUNT)return 0;
@@ -396,12 +393,26 @@ int story_neighborhood_position(unsigned id,int *x,int *y){
  if(y)*y=py;
  return 1;
 }
-int story_neighborhood_at(const Story *s){
- if(!story_neighborhood_enabled(s))return -1;
+int story_workshop_at(const Story *s){
+ if(!story_free_roam_available(s))return -1;
  int x=s->x,y=s->y;story_world_source(&x,&y);
  for(unsigned i=0;i<STORY_NEIGHBORHOOD_COUNT;i++)
   if(x==neighborhood[i].x&&y==neighborhood[i].y)return (int)i;
  return -1;
+}
+int story_neighborhood_at(const Story *s){
+ return (s->flags&STORY_ALL)==STORY_ALL ? story_workshop_at(s) : -1;
+}
+const char *story_workshop_name(unsigned id){
+ static const char *const names[STORY_NEIGHBORHOOD_COUNT]={
+  "LAUNDRY","PHOTO LAB","ROOF STUDIO","REPAIR SHOP","POST OFFICE","STOOP",
+  "MARKET","TAPE ARCHIVE","GARDEN","STAFF ROOM","PARK SHED","PHONE OFFICE",
+  "BOATHOUSE","BUS SHELTER"
+ };
+ return id<STORY_NEIGHBORHOOD_COUNT ? names[id] : "";
+}
+const char *story_workshop_brief(unsigned id){
+ return id<STORY_NEIGHBORHOOD_COUNT ? interior_tasks[id].order : "";
 }
 int story_neighborhood_revisit(const Story *s){
  int at=story_neighborhood_at(s);
@@ -421,7 +432,7 @@ unsigned story_neighborhood_count(const Story *s){
  return n;
 }
 static int neighborhood_tracking(const Story *s){
- return story_neighborhood_enabled(s)&&s->neighborhood_target>0u&&
+ return story_free_roam_available(s)&&s->neighborhood_target>0u&&
         s->neighborhood_target<=STORY_NEIGHBORHOOD_COUNT;
 }
 unsigned story_interior_count(const Story *s){
@@ -429,9 +440,15 @@ unsigned story_interior_count(const Story *s){
  for(unsigned i=0;i<STORY_NEIGHBORHOOD_COUNT;i++)n+=(s->interior_done>>i)&1u;
  return n;
 }
+static int opening_job_tracked(const Story *s){
+ return (s->flags&STORY_ALL)!=STORY_ALL && neighborhood_tracking(s);
+}
+static int at_opening_job(const Story *s){
+ return opening_job_tracked(s) && story_workshop_at(s)==(int)s->neighborhood_target-1;
+}
 int story_interior_id(const Story *s){
  if(s->activity!=STORY_ACT_INTERIOR)return -1;
- return story_neighborhood_at(s);
+ return story_workshop_at(s);
 }
 char story_interior_tile(unsigned id,unsigned room,int x,int y){
  if(id>=14u||room>=2u||(unsigned)x>=10u||(unsigned)y>=6u)return '#';
@@ -652,6 +669,11 @@ static int story_goal_original(const Story *s, int *x, int *y, const char **labe
         *x=8;*y=11;*label="PHONE";return 1;
     }
     if(story_relay_tracking(s)){relay_goal(s,x,y,label);return 1;}
+    if(opening_job_tracked(s)){
+        unsigned id=s->neighborhood_target-1u;
+        *x=neighborhood[id].x;*y=neighborhood[id].y;
+        *label=story_workshop_name(id);return 1;
+    }
     if(hike_tracking(s)){
         unsigned stage=story_hike_stage(s->slot);
         if(stage==1u){*x=49;*y=6;*label="MEADOW PATH";}
@@ -828,6 +850,7 @@ const char *story_goal_reason(const Story *s){
     default:break;
     }
     if(story_relay_tracking(s))return story_relay_hint(s);
+    if(opening_job_tracked(s))return "FOLLOW ROUTE / A ENTERS JOB";
     if(hike_tracking(s))return "HIKE / A AT NEXT TRAIL SIGN";
     if(city_tour_tracking(s))return "SKETCH WALK / A AT NEXT SIGN";
     if(show_tracking(s)){
@@ -886,6 +909,7 @@ const char *story_goal_kind(const Story *s){
        s->life_stage==STORY_LIFE_FINAL_CLINIC)return "CARE";
     if(s->life_stage==STORY_LIFE_LAST_WORK)return "LAST";
     if(story_relay_tracking(s))return "SHELF";
+    if(opening_job_tracked(s))return "JOB";
     if(hike_tracking(s))return "HIKE";
     if(city_tour_tracking(s))return "ART";
     if(show_tracking(s))return "SHOW";
@@ -2613,6 +2637,9 @@ static void interior_pass(Story *s,unsigned id){
  s->page=IN_RESULT;s->choice=0;s->cinema_frame=0;
  if(s->activity_choice==3u){
   unsigned bit=1u<<id;
+  if(opening_job_tracked(s) && s->neighborhood_target==id+1u){
+   s->neighborhood_target=0;s->dirty=1;
+  }
   /* Replays remain playable without farming rewards or gating endings. */
   if(!(s->interior_done&bit)){
    s->interior_done=(uint16_t)(s->interior_done|bit);
@@ -3003,6 +3030,9 @@ static int shift_here(const Story *s){
  int x=20,y=11;story_world_place(&x,&y);
  return s->x==x&&s->y==y&&s->facing==story_world_facing(0u);
 }
+int story_job_board_here(const Story *s){
+ return story_free_roam_available(s) && shift_here(s);
+}
 static unsigned chair_activity_at(const Story *s,char actor){
     unsigned phase=story_chair_stage(s);
     if(actor=='F' && (phase==STORY_CHAIR_OFFER || phase==STORY_CHAIR_REFLECTION) &&
@@ -3035,7 +3065,8 @@ const char *story_action_hint(const Story *s){
      return names[show-1u];
     }
     /* This special storefront interaction is checked BEFORE all actors. */
-    if(shift_here(s))return "A SHIFT";
+    if(shift_here(s))return can_make_memory(s)?"A SHIFT":"A CHECK SHIFT";
+    if(at_opening_job(s))return "A WORKSHOP";
     if(story_neighborhood_at(s)>=0)return "A STORY";
     char actor=nearby_actor(s);
     unsigned chair=chair_activity_at(s,actor);
@@ -3224,6 +3255,7 @@ static void interact(Story *s) {
         s->cinema_frame=CINE_OPEN_SHIFT_TICK;
         return;
     }
+    if(at_opening_job(s)){interior_enter(s);return;}
     int episode=forced?-1:story_neighborhood_at(s);
     if(episode>=0){talk(s,(uint8_t)(D_NB_0_INTRO+episode*3));return;}
     char c=forced?forced:nearby_actor(s);
@@ -3879,15 +3911,18 @@ void story_tick(Story *s, uint16_t keys) {
             return;
         }
         if(s->choice&STORY_NEIGHBORHOOD_JOURNAL){
-            if(pressed&B){s->choice&=1u;return;}
-            if((pressed&R)&&story_neighborhood_at(s)>=0){
+            if(pressed&B){
+                if(s->choice&STORY_STREET_BOARD)s->paused=0;
+                s->choice&=1u;return;
+            }
+            if((pressed&R)&&story_workshop_at(s)>=0){
                 s->paused=0;interior_enter(s);return;
             }
             if(pressed&(UP|LEFT))
                 s->neighborhood_cursor=(uint8_t)((s->neighborhood_cursor+13u)%14u);
             else if(pressed&(DOWN|RIGHT))
                 s->neighborhood_cursor=(uint8_t)((s->neighborhood_cursor+1u)%14u);
-            else if((pressed&A)&&story_neighborhood_enabled(s)){
+            else if((pressed&A)&&story_free_roam_available(s)){
                 unsigned target=s->neighborhood_cursor+1u;
                 s->neighborhood_target=(uint8_t)(s->neighborhood_target==target?0u:target);
                 s->dirty=1;s->paused=0;s->choice&=1u;
@@ -4010,7 +4045,10 @@ void story_tick(Story *s, uint16_t keys) {
                 target=='C'?CINE_BORE:
                 target=='M'?CINE_MUSIC:CINE_SERVER;
             s->cinema_frame=0;
-        }else if(story_neighborhood_at(s)>=0){
+        }else if(story_job_board_here(s)){
+            s->paused=1;s->choice=STORY_NEIGHBORHOOD_JOURNAL|STORY_STREET_BOARD;
+            s->neighborhood_cursor=STORY_POTHEADS_WORKSHOP;
+        }else if(story_workshop_at(s)>=0){
             interior_enter(s);
         }
         return;

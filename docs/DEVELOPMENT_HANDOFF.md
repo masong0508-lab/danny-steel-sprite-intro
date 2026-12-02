@@ -4,7 +4,23 @@
 This is a persistent source-controlled handoff, not a claim that the
 entire game or every cutscene is complete.
 
-## Current candidate — letter/phone acting and scalable gallery
+## First-evening workshops
+
+This pass starts from main publisher `3377985`. At Potheads, B opens the job
+board with the staff room selected. All fourteen existing workshops can be
+tracked and played before the opening errands. Finishing a tracked opening
+job clears its waypoint and uses the existing one-time reward and slot save.
+Illustrated stories, the clinic, the rescue and both cameras retain their
+existing interactions. No save migration or art bank is required.
+
+The host input regression walks the four steps to the staff room and finishes
+its three stations on every layout. The ordinary cartridge workshop probe
+now also finishes that job before earning any story flags, then plays the
+existing laundry save/reload route. Check this revision's main build and
+capture before using its playable package. Next, playtest how readily a first
+player finds a second job after signing out.
+
+## Previous pass — letter/phone acting and scalable gallery
 
 Continue directly from main `a24eb4b7cebd5124ba1a9559c6e9cec0ce128e8d`, publisher of the creative-cutscene
 build. First fix the failed gallery step without changing ImageMagick's

@@ -104,7 +104,7 @@ static void verify_debug_menu(void){
  int x=20,y=11;story_world_place(&x,&y);stand(&s,x,y);s.facing=(uint8_t)story_world_facing(0u);
  debug_select(&s,0u);proposed=s.studio_cursor;press(&s,1u);press(&s,2u);
  int sx=20,sy=11;story_world_place(&sx,&sy);
- assert(story_world_seed()==proposed&&s.x==sx&&s.y==sy&&!strcmp(story_action_hint(&s),"A SHIFT"));
+ assert(story_world_seed()==proposed&&s.x==sx&&s.y==sy&&!strcmp(story_action_hint(&s),"A CHECK SHIFT"));
  stand(&s,44,8);s.view=0;
  press(&s,1u);done(&s);assert(s.terrain_style==style);
  debug_select(&s,2u);assert(story_debug_survey(&s));press(&s,1u);

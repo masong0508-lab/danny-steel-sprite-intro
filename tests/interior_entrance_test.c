@@ -1,4 +1,4 @@
-#include "story.h"
+#include "interior_driver.h"
 #include <assert.h>
 #include <stdio.h>
 
@@ -16,9 +16,69 @@ static void enter_from_journal(Story *s){
     tap(s, R);
 }
 
+/* Every first evening starts at Potheads. Take a job directly from the
+   storefront, then follow ordinary movement and play the three stations. */
+static void first_evening_job(unsigned seed){
+    Story s;
+    story_new_seeded(&s,0,seed);
+    tap(&s,B);
+    tap(&s,B);
+    assert(s.paused && (s.choice & STORY_NEIGHBORHOOD_JOURNAL));
+    assert(s.neighborhood_cursor==9u);
+    tap(&s,B);
+    assert(!s.paused && !s.quit && !s.neighborhood_target);
+    tap(&s,B);
+    if(seed==0u)story_hike_restore(s.slot,1u);
+    tap(&s,A);
+    assert(!s.paused && s.neighborhood_target==10u && !s.flags);
+    for(int remaining=4;remaining>=0;remaining--){
+        int direction=-1,steps=-1;
+        assert(story_route(&s,&direction,&steps) && steps==remaining);
+        if(steps)in_move(&s,(unsigned)direction);
+    }
+    assert(!strcmp(story_action_hint(&s),"A WORKSHOP"));
+    tap(&s,A);
+    assert(story_interior_id(&s)==9);
+    in_seek(&s,'>');tap(&s,A);
+    for(unsigned step=0;step<3u;step++){
+        in_seek(&s,(char)('1'+step));tap(&s,A);
+        in_solve(&s,9u,step);tap(&s,A);
+    }
+    tap(&s,B);
+    assert(!s.activity && !s.flags && s.work==2u && s.interior_done==(1u<<9));
+    assert(!s.neighborhood_target && !s.neighborhood_seen);
+    int x,y;const char *goal;
+    assert(story_goal(&s,&x,&y,&goal));
+    assert(!strcmp(goal,seed==0u?"MEADOW PATH":"LETTER"));
+    story_hike_restore(s.slot,0u);
+}
+
+static void walk_to_each_opening_workshop(unsigned seed){
+    Story s;story_new_seeded(&s,0,seed);tap(&s,B);
+    for(unsigned id=0;id<STORY_NEIGHBORHOOD_COUNT;id++){
+        tap(&s,START);tap(&s,SELECT);
+        if(id)tap(&s,DOWN);
+        assert(s.neighborhood_cursor==id);
+        tap(&s,A);
+        assert(!s.paused && s.neighborhood_target==id+1u);
+        int direction,steps;
+        assert(story_route(&s,&direction,&steps) && steps>=0);
+        while(steps>0){
+            in_move(&s,(unsigned)direction);
+            int previous=steps;
+            assert(story_route(&s,&direction,&steps) && steps==previous-1);
+        }
+        assert(!strcmp(story_action_hint(&s),"A WORKSHOP"));
+        tap(&s,A);assert(story_interior_id(&s)==(int)id);
+        tap(&s,B);assert(!s.activity && !s.neighborhood_seen && !s.flags);
+    }
+}
+
 int main(void){
     unsigned shortcuts = 0;
     for(unsigned seed = 0; seed < STORY_WORLD_LAYOUTS; seed++){
+        first_evening_job(seed);
+        walk_to_each_opening_workshop(seed);
         Story s;
         story_new_seeded(&s, 0, seed);
         s.dialogue = s.cinema = 0;
@@ -113,5 +173,5 @@ int main(void){
         tap(&s,B);
     }
     assert(shortcuts);
-    puts("192 layouts x 14 doors, return tiles, risk, journal, camera, revisits and urgent rescue OK");
+    puts("192 first-evening staff jobs, 192 layouts x 14 doors, return tiles, risk, journal, camera, revisits and urgent rescue OK");
 }

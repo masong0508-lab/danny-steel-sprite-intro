@@ -81,32 +81,35 @@ static void selectable(uint8_t *p,int x,int y,int w,const char *label,int select
 }
 static void neighborhood_journal(uint8_t *p,const Story *s){
  framebox(p,8,8,224,147);
- hd_text(p,18,16,"STORIES / WORKSHOPS",HD_LAMP,1,0);
+ int stories=story_neighborhood_enabled(s);
+ hd_text(p,18,16,stories?"STORIES / WORKSHOPS":"NEIGHBORHOOD JOBS",HD_LAMP,1,0);
  char total[]="00/14";unsigned count=story_neighborhood_count(s);
  total[0]=(char)('0'+count/10u);total[1]=(char)('0'+count%10u);
  char jobs[]="JOB 00";
  unsigned done=story_interior_count(s);
  jobs[4]=(char)('0'+done/10u);jobs[5]=(char)('0'+done%10u);
  hd_text(p,144,16,jobs,HD_GOLD,1,0);
- hd_text(p,192,16,total,HD_PAPER,1,0);
+ if(stories)hd_text(p,192,16,total,HD_PAPER,1,0);
  unsigned cursor=s->neighborhood_cursor%14u,first=(cursor/7u)*7u;
  for(unsigned i=0;i<7u;i++){
   unsigned id=first+i,seen=(s->neighborhood_seen>>id)&1u;
   int y=29+(int)i*14;
   if(id==cursor)hd_rect(p,14,y-2,212,13,HD_ROAD_COOL);
   hd_rect(p,17,y,4,7,seen?HD_GOLD:HD_STONE_DARK);
-  hd_text(p,25,y,story_neighborhood_name(id),id==cursor?HD_PAPER:HD_STONE_LIT,1,0);
-  hd_text(p,104,y,seen?story_neighborhood_option(id,(s->neighborhood_right>>id)&1u):
+  hd_text(p,25,y,stories?story_neighborhood_name(id):story_workshop_name(id),id==cursor?HD_PAPER:HD_STONE_LIT,1,0);
+  if(stories)hd_text(p,104,y,seen?story_neighborhood_option(id,(s->neighborhood_right>>id)&1u):
       "UNREAD",HD_STONE_LIT,1,0);
   hd_text(p,151,y,(s->interior_done&(1u<<id))?"DONE":"JOB",HD_STONE_LIT,1,0);
   if(s->neighborhood_target==id+1u)hd_text(p,184,y,"TRACK",HD_LAMP,1,0);
  }
- hd_text(p,18,130,story_neighborhood_enabled(s)?"A TRACK / UNTRACK AND WALK":
-     "FINISH CORE / URGENT TASK FIRST",HD_PAPER,1,0);
- int here=story_neighborhood_at(s);
+ if(!stories)hd_text(p,18,122,story_workshop_brief(cursor),HD_LAMP,1,0);
+ const char *action=stories?"A TRACK / UNTRACK AND WALK":
+     s->neighborhood_target==cursor+1u?"A STOP TRACKING JOB":"A TRACK JOB AND WALK";
+ hd_text(p,18,132,story_free_roam_available(s)?action:"FINISH URGENT TASK FIRST",HD_PAPER,1,0);
+ int here=story_workshop_at(s);
  if(here>=0){
   hd_text(p,18,142,"R ENTER",HD_LAMP,1,0);
-  hd_text(p,67,142,story_neighborhood_name((unsigned)here),HD_PAPER,1,0);
+  hd_text(p,67,142,story_workshop_name((unsigned)here),HD_PAPER,1,0);
   hd_text(p,176,142,"B BACK",HD_STONE_LIT,1,0);
  }else hd_text(p,18,142,"D-PAD SELECT   B BACK",HD_STONE_LIT,1,0);
 }
@@ -223,7 +226,7 @@ void hd_game_overlay(uint8_t *p,const Story *s){
   hd_text(p,30,96,"START  RETURN TO STREET",HD_PAPER,1,0);
   hd_text(p,30,107,"A  GOALS / L FIELD GUIDE",HD_LAMP,1,0);
   hd_text(p,30,119,"R  JOURNAL / CONSEQUENCES",HD_STONE_LIT,1,0);
-  hd_text(p,30,128,"SELECT  SIDE STORIES",HD_LAMP,1,0);
+  hd_text(p,30,128,"SELECT  JOBS AND STORIES",HD_LAMP,1,0);
   hd_text(p,30,139,"B  SAVE AND LEAVE",HD_PAPER,1,0);
   return;
  }
@@ -435,7 +438,8 @@ void hd_game_overlay(uint8_t *p,const Story *s){
   hd_text(p,100,143,(story_brush_mode(s)||story_debug_survey(s))?"L CAMERA SELECT EXIT":"L CAMERA  START HELP",HD_STONE_LIT,1,0);
   if(story_rural(s->x,s->y))hd_land_status(p,s);
   else if(story_risk_available(s))hd_text(p,16,152,"B RISK OPTIONS",HD_STONE_LIT,1,0);
-  else if(story_neighborhood_at(s)>=0)hd_text(p,16,152,"B WORKSHOP",HD_LAMP,1,0);
+  else if(story_job_board_here(s))hd_text(p,16,152,"B JOB BOARD",HD_LAMP,1,0);
+  else if(story_workshop_at(s)>=0)hd_text(p,16,152,"B WORKSHOP",HD_LAMP,1,0);
   hd_text(p,158,152,story_neighborhood_revisit(s)>=0?"R REVISIT":"R NOTES",HD_STONE_LIT,1,0);
  }
 }
