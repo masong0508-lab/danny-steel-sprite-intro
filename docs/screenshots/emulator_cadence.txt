@@ -1,4 +1,4 @@
-Source commit: 2a9ec1bbf97d6c97d74f34a2b82feec9924203cd
+Source commit: 1c086b8885b9f40258cdd67ad202523ad5b0262b
 mGBA 0.10.2; emulated video 59.727500570 Hz (280896 cycles/frame, 16777216 Hz CPU)
 Cadence counts presented Mode4 page changes, including identical content. It does not measure host speed or certify all-scene 30 FPS.
 Stage names describe the scripted route; verify the accompanying cadence pictures before treating them as scene measurements.
