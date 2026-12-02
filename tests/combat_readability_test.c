@@ -100,14 +100,22 @@ int main(void){
  s.battle_parry=0;s.battle_guard=0;
  story_tick(&s,0);
  assert(s.battle_focus==3u);
- /* The final strike ends wave one, not the entire fight. */
+ /* Merely surviving a complete enemy attack cycle cannot win. */
  s.battle_lane=(uint8_t)((story_attack_lane(&s,3)+1)%3);
  s.battle_timer=(uint8_t)(STORY_BATTLE_BEAT*4u-1u);
+ unsigned damage=s.battle_damage;
  story_tick(&s,0);
+ assert(s.battle==BATTLE_DODGE&&s.battle_progress==0u&&s.battle_timer==0u);
+ assert(s.battle_damage==damage);
+ /* A physical punch lands once at the extension frame. */
+ s.battle_parry=0;s.battle_punch=0;s.battle_range=0;s.battle_lane=1;s.old_keys=0;
+ s.battle_damage=STORY_BRAWL_HP-1u;
+ story_tick(&s,2u);
+ for(unsigned i=0;i<STORY_BRAWL_PUNCH_TICKS-STORY_BRAWL_CONTACT_TICK;i++)story_tick(&s,0u);
  assert(s.battle==BATTLE_MENU&&s.battle_progress==1u);
  /* Nonviolent exit stays an explicit, nonpunishing option. */
  press(&s,2);
  assert(s.battle==BATTLE_NONE && s.dialogue);
- puts("combat: FACTS 15/24 quick counter, CARE 12/30 guarded parry, 30-tick warnings, dynamic native HUD, focus cap, two waves and safe exit OK");
+ puts("combat: original parry windows, guard, active contact wins, two rounds and safe exit OK");
  return 0;
 }

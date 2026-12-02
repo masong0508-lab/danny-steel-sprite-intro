@@ -13,6 +13,7 @@
 #include "hd_skyline_rom.h"
 #include "hd_extra_floor_atlas.h"
 #include "hd_floor_material.inc"
+#include "hd_projection.h"
 #include "hd_stone_rain.h"
 #include "hd_background_cache.h"
 #include "hd_floor_revisit.h"
@@ -337,7 +338,7 @@ static void floor_render_reference(uint8_t *p,const Story *s,int cx,int cy,
  /* One projection calculation per scanline, and half-rate horizontal
     sampling in the far distance only. Near pavement uses each GBA pixel. */
  for(int y=80;y<140;y++){
-  int dist=13500/(y-75); if(dist>2304)dist=2304;
+  int dist=hd_ground_depth(y,75,13500,2304);
   int side_unit=dist*3*256/480;
   int step=y<98?2:1;
   /* Existing wall bottom is 79 + floor(10400/(depth+60)).
@@ -493,7 +494,7 @@ static HD_CANVAS_CODE __attribute__((noinline)) void floor_render(uint8_t *p,con
   for(unsigned span=0;span<visibility.count;span+=2){
    int begin=visibility.bounds[span],end=visibility.bounds[span+1];
    int x=begin&~(step-1);
-   int q=origin*256+sign*(x-120)*unit+(sign<0?255:0);
+   int q=hd_ground_sample_q(origin,sign,x,unit);
    while(x<end){
     int tv=q>>16,tx=along_x?tv:ft,ty=along_x?ft:tv;
     unsigned material=city_floor_material(tx,ty),kind=material>>8,id=material&255u;

@@ -248,7 +248,8 @@ static void line(uint8_t *p,int x0,int y0,int x1,int y1,int c) {
 }
 static void cult_arena(const Story *s,int tick,uint8_t *p) {
     first_person(s,tick,p);
-    /* Far converging lines establish three traversable floor lanes. */
+    /* Low-resolution compatibility view only. Native GBA uses the
+       projected brawler; this fallback retains the original palette. */
     for(int i=-2;i<=2;i++)line(p,60+i*5,43,60+i*19,73, i==0?26:22);
     for(int y=51;y<=72;y+=7) {
         int spread=(y-43)*19/30;
@@ -291,8 +292,8 @@ static void cult_arena(const Story *s,int tick,uint8_t *p) {
         text(p,81,71,"A PICK",18,8);
     } else {
         box(p,0,71,120,9,21);
-        text(p,3,73,"LEFT RIGHT DODGE",20,17);
-        text(p,81,73,"A PARRY",26,8);
+        text(p,3,73,"D-PAD MOVE A GUARD",20,19);
+        text(p,81,73,"B HIT",26,5);
         /* A small readable lane sign, not just an unidentified red square. */
         const char *target=story_attack_lane(s,s->battle_timer/
                        (int)STORY_BATTLE_BEAT)==0?"LEFT":

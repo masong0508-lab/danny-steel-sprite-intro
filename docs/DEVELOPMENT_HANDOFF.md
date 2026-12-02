@@ -4,7 +4,70 @@
 This is a persistent source-controlled handoff, not a claim that the
 entire game or every cutscene is complete.
 
-## Current candidate — canonical material lookup and continuous wheel rotation
+## Current candidate — native projected brawler / Star Cruiser study
+
+The owner requested a more genuinely three-dimensional game, with an
+over-the-shoulder active brawler instead of the timed projectile arena.
+Start from main `8138fd485512e5ae57594da0535d70b628f41524`, publisher of the all-green 2a9ec1b
+release. All four source workflows passed for 2a9ec1b; ordinary cadence
+remains 29.764 opening, 14.932 town, 28.968 standing and 17.421 walking.
+The new ROM is not yet verified.
+
+Inspected the user's supplied translated Mega Drive cartridge privately:
+786,432 bytes, header SEGA MEGA DRIVE / STAR CRUISER/MD, reset vector
+0x246, matching header and computed checksum 0x598c, SHA-256
+4648ddc96de0d07c2a88e91fa9aca68b88fea9a410686889078f3ace88d9c247.
+Preliminary LLVM M68k disassembly identified signed three-term
+multiply/accumulate sequences near 0xaef2–0xaf7e, consistent with matrix
+arithmetic, and VDP address setup near 0x414a–0x4155. These are leads,
+not a fully traced renderer or a proven call graph. No ROM bytes, code,
+art, English patch or game data have been copied into Danny. The Genesis
+68000/VDP execution environment is not the GBA ARM/Mode-4 environment.
+
+Implement the first original native integration: Q12 reciprocal-depth
+perspective projection (449 entries, 898 ROM bytes), bounded convex
+scanline spans, camera-facing bevelled 3D solids, projected room/rails,
+inverse-depth ground bands and articulated Danny/rival bodies. The player
+is seen from behind, with the red jacket and bag; the three existing
+rival identities use their own silhouettes and palette. The existing
+town floor renderer now uses the shared exact integer ground projection
+helpers, retaining the independently verified 240-column renderer and
+all earlier geometry/golden tests. This is the start of a mesh bridge to
+the existing perspective system, not a full transplant of Star Cruiser
+or conversion of every town object to polygons. No added framebuffer,
+z-buffer, persistent RAM cache, heap or new save bytes. Bounded convex
+parts use stack-local geometry; actual ARM stack/cycle costs must be
+verified before claiming speed.
+
+The production fight now requires active close-range centered punches
+(B, contact after four VBlanks, 12-tick attack cycle) or timed A counters
+during the rival's physical jab. D-pad left/right sidesteps, up approaches,
+down retreats. The opponent windup/recovery and aimed glove follow the
+existing 30-tick attack clock; a passive retreat cannot award a victory.
+Four successful contacts win a round, two rounds win the encounter.
+Retain FACTS' 15/24 timing and focus restoration, CARE's 12/30 timing and
+single-hit guard, EXIT and START safe exit, all pre/post win masks and
+the optional quest dialogue. The transient combat range/damage/punch use
+existing mutually exclusive movement/editor bytes. Legacy art stays in
+the source; ordinary GBA no longer calls that old backdrop/projectile
+painter. The low-resolution fallback remains for compatibility.
+
+Local C harness linked the exact new projection/arena/rules helpers to
+scalar canvas primitives and a minimal Story stand-in. ASan/UBSan passed
+2,160 guarded renders and an active two-round bout. This was NOT the
+integrated GBA renderer or physical hardware. The new production test
+uses actual story_tick and hd_canvas for projection, reach, closed and
+side misses, passive survival rejection, active exit, and all 2,160 poses.
+Existing encounter tests now require active wins while retaining all
+story and save milestones. Three new gallery frames exercise punch,
+incoming jab and retreat. The original cutscene/cache content remains
+unchanged. Full source-matched host, cartridge, capture and performance
+gates are pending. The battle system is a first prototype with discrete
+stances and simple convex parts, not yet a free-roaming collision mesh.
+Next: measure real ARM combat cadence and improve continuous movement,
+pose silhouettes, staggering, sound/contact feedback and room geometry.
+
+## Verified previous pass — canonical material lookup and continuous wheel rotation
 
 This pass starts from main `8489c70d8a59e2d00b45a5df6a5937fb857cbbb4`. Review the most recent
 three-car and first-evening releases below before modifying them.

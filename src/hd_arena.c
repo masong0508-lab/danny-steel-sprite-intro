@@ -1,167 +1,156 @@
 #include "hd_canvas.h"
-#include "hd_arena_art.h"
-#include <string.h>
+#include "hd_poly3d.h"
+#include "story_brawl.h"
 
-/* Mirror Orchard was the only major game screen still enlarged from 120x80.
-   A ROM-only 240x160 authored illustration for each rival replaces the
-   doubled-pixel graphics; story's original three-lane combat logic remains
-   sole authority on focus, parry windows and attacks.
-
-   ROM: 3 * 38,400 scene pixels + 3 * 6,720 enemy pixels, deliberately
-   trading cartridge space for a predictable full-screen copy.
-   EWRAM: ZERO new framebuffers, no heap, no decompression scratch. */
-
-static void enemy(uint8_t *p,unsigned rival,unsigned tick){
- const unsigned char *asset=hd_arena_enemies[rival%3u];
- /* Two-pixel coat motion, with grounded boot shadow inside the art.
-    All six enemy-state variants share the same actual visible character
-    geometry rather than changing proportions mid-battle. */
- int y0=29+(int)((tick/23u)&1u);
- int x0=80;
- for(int y=0;y<ARENA_FIG_H;y++){
-  const unsigned char *src=asset+y*ARENA_FIG_W;
-  uint8_t *dst=p+(y0+y)*HD_W+x0;
-  for(int x=0;x<ARENA_FIG_W;x++)
-   if(src[x]!=64u)dst[x]=src[x];
+/* Original, solid 3D meshes. The previous arena art remains archived in
+   hd_arena_art.c; no Genesis program, model, bitmap or palette is copied. */
+static void ring_floor(uint8_t *p,Hd3Camera c,unsigned rival){
+ static const uint8_t wall[3]={HD_BRICK_DARK,HD_ROAD_COOL,HD_STONE_DARK};
+ hd_rect(p,0,0,HD_W,HD_H,HD_ROAD);
+ /* Ground perspective (Mode-7-style inverse-depth bands). Exact horizon
+    and camera height are shared by the projected world-space props. */
+ for(int y=70;y<136;y++){
+  int z=hd_ground_depth(y,HD3_HORIZON,HD3_FOCAL*HD3_EYE,HD3_FAR);
+  unsigned ink=(z/40)&1?HD_STONE_DARK:HD_ROAD_COOL;
+  hd_rect(p,0,y,HD_W,1,ink);
+ }
+ hd3_quad(p,c,(Hd3){-220,0,500},(Hd3){220,0,500},(Hd3){220,180,500},(Hd3){-220,180,500},wall[rival]);
+ hd3_quad(p,c,(Hd3){-220,0,500},(Hd3){-220,0,100},(Hd3){-220,180,100},(Hd3){-220,180,500},HD_SHADOW);
+ hd3_quad(p,c,(Hd3){220,0,100},(Hd3){220,0,500},(Hd3){220,180,500},(Hd3){220,180,100},HD_STONE_DARK);
+ for(int x=-200;x<=200;x+=50){
+  hd3_line(p,c,(Hd3){x,0,500},(Hd3){x,180,500},HD_MORTAR);
+  hd3_line(p,c,(Hd3){x,0,500},(Hd3){x,0,102},HD_ROAD_LIGHT);
+ }
+ for(int z=140;z<=480;z+=40)hd3_line(p,c,(Hd3){-220,0,z},(Hd3){220,0,z},HD_ROAD_LIGHT);
+ /* Solid platform, raised edge, rails and corner posts. All their
+    points are in the same world coordinates as the fighters. */
+ hd3_quad(p,c,(Hd3){-106,2,380},(Hd3){106,2,380},(Hd3){106,2,105},(Hd3){-106,2,105},HD_WET);
+ for(int z=120;z<360;z+=80)
+  hd3_quad(p,c,(Hd3){-106,2,z+40},(Hd3){106,2,z+40},(Hd3){106,2,z},(Hd3){-106,2,z},HD_ROAD);
+ hd3_line(p,c,(Hd3){-106,3,380},(Hd3){106,3,380},HD_STONE_LIT);
+ hd3_line(p,c,(Hd3){-106,3,380},(Hd3){-106,3,105},HD_COPPER);
+ hd3_line(p,c,(Hd3){106,3,380},(Hd3){106,3,105},HD_COPPER);
+ for(int x=-100;x<=100;x+=200){
+  hd3_solid(p,c,(Hd3){x,0,380},(Hd3){x,85,380},6,6,6,6,HD_BARK,HD_SHADOW,HD_COPPER);
+  for(int y=36;y<=72;y+=18)hd3_line(p,c,(Hd3){x,y,380},(Hd3){x,y,130},HD_COPPER);
+ }
+ for(int y=36;y<=72;y+=18)hd3_line(p,c,(Hd3){-100,y,380},(Hd3){100,y,380},HD_COPPER);
+ /* Lamps on the far wall read as real fixtures, not random screen effects. */
+ for(int x=-150;x<=150;x+=100){
+  hd3_quad(p,c,(Hd3){x-22,123,498},(Hd3){x+22,123,498},(Hd3){x+22,150,498},(Hd3){x-22,150,498},HD_BARK);
+  hd3_quad(p,c,(Hd3){x-18,128,497},(Hd3){x+18,128,497},(Hd3){x+18,146,497},(Hd3){x-18,146,497},HD_LAMP);
  }
 }
-static void telegraph(uint8_t *p,const Story *s,unsigned frame){
- (void)frame;
- if(s->battle!=BATTLE_DODGE)return;
- unsigned beat=s->battle_timer/STORY_BATTLE_BEAT;
- unsigned phase=s->battle_timer%STORY_BATTLE_BEAT;
- if(beat>=4u)return;
- unsigned lane=(unsigned)story_attack_lane(s,(int)beat);
- int target=57+(int)lane*63;
- /* Physical danger indication agrees EXACTLY with collision lane,
-    using story_attack_lane() in both the renderer and story_tick(). */
-
- hd_ellipse(p,target,129,21,4,HD_RED_SHADE);
- hd_ellipse(p,target,129,16,2,HD_COPPER);
- /* A crumpled paper warning travels through the actual attack
-    corridor; after the full 30-VBlank tell the strike hits this lane. */
- int x=120+(target-120)*(int)phase/(int)(STORY_BATTLE_BEAT-1u);
- int y=82+(int)phase*44/(int)(STORY_BATTLE_BEAT-1u);
- int size=5+(int)phase*9/(int)(STORY_BATTLE_BEAT-1u);
- hd_ellipse(p,x+2,y+2,size/2+1,size/2+1,HD_SHADOW);
- hd_ellipse(p,x,y,size/2+1,size/2+1,HD_PAPER);
- hd_line(p,x-size/3,y-size/3,x+size/3,y+size/3,HD_STONE);
- hd_line(p,x-size/3,y+size/3,x+size/3,y-size/3,HD_COPPER);
- if(phase>=STORY_BATTLE_BEAT/2u)hd_pixel(p,x,y,HD_RED);
-
+static void shadow(uint8_t *p,Hd3Camera c,int x,int z,int width){
+ Hd3Screen q;if(hd3_project(c,(Hd3){x,1,z},&q))hd_ellipse(p,q.x,q.y,width*HD3_FOCAL/z,3,HD_INK);
 }
-static void badge(uint8_t *p,int x,int y,const char *name,unsigned active){
- hd_rect(p,x,y,71,17,active?HD_BARK:HD_STONE_DARK);
- hd_rect(p,x+1,y+1,69,15,active?HD_COPPER:HD_INK);
- hd_rect(p,x+2,y+2,67,13,active?HD_BRICK_DARK:HD_STONE_DARK);
- hd_text(p,x+17,y+5,name,active?HD_PAPER:HD_STONE_LIT,1,0);
- if(active){
-  hd_rect(p,x+4,y+5,3,7,HD_GOLD);
-  hd_rect(p,x+61,y+5,3,7,HD_GOLD);
+static void segment(uint8_t *p,Hd3Camera c,Hd3 a,Hd3 b,int w,unsigned main,unsigned dark,unsigned light){
+ hd3_solid(p,c,a,b,w,w,w-1,w-1,main,dark,light);
+}
+static void glove(uint8_t *p,Hd3Camera c,Hd3 hand,unsigned color){
+ Hd3 a={hand.x,hand.y-6,hand.z},b={hand.x,hand.y+6,hand.z};
+ hd3_solid(p,c,a,b,8,8,8,8,color,HD_BRICK_DARK,HD_COPPER);
+}
+static void fighter(uint8_t *p,Hd3Camera c,int x,int z,unsigned kind,int rear,
+                    unsigned strike,int attack_side,int target_x,unsigned tick,int guard){
+ unsigned coat=rear?HD_RED:kind==0u?HD_STONE:kind==1u?HD_GLASS:HD_LEAF_DARK;
+ unsigned dark=rear?HD_RED_SHADE:kind==0u?HD_STONE_DARK:kind==1u?HD_ROAD_COOL:HD_SHADOW;
+ unsigned light=rear?HD_BRICK_LIT:kind==0u?HD_STONE_LIT:kind==1u?HD_GLASS_LIT:HD_LEAF;
+ int bob=(int)((tick/12u)&1u),lean=(int)strike/6;
+ int torso_z=z+(rear?lean:-lean),head_y=(rear?111:128)+bob;
+ int chest=rear?81:93,hip=rear?43:49;
+ shadow(p,c,x,z,30);
+ for(int side=-1;side<=1;side+=2){
+  int foot=x+side*13;
+  hd3_solid(p,c,(Hd3){foot,1,z-3},(Hd3){foot,8,z-2},9,12,8,10,HD_INK,HD_SHADOW,HD_STONE_DARK);
+  segment(p,c,(Hd3){foot,8,z},(Hd3){x+side*10,hip,z},8,HD_ROAD_COOL,HD_INK,HD_STONE_DARK);
+ }
+ /* Player's far-side arms are drawn before the back; the opponent's
+    near-side arms afterwards. Segment endpoints share elbows/wrists. */
+ for(int layer=0;layer<2;layer++){
+  if((rear&&layer==0)||(!rear&&layer==1)){
+   for(int side=-1;side<=1;side+=2){
+    int active=side==attack_side;
+    int ext=active?(int)strike:0;
+    Hd3 shoulder={x+side*19,chest+bob,torso_z};
+    Hd3 elbow={x+side*(23+(guard?0:2)),chest-18,torso_z+(rear?8:-8)};
+    Hd3 hand={x+side*17,chest+(guard?16:5),torso_z+(rear?24:-24)};
+    if(ext){
+     int start=x+side*17,span=rear?48:56;
+     hand.x=start+(target_x-start)*ext/span;hand.y=chest+4;
+     hand.z=torso_z+(rear?24+ext:-(24+ext));
+     elbow.x=x+side*21;elbow.y=chest-6;
+     elbow.z=torso_z+(rear?12+ext/2:-(12+ext/2));
+    }
+    segment(p,c,shoulder,elbow,8,coat,dark,light);
+    segment(p,c,elbow,hand,7,coat,dark,light);
+    glove(p,c,hand,rear?HD_RED_SHADE:HD_BARK);
+   }
+  }else{
+   hd3_solid(p,c,(Hd3){x,hip-3,z},(Hd3){x,hip+5,z},18,10,17,11,HD_ROAD,HD_INK,HD_STONE_DARK);
+   hd3_solid(p,c,(Hd3){x,hip,z},(Hd3){x,chest+bob,torso_z},16,10,23,14,coat,dark,light);
+   hd3_solid(p,c,(Hd3){x,chest-1,torso_z},(Hd3){x,chest+9+bob,torso_z},22,13,10,9,coat,dark,light);
+   hd3_solid(p,c,(Hd3){x,chest+8,torso_z},(Hd3){x,chest+15,torso_z},6,6,6,6,HD_SKIN,HD_COPPER,HD_SKIN_LIT);
+   hd3_solid(p,c,(Hd3){x,head_y-22,torso_z},(Hd3){x,head_y-4,torso_z},12,11,14,12,rear?HD_HAIR:HD_SKIN,HD_BARK,rear?HD_BARK:HD_SKIN_LIT);
+   hd3_solid(p,c,(Hd3){x,head_y-7,torso_z},(Hd3){x,head_y,torso_z},14,12,9,10,HD_HAIR,HD_INK,HD_BARK);
+   if(rear){
+    /* Jacket seams and the familiar cross-body bag, on the back plane. */
+    hd3_line(p,c,(Hd3){x-16,chest-4,torso_z-15},(Hd3){x+11,hip+4,z-12},HD_COPPER);
+    hd3_line(p,c,(Hd3){x-14,chest-4,torso_z-15},(Hd3){x+13,hip+4,z-12},HD_BARK);
+    hd3_solid(p,c,(Hd3){x+12,hip-4,z-13},(Hd3){x+12,hip+7,z-13},8,4,8,4,HD_BARK,HD_SHADOW,HD_COPPER);
+   }else{
+    int facez=torso_z-13;
+    for(int side=-1;side<=1;side+=2)hd3_line(p,c,(Hd3){x+side*3,head_y-12,facez},(Hd3){x+side*8,head_y-12,facez},HD_INK);
+    hd3_line(p,c,(Hd3){x-4,head_y-18,facez},(Hd3){x+4,head_y-18,facez},HD_BARK);
+    if(kind==0u){for(int side=-1;side<=1;side+=2)hd3_solid(p,c,(Hd3){x+side*12,head_y-4,torso_z},(Hd3){x+side*14,head_y+10,torso_z},5,4,5,4,HD_STONE,HD_STONE_DARK,HD_STONE_LIT);}
+    if(kind==1u)hd3_quad(p,c,(Hd3){x-5,chest-12,torso_z-15},(Hd3){x+5,chest-12,torso_z-15},(Hd3){x+5,chest,torso_z-15},(Hd3){x-5,chest,torso_z-15},HD_GOLD);
+    if(kind==2u)hd3_solid(p,c,(Hd3){x,head_y-4,torso_z},(Hd3){x,head_y+9,torso_z},17,13,8,9,HD_LEAF_DARK,HD_SHADOW,HD_LEAF);
+   }
+  }
  }
 }
-static void huddle(uint8_t *p,const Story *s,unsigned tick){
- /* Danny moves exactly to the logical lane's end point; grounded shadow
-    and consistent red coat replace the tiny red rectangle in old arena. */
- int x=57+(int)s->battle_lane*63;
- int move=(int)((tick/16u)&1u);
- hd_ellipse(p,x,130,19,4,HD_INK);
- hd_rect(p,x-16,131,32,1,HD_STONE_LIT);
- hd_actor_stage(p,x,134,1,tick,s->battle_parry?3:move?2:0);
- if(s->battle_parry){
-  /* Parry is a real 12- or 15-VBlank window depending on tactic.
-     Draw its stance only while active, never as permanent invulnerability. */
-  hd_line(p,x-26,86,x-20,79,HD_GOLD);
-  hd_line(p,x-20,79,x-10,75,HD_COPPER);
-  hd_line(p,x+26,86,x+20,79,HD_GOLD);
-  hd_line(p,x+20,79,x+10,75,HD_COPPER);
-  hd_ellipse(p,x-21,84,3,3,HD_LAMP);
-  hd_ellipse(p,x+21,84,3,3,HD_LAMP);
- }
+static void bar(uint8_t *p,int x,int y,unsigned n,unsigned color){
+ for(unsigned i=0;i<4u;i++)hd_rect(p,x+(int)i*11,y,9,5,i<n?color:HD_STONE_DARK);
 }
 static void hud(uint8_t *p,const Story *s){
- hd_rect(p,0,0,HD_W,26,HD_INK);
- hd_rect(p,0,25,HD_W,2,HD_COPPER);
- hd_rect(p,7,5,3,15,HD_GOLD);
- hd_text(p,15,4,"MIRROR ORCHARD",HD_LAMP,1,1);
- hd_text(p,15,15,story_enemy_name(s),HD_PAPER,1,0);
- const char *era=s->cult_stage>=CULT_RESOLVED?"AFTER":
-                 s->cult_stage?"DURING":"BEFORE";
- hd_text(p,196,4,era,HD_STONE_LIT,1,0);
- hd_text(p,155,15,"FOCUS",HD_STONE_LIT,1,0);
- for(int i=0;i<4;i++){
-  int x=192+i*11;
-  hd_rect(p,x,17,8,5,i<s->battle_focus?HD_GOLD:HD_STONE_DARK);
-  if(i<s->battle_focus)hd_rect(p,x,17,8,1,HD_PAPER);
- }
- hd_rect(p,0,136,HD_W,24,HD_INK);
- hd_rect(p,0,136,HD_W,2,HD_COPPER);
+ hd_rect(p,0,0,HD_W,25,HD_INK);hd_rect(p,0,24,HD_W,1,HD_COPPER);
+ hd_text(p,5,3,"DANNY",HD_PAPER,1,0);bar(p,5,13,s->battle_focus,HD_GOLD);
+ hd_text(p,80,3,story_enemy_name(s),HD_PAPER,1,0);
+ unsigned hp=s->battle_damage>=STORY_BRAWL_HP?0u:STORY_BRAWL_HP-s->battle_damage;
+ bar(p,192,13,hp,HD_RED);
+ char round[]="ROUND 1/2";round[6]=(char)('1'+(s->battle_progress&1u));
+ hd_text(p,90,13,round,HD_STONE_LIT,1,0);
+ hd_rect(p,0,136,HD_W,24,HD_INK);hd_rect(p,0,136,HD_W,1,HD_COPPER);
  if(s->battle==BATTLE_MENU){
-  badge(p,5,141,"FACTS",s->battle_choice==0);
-  badge(p,84,141,"CARE",s->battle_choice==1);
-  badge(p,163,141,"EXIT",s->battle_choice==2);
-  /* Separate analog placards live beside the subject instead of
-     a full-width banner cropping the rival's hair, hat or costume ears. */
-  hd_rect(p,4,34,72,12,HD_INK);
-  hd_rect(p,4,34,72,1,HD_COPPER);
-  /* Explain actual tradeoffs rather than cryptic timing fractions. */
-  hd_text(p,8,37,s->battle_choice==1?"BLOCK ONE HIT":
-          s->battle_choice==2?"EXIT SAFELY":"LONGER PARRY",
-          HD_PAPER,1,0);
-  hd_rect(p,4,46,72,12,HD_INK);
-  hd_text(p,8,49,s->battle_choice==1?"SHORT PARRY":
-          s->battle_choice==2?"NO PENALTY":"RESTORE FOCUS",
-          HD_STONE_LIT,1,0);
-  hd_rect(p,164,34,72,12,HD_INK);
-  hd_rect(p,164,34,72,1,HD_COPPER);
-  hd_text(p,168,37,"A GO  B EXIT",HD_STONE_LIT,1,0);
-  hd_rect(p,164,46,72,22,HD_INK);
-  hd_text(p,168,49,"AVOID RED",HD_PAPER,1,0);
-  hd_text(p,168,59,"A NEAR IMPACT",HD_STONE_LIT,1,0);
+  static const char *const names[]={"FACTS","CARE","EXIT"};
+  for(unsigned i=0;i<3u;i++){
+   int x=5+(int)i*79;hd_rect(p,x,141,72,16,i==s->battle_choice?HD_BARK:HD_STONE_DARK);
+   hd_text(p,x+9,145,names[i],i==s->battle_choice?HD_GOLD:HD_STONE_LIT,1,0);
+  }
+  hd_text(p,6,30,"A START",HD_PAPER,1,0);
+  hd_text(p,6,40,s->battle_choice==0u?"FAST COUNTER":s->battle_choice==1u?"ONE GUARD":"SAFE EXIT",HD_STONE_LIT,1,0);
  }else{
-  /* A readable, explicit target card. The warning matches the SAME
-     strike used in cult_tick(); it is not a decorative random arrow. */
-  static const char *const lanes[3]={"DANGER LEFT","DANGER MIDDLE",
-                                   "DANGER RIGHT"};
-  unsigned next=s->battle_timer/STORY_BATTLE_BEAT;
-  if(next>=STORY_BATTLE_STRIKES)next=STORY_BATTLE_STRIKES-1u;
-  hd_rect(p,5,28,83,12,HD_INK);
-  hd_rect(p,5,28,83,1,HD_COPPER);
-  hd_text(p,9,31,lanes[story_attack_lane(s,(int)next)],HD_LAMP,1,0);
-  /* The selected tactic and its live cooldown stay visible outside the
-     opponent portrait. The actual parry/safe guard come from Story state. */
-  hd_rect(p,164,28,72,26,HD_INK);
-  hd_rect(p,164,28,72,1,HD_COPPER);
-  hd_text(p,168,32,s->battle_choice==0?"FACTS FAST":"CARE GUARD",
-          HD_PAPER,1,0);
-  const char *timing;
-  char remaining[]="WAIT 00";
-  if(s->battle_parry)timing="PARRY ON";
-  else if(s->battle_parry_cd){
-   unsigned n=s->battle_parry_cd>99u?99u:s->battle_parry_cd;
-   remaining[5]=(char)('0'+n/10u);
-   remaining[6]=(char)('0'+n%10u);
-   timing=remaining;
-  }else if(s->battle_guard)timing="GUARD READY";
-  else timing="PARRY READY";
-  hd_text(p,168,44,timing,s->battle_parry?HD_LAMP:
-          s->battle_parry_cd?HD_STONE_LIT:HD_GOLD,1,0);
-  char wave[]="ROUND 1/2";
-  wave[6]=(char)('1'+(s->battle_progress&1u));
-  hd_text(p,8,143,"LEFT RIGHT / MOVE",HD_PAPER,1,0);
-  hd_text(p,151,143,"A / PARRY",HD_GOLD,1,0);
-  hd_text(p,8,151,wave,HD_STONE_LIT,1,0);
-  char hit[]="BEAT 1/4";
-  hit[5]=(char)('1'+(s->battle_timer/STORY_BATTLE_BEAT)%STORY_BATTLE_STRIKES);
-  hd_text(p,154,151,hit,HD_STONE_LIT,1,0);
+  hd_text(p,5,140,"D-PAD MOVE",HD_PAPER,1,0);hd_text(p,104,140,"A COUNTER",HD_GOLD,1,0);hd_text(p,184,140,"B HIT",HD_PAPER,1,0);
+  hd_text(p,5,151,"UP IN / DOWN OUT",HD_STONE_LIT,1,0);hd_text(p,150,151,"START EXIT",HD_STONE_LIT,1,0);
+  static const char *const tells[]={"LEFT JAB","STRAIGHT","RIGHT JAB"};
+  const char *msg=story_brawl_open(s)?(s->battle_range?"STEP IN":s->battle_lane!=1u?"CENTER":"OPEN"):tells[story_brawl_target(s)%3u];
+  hd_rect(p,4,28,75,11,HD_INK);hd_text(p,7,30,msg,story_brawl_open(s)?HD_GOLD:HD_LAMP,1,0);
+  hd_rect(p,163,28,73,11,HD_INK);
+  hd_text(p,166,30,s->battle_parry?"COUNTER":s->battle_parry_cd?"RECOVER":s->battle_guard?"GUARD UP":"READY",HD_PAPER,1,0);
  }
 }
 void hd_arena_draw(uint8_t *p,const Story *s,unsigned frame){
- unsigned idx=(unsigned)s->cult_enemy%CULT_ENCOUNTERS;
- /* Direct ROM->shared EWRAM copy, never a second drawing page. */
- memcpy(p,hd_arena_backdrops[idx],HD_BYTES);
- enemy(p,idx,frame);
- if(s->battle==BATTLE_DODGE)telegraph(p,s,frame);
- huddle(p,s,frame);
+ unsigned rival=s->cult_enemy%3u,phase=story_brawl_phase(s);
+ int lane=s->battle_lane<3u?s->battle_lane:1;
+ int x=(lane-1)*44,z=s->battle_range?139:174;
+ Hd3Camera cam={x/4+16};
+ ring_floor(p,cam,rival);
+ unsigned strike=s->battle==BATTLE_DODGE&&phase>=22u?(phase-22u)*8u:0u;
+ int side=story_brawl_target(s)==0u?-1:1;
+ int enemy_x=s->battle==BATTLE_DODGE&&phase>=12u?((int)story_brawl_target(s)-1)*8:0;
+ fighter(p,cam,enemy_x,275,rival,0,strike,side,((int)story_brawl_target(s)-1)*44,frame,0);
+ unsigned punch=s->battle_punch>12u?12u:s->battle_punch;
+ unsigned reach=punch?((punch>8u?(12u-punch)*12u:punch*6u)):0u;
+ fighter(p,cam,x,z,0,1,reach,(s->battle_damage&1u)?-1:1,0,frame,s->battle_parry!=0u);
  hud(p,s);
 }

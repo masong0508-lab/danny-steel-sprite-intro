@@ -1,0 +1,76 @@
+#pragma once
+#include "story.h"
+/* The original lane function now tells which side the rival's fist is
+   aimed at, not a projectile. Every update is one real VBlank. The
+   two spare editor bytes and exploration cooldown are exclusive here. */
+static inline unsigned story_brawl_phase(const Story *s){
+ return s->battle_timer%STORY_BATTLE_BEAT;
+}
+static inline unsigned story_brawl_target(const Story *s){
+ return (unsigned)story_attack_lane(s,s->battle_timer/STORY_BATTLE_BEAT);
+}
+static inline int story_brawl_open(const Story *s){
+ return story_brawl_phase(s)<STORY_BRAWL_OPEN_TICKS;
+}
+static inline void story_brawl_reset_round(Story *s){
+ s->battle_timer=0;s->battle_lane=1;s->battle_range=0;
+ s->battle_damage=0;s->battle_punch=0;
+ s->battle_guard=(uint8_t)(s->battle_choice==1u);
+ s->battle_parry=s->battle_parry_cd=0;
+}
+/* Return 1 = duel victory, -1 = lost focus, 2 = safe exit, 0 = ongoing. */
+static inline int story_brawl_step(Story *s,uint16_t pressed){
+ enum { A=1,B=2,START=8,RIGHT=16,LEFT=32,UP=64,DOWN=128 };
+ if(s->battle==BATTLE_MENU){
+  if(pressed&LEFT)s->battle_choice=(uint8_t)((s->battle_choice+2u)%3u);
+  if(pressed&RIGHT)s->battle_choice=(uint8_t)((s->battle_choice+1u)%3u);
+  if(pressed&(B|START))return 2;
+  if(pressed&A){
+   if(s->battle_choice==2u)return 2;
+   story_brawl_reset_round(s);s->battle=BATTLE_DODGE;
+  }
+  return 0;
+ }
+ if(pressed&START)return 2;
+ if((pressed&LEFT)&&s->battle_lane>0)--s->battle_lane;
+ if((pressed&RIGHT)&&s->battle_lane<2)++s->battle_lane;
+ if(pressed&UP)s->battle_range=0;
+ else if(pressed&DOWN)s->battle_range=1;
+ if(s->battle_parry)--s->battle_parry;
+ if(s->battle_parry_cd)--s->battle_parry_cd;
+ if(s->battle_punch)--s->battle_punch;
+ if((pressed&A)&&!s->battle_parry_cd){
+  s->battle_parry=(uint8_t)(s->battle_choice==0u?STORY_FACTS_PARRY_TICKS:STORY_CARE_PARRY_TICKS);
+  s->battle_parry_cd=(uint8_t)(s->battle_choice==0u?STORY_FACTS_PARRY_COOLDOWN:STORY_CARE_PARRY_COOLDOWN);
+  s->battle_punch=0;
+ }else if((pressed&B)&&!s->battle_punch&&!s->battle_parry){
+  s->battle_punch=STORY_BRAWL_PUNCH_TICKS;
+ }
+ /* Contact occurs once at full extension. A closed or distant target
+    cannot be hit by repeatedly pressing the attack button. */
+ if(s->battle_punch==STORY_BRAWL_CONTACT_TICK&&!s->battle_range&&s->battle_lane==1u&&
+    story_brawl_open(s)&&s->battle_damage<STORY_BRAWL_HP)
+  ++s->battle_damage;
+ if(s->battle_damage>=STORY_BRAWL_HP)goto round_won;
+ ++s->battle_timer;
+ if(s->battle_timer%STORY_BATTLE_BEAT==0){
+  unsigned beat=s->battle_timer/STORY_BATTLE_BEAT-1u;
+  if(!s->battle_range&&s->battle_lane==(unsigned)story_attack_lane(s,(int)beat)){
+   if(s->battle_parry){
+    /* A successful close-range parry is a counter, not mere survival. */
+    ++s->battle_damage;
+    if(s->battle_choice==0u&&s->battle_focus<4u)++s->battle_focus;
+   }else if(s->battle_guard)s->battle_guard=0;
+   else if(s->battle_focus)--s->battle_focus;
+  }
+ }
+ if(!s->battle_focus)return -1;
+ if(s->battle_damage>=STORY_BRAWL_HP)goto round_won;
+ if(s->battle_timer>=STORY_BATTLE_BEAT*STORY_BATTLE_STRIKES)s->battle_timer=0;
+ return 0;
+ round_won:
+ if(++s->battle_progress>=2u)return 1;
+ s->battle=BATTLE_MENU;s->battle_choice=0;
+ story_brawl_reset_round(s);
+ return 0;
+}

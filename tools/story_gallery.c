@@ -575,7 +575,14 @@ int main(int argc,char **argv){
  s.cult_enemy=0;s.cult_stage=CULT_RESOLVED;s.battle_timer=8;
  s.battle_lane=0;s.battle_focus=2;s.battle_parry=5;
  write_frame("32_orchard_rebrand_parry",&s,291);
- s.battle=0;
+ s.battle_range=0;s.battle_lane=1;s.battle_parry=0;s.battle_damage=0;
+ s.battle_timer=5;s.battle_punch=8;
+ write_frame("32a_orchard_projected_punch",&s,305);
+ s.battle_punch=0;s.battle_timer=29;s.battle_lane=(uint8_t)story_attack_lane(&s,0);
+ write_frame("32b_orchard_projected_jab",&s,329);
+ s.battle_range=1;
+ write_frame("32c_orchard_projected_retreat",&s,329);
+ s.battle=0;s.battle_range=s.battle_damage=s.battle_punch=0;
  /* A real, optional environmental remark from the actual game script. */
  story_new(&s,0);s.dialogue=0;s.cinema=CINE_NONE;
  stand(&s,20,11,1);press(&s,1u);

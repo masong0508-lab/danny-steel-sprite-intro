@@ -5,6 +5,7 @@ static void hit(Story *s){
  s->battle=BATTLE_DODGE;s->battle_timer=STORY_BATTLE_BEAT-1u;
  s->battle_lane=(uint8_t)story_attack_lane(s,0);
  s->battle_focus=2u;s->battle_parry=2u;s->old_keys=0u;
+ s->battle_damage=0;s->battle_range=0;
  story_tick(s,0u);
 }
 int main(void){

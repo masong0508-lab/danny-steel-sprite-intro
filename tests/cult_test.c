@@ -19,16 +19,15 @@ static void stand(Story *s,int x,int y,int facing){
     s->prev_x=s->x;s->prev_y=s->y;s->facing=(uint8_t)facing;
 }
 static void all_good(Story *s){
-    for(int i=0;i<700 && s->battle;i++){
-        if(s->battle==BATTLE_MENU)press(s,A);
-        else {
-            int next=s->battle_timer / STORY_BATTLE_BEAT;
-            /* Choose a lane that will not be hit by the next incoming bubble. */
-            int target=(story_attack_lane(s,next)+1)%3;
-            if(s->battle_lane < target) press(s,RIGHT);
-            else if(s->battle_lane > target) press(s,LEFT);
-            else story_tick(s,0);
-        }
+    /* Approach, land a punch during each opening, then step out of the
+       rival's strike range. Victory now requires active hits. */
+    for(int i=0;i<1600 && s->battle;i++){
+        if(s->battle==BATTLE_MENU){press(s,A);continue;}
+        unsigned phase=s->battle_timer%STORY_BATTLE_BEAT;
+        if(phase<=5u&&s->battle_range)press(s,64u);
+        else if(phase<=5u&&!s->battle_punch)press(s,B);
+        else if(phase>=16u&&!s->battle_range)press(s,128u);
+        else story_tick(s,0);
     }
     assert(!s->battle);
     assert(s->dialogue);
@@ -80,6 +79,6 @@ static void test_renderer(void){
         for(int i=0;i<16;i++) assert(out.guard[i]==0xAA && out.tail[i]==0xAA);
         for(int i=0;i<120*80;i++)assert(out.pixels[i]<32);
     }
-    puts("cult: 3D battle renderer stays in 120x80 / 32-colour buffer OK");
+    puts("cult: retained low-resolution compatibility renderer stays in bounds");
 }
 int main(void){test_persistable_quest();test_renderer();return 0;}

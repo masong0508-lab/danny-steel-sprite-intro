@@ -416,3 +416,13 @@ See docs/BORE_ADVANCED_STUDIO.md.
 The new ambient street observations describe five areas of Old Quarter; A on a neutral approach to the Last Bus prioritizes the marked objective. A skillful FACTS parry can restore a point of focus, while CARE prevents one missed hit. These actions are optional and preserve the same save and story layout.
 
 The basic studio now offers Song, Notes, Mixer and Live before the four-take unlock. START then A opens the goal picker directly. See docs/STUDIO_CAMPAIGN_ACCESS.md.
+
+### Native 3D Mirror Orchard brawler
+
+The new battle prototype uses solid projected geometry rather than the old
+projectile-lane presentation. Left/right sidestep; Up enters reach; Down
+retreats; B punches during OPEN while centered and close; A times a counter.
+FACTS retains its longer counter window, CARE its one-hit guard. Four hits
+win a round, two rounds win the encounter. START exits safely. The GBA
+uses a shared native 240×160 indexed frame with no extra save data.
+See [development handoff](docs/DEVELOPMENT_HANDOFF.md) for verification.

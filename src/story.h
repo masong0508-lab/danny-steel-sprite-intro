@@ -168,10 +168,14 @@ static inline uint8_t story_restore_daily_mask(uint8_t raw,unsigned life_stage){
 #define BATTLE_NONE 0
 #define BATTLE_MENU 1
 #define BATTLE_DODGE 2
-/* A readable half-second attack tell at 60 VBlanks. Four strikes make
-   one wave, two waves make one duel. No extra battle or save fields. */
+/* Real-time brawler: 30 VBlank opponent attack cycles, two rounds won
+   by landing four strikes/counters each. No new persistent save fields. */
 #define STORY_BATTLE_BEAT 30u
 #define STORY_BATTLE_STRIKES 4u
+#define STORY_BRAWL_HP 4u
+#define STORY_BRAWL_PUNCH_TICKS 12u
+#define STORY_BRAWL_CONTACT_TICK 8u
+#define STORY_BRAWL_OPEN_TICKS 12u
 /* FACTS rewards precise counters with a longer window and quicker
    recharge; CARE offers one free guarded strike, but its parry is tighter.
    Both modes retain the full 30-tick telegraph and four-focus limit. */
@@ -190,7 +194,8 @@ typedef struct {
        codec serializes fields explicitly, never the struct layout. */
     uint8_t facing:2, view:1, ended:1, slot:1, choosing:1, paused:1, quit:1;
     uint8_t dialogue, page, choice;
-    uint8_t cooldown, prev_x, prev_y, anim, dirty;
+    union {uint8_t cooldown, battle_range;}; /* 0=in reach, 1=retreat */
+    uint8_t prev_x, prev_y, anim, dirty;
     /* A separate, OPTIONAL quest: persisted independently of Danny's main story. */
     uint8_t cult_stage;
     uint8_t cult_pre_wins:3, cult_post_wins:3, scene:2; /* Three opponents per win mask. */
@@ -203,9 +208,9 @@ typedef struct {
     uint8_t energy, spark, bond, work; /* saved resources */
     uint8_t song_steps, art_steps, project_style; /* SRAM v5; stages 0..4 */
     uint8_t activity, activity_choice; /* transient daily choice menu */
-    /* The studio, opening insert and workshops are mutually exclusive. */
-    union {uint8_t studio_tab, interior_room;};
-    union {uint8_t studio_cursor, interior_pos;};
+    /* The studio, opening insert, workshops and combat are exclusive. */
+    union {uint8_t studio_tab, interior_room, battle_damage;};
+    union {uint8_t studio_cursor, interior_pos, battle_punch;};
     uint8_t bad_mask, rescue_stage; /* companion SRAM record */
     uint8_t risk_menu, risk_choice; /* confirmed ethical choices */
     /* Cinematic shots are transient; saves retain story flags, not camera frames. */

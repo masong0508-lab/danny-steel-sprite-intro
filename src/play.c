@@ -208,8 +208,8 @@ static void draw_hidden(int page){
            native scene art and the identical timecoded narrative captions. */
         hd_ending_draw((u8*)hd_shared_frame,&game,game.finale_frame);
     }else if(game.battle){
-        /* Full native-resolution Mirror Orchard arena, with physical
-           240x160 ROM scenes and original three-lane game mechanics. */
+        /* Native projected brawler: the same Story clock drives the
+           actual articulated fighter poses, reach, counters and rounds. */
         hd_arena_draw((u8*)hd_shared_frame,&game,(unsigned)clock_ticks);
     }else if(game.activity==STORY_ACT_INTERIOR){
         hd_interior_draw((u8*)hd_shared_frame,&game,(unsigned)clock_ticks);

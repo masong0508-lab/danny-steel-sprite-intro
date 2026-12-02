@@ -1,4 +1,5 @@
 #include "story.h"
+#include "story_brawl.h"
 #include "story_checks.h"
 #include "studio.h"
 #include "interior_layout.h"
@@ -2517,9 +2518,8 @@ void story_resume_seeded(Story *s,int slot,int x,int y,int facing,int view,int f
 void story_resume(Story *s,int slot,int x,int y,int facing,int view,int flags,int ended,int ending){
  story_resume_seeded(s,slot,x,y,facing,view,flags,ended,ending,0u);
 }
-/* Two waves of four telegraphed hazards each, delivered in 30 VBlanks.
-   A parries for 15 ticks in FACTS or 12 in CARE; CARE also absorbs one
-   missed attack. The real simulation clock, not draw FPS, sets timing. */
+/* Opponent attack direction is shared by the real-time combat clock
+   and the projected fist animation. Preserve all encounter identities. */
 int story_attack_lane(const Story *s, int beat) {
     return (beat * 2 + s->cult_enemy + (s->cult_stage >= CULT_RESOLVED ? 1 : 0)) % 3;
 }
@@ -2536,10 +2536,12 @@ static void cult_start(Story *s, unsigned enemy) {
     s->battle_focus = 4;
     s->battle_progress = 0;
     s->battle_timer = 0;
-    s->battle_parry = s->battle_parry_cd = s->battle_guard = 0;
+    story_brawl_reset_round(s);
 }
 static void cult_finish(Story *s, int result) {
     s->battle = BATTLE_NONE;
+    s->battle_range=s->battle_damage=s->battle_punch=0;
+    s->battle_parry=s->battle_parry_cd=s->battle_guard=0;
     if (result > 0) {
         if (s->cult_stage == 0) s->cult_pre_wins |= (uint8_t)(1u << s->cult_enemy);
         else if (s->cult_stage >= CULT_RESOLVED) s->cult_post_wins |= (uint8_t)(1u << s->cult_enemy);
@@ -2548,49 +2550,9 @@ static void cult_finish(Story *s, int result) {
         s->dirty = 1;
     } else talk(s, result == 0 ? D_CULT_RUN : D_CULT_LOSE);
 }
-static void cult_tick(Story *s, uint16_t pressed) {
-    enum { A=1, B=2, RIGHT=16, LEFT=32 };
-    if (s->battle == BATTLE_MENU) {
-        if (pressed & LEFT) s->battle_choice = (uint8_t)((s->battle_choice + 2) % 3);
-        if (pressed & RIGHT) s->battle_choice = (uint8_t)((s->battle_choice + 1) % 3);
-        if (pressed & B) { cult_finish(s, 0); return; }
-        if (pressed & A) {
-            if (s->battle_choice == 2) { cult_finish(s, 0); return; }
-            s->battle = BATTLE_DODGE;
-            s->battle_timer = 0;
-            s->battle_lane = 1;
-            s->battle_guard = s->battle_choice == 1;
-            s->battle_parry = s->battle_parry_cd = 0;
-        }
-        return;
-    }
-    if (pressed & LEFT && s->battle_lane > 0) --s->battle_lane;
-    if (pressed & RIGHT && s->battle_lane < 2) ++s->battle_lane;
-    if (s->battle_parry) --s->battle_parry;
-    if (s->battle_parry_cd) --s->battle_parry_cd;
-    if ((pressed & A) && !s->battle_parry_cd) {
-        s->battle_parry = (uint8_t)(s->battle_choice==0u?
-                         STORY_FACTS_PARRY_TICKS:STORY_CARE_PARRY_TICKS);
-        s->battle_parry_cd = (uint8_t)(s->battle_choice==0u?
-                         STORY_FACTS_PARRY_COOLDOWN:STORY_CARE_PARRY_COOLDOWN);
-    }
-    ++s->battle_timer;
-    if (s->battle_timer % STORY_BATTLE_BEAT == 0) {
-        int beat = (int)(s->battle_timer / STORY_BATTLE_BEAT) - 1;
-        if(s->battle_lane==story_attack_lane(s,beat)){
-            if(s->battle_parry){
-                if(s->battle_choice==0u && s->battle_focus<4u)
-                    ++s->battle_focus; /* Accurate FACTS counter */
-            }else if(s->battle_guard) s->battle_guard=0;
-            else if(s->battle_focus) --s->battle_focus;
-        }
-    }
-    if (s->battle_timer >= STORY_BATTLE_BEAT*STORY_BATTLE_STRIKES) {
-        if (!s->battle_focus) { cult_finish(s, -1); return; }
-        if (++s->battle_progress >= 2) { cult_finish(s, 1); return; }
-        s->battle = BATTLE_MENU;
-        s->battle_choice = 0;
-    }
+static void cult_tick(Story *s,uint16_t pressed){
+ int result=story_brawl_step(s,pressed);
+ if(result) cult_finish(s,result==2?0:result);
 }
 /* Optional memories are not quest gates, scores, health, or deadlines. */
 static int can_make_memory(const Story *s){

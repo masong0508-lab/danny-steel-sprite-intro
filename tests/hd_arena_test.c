@@ -101,6 +101,6 @@ int main(void){
  }
  printf("ROM art: 3 complete 240x160 backgrounds, 3 native 80x84 figures\n");
  printf("Combat: %u pixel/palette/bounds checks; all rivals, stages and parry beats\n",cases);
- puts("Native arena only reads battle state; game logic and 3-lane hitboxes preserved");
+ puts("Native arena reads actual brawler state; old ROM artwork retained as an archive");
  return 0;
 }

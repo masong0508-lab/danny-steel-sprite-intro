@@ -145,6 +145,10 @@ jobs:
             src/hd_arena.c src/hd_arena_art.c tests/hd_arena_test.c \
             -o /tmp/danny_native_arena
           /tmp/danny_native_arena
+          gcc -std=c11 -O2 -Wall -Wextra -Werror -Wno-unused-function -Isrc \
+            src/story.c src/studio.c src/hd_canvas.c src/hd_arena.c \
+            tests/hd_brawler_test.c -o /tmp/danny_brawler
+          /tmp/danny_brawler
       - name: Validate native perspective, six-tab studio, story scenes and pixel safety
         run: |
           gcc -std=c11 -O2 -Wall -Wextra -Werror -Isrc \
