@@ -4,6 +4,56 @@
 This is a persistent source-controlled handoff, not a claim that the
 entire game or every cutscene is complete.
 
+## Current candidate — canonical material lookup and continuous wheel rotation
+
+This pass starts from main `8489c70d8a59e2d00b45a5df6a5937fb857cbbb4`. Review the most recent
+three-car and first-evening releases below before modifying them.
+All three previous source workflows succeeded for `f685a138`.
+The 6,549,576-byte downloaded ROM matches the capture and both
+checksum manifests; the 1,803,392-byte playable ZIP passes its CRC checks.
+The cartridge header and Nintendo logo bytes also agree with earlier
+verified releases. The standard cadence remains 29.764 opening, 14.932
+town, 28.968 stationary first person and 17.421 walking page changes/s.
+
+For moving first-person rendering, combine the immutable material class
+and texture-bank index into a 16-bit canonical descriptor. The 1,920 map
+cells and one out-of-map sentinel occupy 3,842 bytes of cartridge ROM,
+with no extra persistent RAM. The existing seeded coordinate transform
+already stores the canonical index; expose it directly instead of repeating
+the map/road/landmark/foliage classification at each floor tile boundary.
+Keep the original map classifier in host builds, including the historical
+core-map override. The generator reads the existing city/landscape maps
+and road, landmark and soft-material atlas indexes. CI regenerates the
+table and compares all 405,504 live material descriptors (192 layouts,
+66 x 32 cells including the border) against the original classifier,
+then runs the existing full-frame golden comparisons. Floor projection,
+dither, shading, water animation, clipping and art remain unchanged.
+The new cartridge and stage profile are required before claiming faster
+presentation; no all-game FPS increase is asserted.
+
+For the three-car shot, replace the old absolute-screen-position/radius
+rim phase with independent rear/front angular travel. Integrate each
+measured key interval against its mean projected radius and interpolate
+the phase in Q8 ring steps, including the original smaller front rim.
+This removes the reversal at screen x=0 and does not invent any new
+vehicle body, window, axle or tyre contour. The exact new helper was
+compiled locally with GCC AddressSanitizer and UndefinedBehaviorSanitizer;
+238 track intervals for both hubs advanced monotonically, including all
+offscreen portions. The checked-in traffic test additionally exercises
+the four origin crossings, exact synthetic constant-radius examples,
+malformed-bank cases, all 164 live frames and locked pavement/sky.
+Three extra gallery views sample the pearl sedan at pictures 135, 141
+and 147. Rebuild the TRF3 bank and retain the 164-picture shot, the
+508-tick insert clock, palette, memory limits and two-VBlank cadence.
+The rim animation is an authored refinement from the retained measured
+tracks, not a new comparison with the inaccessible original private
+footage. Do not publish the footage. No campaign, workshop, save, music,
+dialogue or existing scene/track keys are removed or replaced.
+
+The candidate remains subject to the normal main build, capture,
+rotoscope and native ARM profiler checks. Keep the previous fully
+verified package available until the new results and artifact agree.
+
 ## Owner-filmed three-car pass
 
 The opening's sun flash now cuts to a locked wide view across the road.

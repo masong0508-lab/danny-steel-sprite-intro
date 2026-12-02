@@ -1,5 +1,6 @@
 #pragma once
 #include "hd_street_vehicle_trace.h"
+#include "hd_street_wheel_motion.h"
 #define POT_TRAFFIC_FRAMES 164u
 #define POT_TRAFFIC_BANK_LIMIT 409600u
 #define POT_TRAFFIC_MAGIC 0x33465254u  /* TRF3 */
@@ -160,10 +161,10 @@ static void street_vehicle(uint8_t *p,const StreetCar *car,unsigned frame){
   }
   street_panel(p,q,n,ink);
  }
- unsigned phase=(unsigned)(v.front_x>=0?v.front_x:-v.front_x)/(unsigned)(v.radius/4+1);
+ StreetWheelPhase phase=street_wheel_motion(car->keys,car->count,frame);
  int rear_width=v.radius*(100-(int)blend/12)/100;
- street_wheel(p,v.rear_x,v.rear_y,rear_width,v.radius,car->wheel_style,phase);
- street_wheel(p,v.front_x,v.front_y,rear_width*9/10,v.radius*9/10,car->wheel_style,phase);
+ street_wheel(p,v.rear_x,v.rear_y,rear_width,v.radius,car->wheel_style,phase.rear>>8);
+ street_wheel(p,v.front_x,v.front_y,rear_width*9/10,v.radius*9/10,car->wheel_style,phase.front>>8);
 }
 /* Locked view across the lanes. Building footprints and the curved shop
    roof are placed from the stabilized take. Signs are original game art. */

@@ -19,6 +19,7 @@
    and independent shipped-image regression, never selected on cartridge. */
 static int core_map_reference;
 void story_debug_core_map(int enabled){core_map_reference=!!enabled;}
+int story_debug_core_map_active(void){return core_map_reference;}
 static const char *const town[STORY_CORE_H] = {
 "########################",
 "#......................#",
@@ -93,6 +94,13 @@ unsigned story_world_revision(void){return world_revision;}
 void story_world_source(int *x,int *y){
  if(!world.seed||(unsigned)*x>=STORY_CITY_W||(unsigned)*y>=STORY_H)return;
  unsigned id=city_origin[*y][*x];*x=(int)(id&63u);*y=(int)(id>>6);
+}
+/* The immutable material atlas uses the same packed canonical index as
+   the generated world's coordinate mapping. Out-of-map is one sentinel. */
+unsigned story_world_material_index(int x,int y){
+ if((unsigned)x>=STORY_W||(unsigned)y>=STORY_H)return STORY_W*STORY_H;
+ if(world.seed&&x<STORY_CITY_W)return city_origin[y][x];
+ return (unsigned)y*STORY_W+(unsigned)x;
 }
 void story_world_place(int *x,int *y){
  if(!world.seed||(unsigned)*x>=STORY_CITY_W||(unsigned)*y>=STORY_H)return;

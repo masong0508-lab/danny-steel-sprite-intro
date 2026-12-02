@@ -7,6 +7,7 @@
 int hd_first_person_anchor_map_valid(void);
 int hd_city_horizon_tables_valid(void);
 int hd_debug_water_coverage_equal(int cx,int cy,unsigned facing);
+int hd_debug_floor_material_equal(int tx,int ty);
 unsigned hd_debug_road_rom_category(int tx,int ty,unsigned cx,unsigned cy);
 unsigned hd_debug_packed_road_row_category(int tx,int ty,unsigned cx,unsigned cy);
 unsigned hd_debug_packed_road_column_category(int tx,int ty,unsigned cx,unsigned cy);
@@ -311,7 +312,24 @@ static void verify_water_coverage(void){
  assert(cases==STORY_WORLD_LAYOUTS*4u*4u*16u);
  printf("Dry-view admission: %u exact reference checks across all generated worlds\n",cases);
 }
+/* Compare the table against the old live map/atlas classifier, not
+   against its own generator. Include every layout and out-of-map border. */
+static void verify_floor_material_map(void){
+ unsigned prior=story_world_seed(),cases=0;
+ for(unsigned seed=0;seed<STORY_WORLD_LAYOUTS;seed++){
+  story_world_set(seed);
+  for(int y=-1;y<=STORY_H;y++)for(int x=-1;x<=STORY_W;x++){
+   assert(hd_debug_floor_material_equal(x,y));
+   cases++;
+  }
+ }
+ story_world_set(prior);
+ hd_debug_invalidate_wall_cache();
+ assert(cases==STORY_WORLD_LAYOUTS*(STORY_W+2u)*(STORY_H+2u));
+ printf("Canonical floor materials: %u exact live classifier comparisons across all layouts and borders\n",cases);
+}
 int main(void){
+ verify_floor_material_map();
  verify_water_coverage();
  assert(hd_city_horizon_tables_valid());
  puts("City horizon: 3113 exact signed lateral offsets and projected rises");

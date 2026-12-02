@@ -12,6 +12,7 @@
 #include "hd_floor_visibility.h"
 #include "hd_skyline_rom.h"
 #include "hd_extra_floor_atlas.h"
+#include "hd_floor_material.inc"
 #include "hd_stone_rain.h"
 #include "hd_background_cache.h"
 #include "hd_floor_revisit.h"
@@ -228,6 +229,9 @@ static HD_CANVAS_CODE inline unsigned road_shade_color(
 /* Original 24x18 material banks remain untouched. The new avenues use
    four exact repeating asphalt and foliage textures, not an out-of-range
    index or an expensive per-pixel hash. */
+#if !defined(__arm__)
+/* Keep the independent original lookup for golden-image and material tests.
+   The historical host-only core map is deliberately different at gateways. */
 static inline unsigned city_road_id(int tx,int ty){
  story_world_source(&tx,&ty);
  if((unsigned)tx<STORY_CORE_W&&(unsigned)ty<STORY_CORE_H)
@@ -247,6 +251,27 @@ static inline unsigned city_soft_id(int tx,int ty,char tile){
 static inline unsigned city_landmark_id(int tx,int ty){
  story_world_source(&tx,&ty);return hd_landmark_floor_id(tx,ty);
 }
+static unsigned city_floor_material_reference(int tx,int ty){
+ char tile=story_tile(tx,ty);
+ if(tile=='.')return city_road_id(tx,ty);
+ unsigned landmark=city_landmark_id(tx,ty);
+ if(landmark!=255u)return 256u+landmark;
+ unsigned soft=city_soft_id(tx,ty,tile);
+ if(soft!=255u)return (tile=='~'?768u:512u)+soft;
+ return tile=='#'||tile=='A'?1024u:1280u;
+}
+#endif
+static inline unsigned city_floor_material(int tx,int ty){
+#if !defined(__arm__)
+ if(story_debug_core_map_active())return city_floor_material_reference(tx,ty);
+#endif
+ return hd_floor_material_rom[story_world_material_index(tx,ty)];
+}
+#if !defined(__arm__)
+int hd_debug_floor_material_equal(int tx,int ty){
+ return city_floor_material(tx,ty)==city_floor_material_reference(tx,ty);
+}
+#endif
 #if !defined(__arm__)
 unsigned hd_debug_packed_road_column_category(int tx,int ty,unsigned cx,unsigned cy){
  if((unsigned)tx>=24u||(unsigned)ty>=18u||cx>=16u||cy>=16u)return 255u;
@@ -471,16 +496,14 @@ static HD_CANVAS_CODE __attribute__((noinline)) void floor_render(uint8_t *p,con
    int q=origin*256+sign*(x-120)*unit+(sign<0?255:0);
    while(x<end){
     int tv=q>>16,tx=along_x?tv:ft,ty=along_x?ft:tv;
-    char tile=story_tile(tx,ty);
-    unsigned landmark=tile=='.'?255u:city_landmark_id(tx,ty);
-    if(tile=='.'||landmark!=255u){
-     /* All walkable road-like materials use exact original categories,
-        including the small patches beneath the letter, bus and NPCs. */
+    unsigned material=city_floor_material(tx,ty),kind=material>>8,id=material&255u;
+    if(kind<2u){
+     /* Immutable class and atlas ID now arrive in one descriptor.
+        Original seeded placement, texture and sample parity are retained. */
      unsigned word;
-     if(tile=='.'){
-      unsigned id=city_road_id(tx,ty);
+     if(!kind)
       word=along_x?read_packed_road_row(id,sub):hd_road_columns[id*16u+sub];
-     }else word=hd_landmark_floor_word(landmark,along_x,sub);
+     else word=hd_landmark_floor_word(id,along_x,sub);
      do{
       int v=q>>8;
       unsigned cell=((unsigned)v>>4)&15u;
@@ -512,23 +535,22 @@ static HD_CANVAS_CODE __attribute__((noinline)) void floor_render(uint8_t *p,con
       x+=step;q+=dq;
      }while(x<end&&(q>>16)==tv);
     }else{
-     unsigned soft=city_soft_id(tx,ty,tile);
-     if(soft!=255u){
-      unsigned word=hd_soft_floor_word(soft,along_x,((unsigned)fixed>>5)&7u);
+     if(kind<4u){
+      unsigned word=hd_soft_floor_word(id,along_x,((unsigned)fixed>>5)&7u);
       /* Only the original four-pixel moving water glint depends on
          time. The underlying material hash is already in cartridge ROM. */
       do{
        int v=q>>8;
        unsigned light=(word>>(((unsigned)v>>5)&7u))&1u;
        unsigned ink;
-       if(tile=='~'){
+       if(kind==3u){
         int wy=along_x?fixed:v;
         ink=((wy+((int)tick*2))&63)<4?HD_GLASS_LIT:light?HD_REFLECT:HD_GLASS;
        }else ink=light?HD_LEAF:HD_LEAF_DARK;
        floor_store(row,x,begin,end,step,ink);
        x+=step;q+=dq;
       }while(x<end&&(q>>16)==tv);
-     }else if(tile=='#'||tile=='A'){
+     }else if(kind==4u){
       do{
        floor_store(row,x,begin,end,step,HD_BRICK_DARK);
        x+=step;q+=dq;

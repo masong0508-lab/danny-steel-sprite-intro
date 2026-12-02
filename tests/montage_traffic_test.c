@@ -30,7 +30,42 @@ static void malformed_cache(void){
  bank[first/4u]=0;assert(!pot_traffic_unpack(canvas,bank,bytes,last));
  bank[3]=0;assert(!pot_traffic_unpack(canvas,bank,bytes,0u));
 }
+static void wheel_motion(void){
+ const StreetKey synthetic[]={{0,-16,0,-16,0,-24,-8,32,16},
+                              {8,0,0,0,0,-8,8,32,16},
+                              {16,16,0,16,0,8,24,32,16}};
+ StreetWheelPhase p=street_wheel_motion(synthetic,3u,8u);
+ assert(p.rear==489u&&p.front==543u);
+ p=street_wheel_motion(synthetic,3u,16u);
+ assert(p.rear==978u&&p.front==1086u);
+ unsigned samples=0,crossings=0;
+ for(unsigned i=0;i<sizeof street_cars/sizeof street_cars[0];i++){
+  const StreetCar *car=&street_cars[i];
+  const StreetKey *keys=car->keys;
+  for(unsigned k=1;k<car->count;k++){
+   assert(keys[k].frame>keys[k-1u].frame&&keys[k].radius>0);
+   assert(keys[k].rear_x>keys[k-1u].rear_x&&keys[k].front_x>keys[k-1u].front_x);
+  }
+  unsigned first=(unsigned)keys[0].frame,last=(unsigned)keys[car->count-1u].frame;
+  StreetWheelPhase prev=street_wheel_motion(keys,car->count,first);
+  assert(!prev.rear&&!prev.front);
+  for(unsigned f=first+1u;f<=last;f++){
+   p=street_wheel_motion(keys,car->count,f);
+   assert(p.rear>prev.rear&&p.front>prev.front);
+   assert(p.rear-prev.rear<1024u&&p.front-prev.front<1024u);
+   StreetView a=street_pose(car,f-1u),b=street_pose(car,f);
+   if(a.rear_x<0&&b.rear_x>=0)crossings++;
+   if(a.front_x<0&&b.front_x>=0)crossings++;
+   prev=p;samples++;
+  }
+  p=street_wheel_motion(keys,car->count,last+1000u);
+  assert(p.rear==prev.rear&&p.front==prev.front);
+ }
+ assert(samples==238u&&crossings==4u);
+ printf("Street wheels: %u forward intervals, %u screen-origin crossings, bounded independent hub phases\n",samples,crossings);
+}
 int main(void){
+ wheel_motion();
  malformed_cache();
  /* Wheel centres read from the registered take, measured in final native
     coordinates. Include both wheels and both sides of each lane entry. */

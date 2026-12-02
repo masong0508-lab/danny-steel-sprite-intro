@@ -305,6 +305,7 @@ unsigned story_world_seed(void);
 unsigned story_world_revision(void);
 void story_world_set(unsigned seed);
 void story_world_source(int *x,int *y);
+unsigned story_world_material_index(int x,int y);
 void story_world_place(int *x,int *y);
 unsigned story_world_facing(unsigned facing);
 int story_world_potheads(int x,int y);
@@ -345,6 +346,7 @@ int story_brush_import(unsigned slot,const uint8_t in[STORY_BRUSH_BYTES]);
 #if !defined(__arm__)
 /* Preserve the shipped map solely for historical golden-render checks. */
 void story_debug_core_map(int enabled);
+int story_debug_core_map_active(void);
 #endif
 int story_solid(int x, int y);
 /* World-space primary story objective. Returns zero only after an ending.

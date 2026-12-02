@@ -161,6 +161,8 @@ jobs:
           /tmp/danny_scene_geometry
       - name: Verify optimized first-person pixels and exact floor occlusion
         run: |
+          python3 tools/build_floor_materials.py /tmp/danny_floor_material.inc
+          cmp src/hd_floor_material.inc /tmp/danny_floor_material.inc
           python3 tools/build_road_columns.py /tmp/danny_road_columns.inc
           cmp src/hd_road_columns.inc /tmp/danny_road_columns.inc
           python3 tools/build_ray_paths.py /tmp/danny_ray_paths.inc
