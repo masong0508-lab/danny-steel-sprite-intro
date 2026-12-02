@@ -1,10 +1,37 @@
 # Danny Steele — active development handoff
 
-**Updated:** 2026-12-01 (America/Chicago). Read this file first when resuming in a new chat.
+**Updated:** 2026-12-02 (America/Chicago). Read this file first when resuming in a new chat.
 This is a persistent source-controlled handoff, not a claim that the
 entire game or every cutscene is complete.
 
-## Current candidate — creative cutscene acting and art
+## Current candidate — letter/phone acting and scalable gallery
+
+Continue directly from main `a24eb4b7cebd5124ba1a9559c6e9cec0ce128e8d`, publisher of the creative-cutscene
+build. First fix the failed gallery step without changing ImageMagick's
+resource policy or deleting previous captures. The old single 3-column sheet
+outgrew the height limit after five new images. The new script validates
+each full-size authored PNG, preserves it, and builds an indexed set of
+72-frame pages (6 columns of 240x160 thumbnails, at most 1488x2016 pixels).
+The first page retains the original contact_sheet.png filename. A local
+run with 301 synthetic full-size frames generated five bounded pages.
+
+The letter scene retains its envelope and counter location; Danny's
+existing right sleeve is driven to the paper over 25 ticks after arrival,
+rather than superimposing a disconnected skin line. The counter now has
+a bevel and contact shadow. In the phone-message scene Danny first walks
+to the existing mark, then raises a small, shaded handset in his connected
+hand over 30 ticks; the screen and fingertips follow the same wrist
+anchor. The general prop-arm painter is shared with the rooftop without
+changing its geometry. No story flags, saved content, dialogue cue timing,
+audio, opening cache or source-guided dance keys change. Five new gallery
+views record reach/contact and low/raising/reading the phone.
+The local pure-motion oracle passed 2,048 bounded pose checks with
+ASan/UBSan; the integrated tests check actual hand/phone pixels in 28
+rendered scenes. The new build and capture must complete before calling
+this release verified. These are authored animation refinements, not
+new footage-derived rotoscoping.
+
+## Previous pass — creative cutscene acting and art
 
 Continue from the verified bus/café release and its main publisher
 `a1981809b19dfd57c832778d6f8453512246b8a7`. The rooftop painting shot now has an authored six-stroke
@@ -26,8 +53,20 @@ palette, source dance frames, save format, project reward or scene timing
 change. Five additional native gallery views show the brush contact,
 working/settled poses and record phase. The standalone motion test passed
 under GCC ASan/UBSan: 512 brush ticks, 72 contact samples and 512 vinyl
-samples. Full production renderer and cartridge tests are added to CI
-and must pass before the new ROM is called verified.
+samples. The exact-source [GBA build](https://github.com/masong0508-lab/danny-steel-sprite-intro/actions/runs/46714590158)
+passed at `16aaa2c11a769857415cf1ea3aeb784c1233e184`. Host logs confirm the
+motion and integrated cinematic tests passed. The [capture workflow](https://github.com/masong0508-lab/danny-steel-sprite-intro/actions/runs/46714590164)
+completed gameplay and opening checks with zero runtime failures, dropped
+inputs or emulator errors, but failed at final contact-sheet generation
+(ImageMagick width/height policy). It did not publish its new gallery.
+The capture's ROM SHA-256
+`e84ee610608734f32bf6614420b5f53117b371b003a1979047396bf695deb5de`
+matches the build (6,549,276 bytes). Ordinary measured page changes/s:
+opening 29.764, town 14.932, stationary 28.968 and walking 17.421.
+Static IWRAM 24,264 bytes and EWRAM 190,768 bytes remain within limits.
+The build published a ROM, but the full release gate was not green; the
+last all-green playable package remains af18c16 until the corrected
+candidate completes both workflows. No new private source footage was used.
 
 ## Verified previous pass — street cutscene motion and art
 

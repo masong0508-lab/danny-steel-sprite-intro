@@ -261,8 +261,8 @@ void hd_actor_clerk_at_stamp(uint8_t *p,int x,int feet,unsigned frame,int speaki
  stage_actor(p,x,feet,3,frame,0,speaking,-2,1);
 }
 
-/* The rooftop prop owns the right wrist, not a second arm over a
-   stock reaching pose. Use the torso's actual breathing anchor. */
+/* A scene prop owns the right wrist, not a second arm over a stock
+   reaching pose. Use the torso's actual breathing anchor. */
 static void painting_sleeve(uint8_t *p,int ax,int ay,int bx,int by){
  int dx=bx-ax,dy=by-ay,horizontal=dx*dx>dy*dy;
  for(int k=-2;k<=2;k++){
@@ -271,7 +271,7 @@ static void painting_sleeve(uint8_t *p,int ax,int ay,int bx,int by){
   hd_line(p,ax+xx,ay+yy,bx+xx,by+yy,ink);
  }
 }
-void hd_actor_painter_at_easel(uint8_t *p,int x,int feet,unsigned frame,
+void hd_actor_danny_at_prop(uint8_t *p,int x,int feet,unsigned frame,
                                int speaking,int hand_x,int hand_y){
  stage_actor(p,x,feet,1,frame,0,speaking,2,2);
  int sx=x+10,sy=hd_acting_anchor(feet,frame,0).torso-42;

@@ -323,6 +323,8 @@ int main(int argc,char **argv){
     Additional story scenes share camera rigs and all their world props. */
  s.cinema=CINE_LETTER;s.dialogue=0;s.page=2;
  write_frame("05g_letter_reach",&s,140);
+ write_frame("05ga_letter_hand_approach",&s,94);
+ write_frame("05gb_letter_hand_contact",&s,110);
  s.cinema=CINE_BORE;s.page=2;
  write_frame("05h_bore_stamp",&s,140);
  s.cinema=CINE_MARA;s.page=2;
@@ -366,6 +368,10 @@ int main(int argc,char **argv){
  write_frame("05x_vivid_rooftop",&s,227);
  s.cinema=CINE_CLINIC;s.page=2;
  write_frame("05y_vivid_clinic",&s,178);
+ s.cinema=CINE_NOTICE;s.page=1;
+ write_frame("05ya_notice_phone_low",&s,84);
+ write_frame("05yb_notice_phone_raise",&s,99);
+ write_frame("05yc_notice_phone_read",&s,120);
  s.cinema=CINE_FOLLOWUP;s.page=0;
  write_frame("05z_followup_establishing",&s,0);
  s.page=1;

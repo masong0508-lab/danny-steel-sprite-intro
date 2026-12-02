@@ -5,6 +5,7 @@ on:
     paths:
       - ".github/workflows/screenshots.yml"
       - "tools/story_gallery.c"
+      - "tools/build_contact_sheets.py"
       - "tools/frame_cadence.c"
       - "tools/runtime_probe.c"
       - "tools/campaign_probe.c"
@@ -233,10 +234,9 @@ jobs:
       - name: Verify dimensions and save contact sheet
         run: |
           identify -format '%f %wx%h\n' docs/screenshots/*.png
-          # Only authored gallery frames; include lettered rest/mixer variants.
-          rm -f docs/screenshots/17a_advanced_studio_choir.png
-          montage docs/screenshots/[0-9][0-9]*_*.png -tile 3x -geometry 480x320+6+6 \
-            -background '#171919' docs/screenshots/contact_sheet.png
+          # Preserve all full-size authored frames. Bound each contact sheet
+          # instead of exceeding ImageMagick's height policy as the game grows.
+          python3 tools/build_contact_sheets.py docs/screenshots
       # The repository stores the images directly; Actions artifact upload is
       # intentionally omitted because this account has reached its quota.
       - name: Publish screenshots into this branch

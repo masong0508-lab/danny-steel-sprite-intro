@@ -4,6 +4,7 @@
 #include "hd_neighborhood_panels.h"
 #include "hd_cinema_street_motion.h"
 #include "hd_creative_motion.h"
+#include "hd_prop_motion.h"
 #include <string.h>
 
 /* Carefully staged Old Quarter locations use the SAME narrative scene and
@@ -505,7 +506,7 @@ static void rooftop(uint8_t *p,const Story *s,unsigned t,unsigned page){
   }
   painter=brush.body_x;
   int hx=tip.x-8,hy=tip.y+6;
-  hd_actor_painter_at_easel(p,painter,142,t,scene_speaking(s,1,0),hx,hy);
+  hd_actor_danny_at_prop(p,painter,142,t,scene_speaking(s,1,0),hx,hy);
   hd_line(p,hx,hy,tip.x,tip.y,HD_BARK);
   hd_pixel(p,tip.x,tip.y,brush.completed&1u?HD_COPPER:HD_RED_SHADE);
  }else actor(p,s,painter,142,1,t,t<85u?2:rehearsal?7:0);
@@ -657,7 +658,10 @@ void hd_cinema_draw(uint8_t *p,const Story *s,unsigned t){
    hd_rect(p,69,81,16,16,HD_SHADOW);
    int dx=ease(174,141,t,10,70);
    /* Same counter and letter for all dialogue pages. */
-   hd_rect(p,153,111,70,7,HD_BARK);
+   hd_rect(p,153,107,70,5,HD_COPPER);
+   hd_rect(p,153,112,70,6,HD_BARK);
+   hd_line(p,155,108,221,108,HD_GOLD);
+   hd_rect(p,165,108,24,2,HD_SHADOW);
    hd_rect(p,155,117,5,29,HD_BARK);
    hd_rect(p,217,117,5,29,HD_BARK);
    hd_rect(p,165,91,24,17,HD_PAPER);
@@ -667,11 +671,10 @@ void hd_cinema_draw(uint8_t *p,const Story *s,unsigned t){
    hd_rect(p,176,97,3,2,HD_RED_SHADE);
    int reaction=page>=3u&&t>=150u;
    if(reaction)close_actor(p,s,132,143,1,t,7);
-   else actor(p,s,dx,145,1,t,t<85u?2:page==0?1:3);
-   if(!reaction&&t>=85u&&page>=1u){
-    hd_line(p,dx+23,96,166,97,HD_SKIN);
-    hd_pixel(p,166,97,HD_SKIN_LIT);
-   }
+   else if(t>=85u&&page>=1u){
+    HdPropHand hand=hd_letter_hand(t,dx,hd_acting_anchor(145,t,0).torso);
+    hd_actor_danny_at_prop(p,dx,145,t,scene_speaking(s,1,0),hand.x,hand.y);
+   }else actor(p,s,dx,145,1,t,t<85u?2:1);
    break;
   }
   case CINE_BORE:archive(p,s,t,page);break;
@@ -742,12 +745,24 @@ void hd_cinema_draw(uint8_t *p,const Story *s,unsigned t){
   case CINE_NOTICE:{
    street(p,t,1);
    int x=ease(68,91,t,13,71);
-   actor(p,s,x,142,1,t,t<80?2:7);
-   /* Phone aligns with Danny's raised hand at (x+19,85). */
-   hd_rect(p,x+18,75,11,20,HD_INK);
-   hd_rect(p,x+20,77,7,16,HD_GLASS_LIT);
-   hd_pixel(p,x+23,80,HD_LAMP);
-   hd_line(p,x+19,85,x+20,87,HD_SKIN);
+   if(t<84u)actor(p,s,x,142,1,t,2);
+   else{
+    HdPropHand hand=hd_notice_hand(t,x,hd_acting_anchor(142,t,0).torso);
+    hd_actor_danny_at_prop(p,x,142,t,scene_speaking(s,1,0),hand.x,hand.y);
+    /* Rounded case, inset screen and a short message silhouette.
+       The case moves with the wrist; fingertips cover its lower edge. */
+    int left=hand.x-1,top=hand.y-15;
+    hd_rect(p,left,top+1,10,16,HD_INK);
+    hd_rect(p,left+1,top,8,18,HD_INK);
+    hd_rect(p,left+1,top+2,8,12,HD_GLASS_LIT);
+    hd_rect(p,left+2,top+3,6,1,HD_ROAD);
+    hd_rect(p,left+2,top+5,6,1,HD_STONE_DARK);
+    hd_rect(p,left+2,top+7,4,1,HD_STONE_DARK);
+    hd_rect(p,left+2,top+9,5,1,HD_STONE);
+    hd_pixel(p,left+4,top+15,HD_STONE_LIT);
+    hd_rect(p,hand.x-2,hand.y-1,3,3,HD_SKIN);
+    hd_pixel(p,hand.x-2,hand.y,HD_SKIN_LIT);
+   }
    break;
   }
   case CINE_CLINIC:clinic(p,s,t,0);break;

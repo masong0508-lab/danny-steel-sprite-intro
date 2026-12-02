@@ -1,5 +1,6 @@
 #include "hd_canvas.h"
 #include "hd_actor_acting.h"
+#include "hd_prop_motion.h"
 #include <assert.h>
 #include <stdint.h>
 #include <stdio.h>
@@ -207,6 +208,21 @@ int main(void){
  uint32_t letter_b=film(&s,CINE_LETTER,140u,2u);
  assert(letter_a!=letter_b);
  assert(color(181,105)==HD_PAPER);
+ /* The native hand and phone use the same motion anchors as the prop.
+    The letter remains on the counter throughout the reach. */
+ for(unsigned t=85u;t<=140u;t+=5u){
+  (void)film(&s,CINE_LETTER,t,2u);
+  HdPropHand hand=hd_letter_hand(t,141,hd_acting_anchor(145,t,0).torso);
+  assert(color(hand.x,hand.y)==HD_SKIN_LIT);
+  assert(color(181,105)==HD_PAPER);
+ }
+ for(unsigned t=84u;t<=144u;t+=4u){
+  (void)film(&s,CINE_NOTICE,t,1u);
+  HdPropHand hand=hd_notice_hand(t,91,hd_acting_anchor(142,t,0).torso);
+  assert(color(hand.x+3,hand.y-15)==HD_INK);
+  assert(color(hand.x+3,hand.y-11)==HD_GLASS_LIT);
+  assert(color(hand.x-2,hand.y)==HD_SKIN_LIT);
+ }
  /* The filed form can acquire an approval stamp on the later page. */
  unsigned stamp_x=163u,stamp_y=89u;
  (void)film(&s,CINE_BORE,140u,0u);
