@@ -426,3 +426,5 @@ FACTS retains its longer counter window, CARE its one-hit guard. Four hits
 win a round, two rounds win the encounter. START exits safely. The GBA
 uses a shared native 240×160 indexed frame with no extra save data.
 See [development handoff](docs/DEVELOPMENT_HANDOFF.md) for verification.
+
+The shared Q14 polygon path now also projects town furniture at existing map anchors. It uses independently generated trigonometry, camera-depth clipping and active-edge scan conversion; the raycast town remains authoritative for terrain, travel and collisions.

@@ -1,0 +1,58 @@
+#include "hd_world_mesh.h"
+#include <assert.h>
+#include <stdio.h>
+#include <string.h>
+/* Scalar pre-change edge walk, independent of the new active-edge loop. */
+static void reference(uint8_t *p,const Hd3Screen *q,unsigned n){
+ for(int y=0;y<HD_H;y++){
+  int lo=2147483647,hi=-2147483647;
+  for(unsigned i=0;i<n;i++){
+   Hd3Screen a=q[i],b=q[(i+1u)%n];
+   if(a.y>b.y){Hd3Screen t=a;a=b;b=t;}
+   if(a.y==b.y||y<a.y||y>=b.y)continue;
+   int x=a.x*256+((b.x-a.x)*256/(b.y-a.y))*(y-a.y);
+   if(x<lo)lo=x;
+   if(x>hi)hi=x;
+  }
+  if(lo<=hi)hd_rect(p,lo/256,y,hi/256-lo/256+1,1,HD_GOLD);
+ }
+}
+static struct {uint8_t pre[32],p[HD_BYTES],post[32];} shot;
+static uint8_t want[HD_BYTES];
+static void reset(void){memset(&shot,0xa5,sizeof shot);memset(shot.p,HD_ROAD,HD_BYTES);}
+static void guards(void){for(unsigned i=0;i<32u;i++)assert(shot.pre[i]==0xa5&&shot.post[i]==0xa5);}
+static int abs_i(int n){return n<0?-n:n;}
+int main(void){
+ unsigned rotations=0,polygons=0,props=0;
+ for(unsigned angle=0;angle<256u;angle++){
+  int c=hd14_sin(angle+64u),s=hd14_sin(angle);
+  Hd14Matrix m=hd14_yaw(angle),identity=hd14_compose(m,hd14_yaw(256u-angle));
+  assert(abs_i(identity.row[0][0]-HD14_ONE)<=3&&abs_i(identity.row[2][2]-HD14_ONE)<=3);
+  assert(abs_i(identity.row[0][2])<=1&&abs_i(identity.row[2][0])<=1);
+  for(int x=-256;x<=256;x+=64)for(int z=-256;z<=256;z+=64){
+   Hd3 a=hd14_transform(m,(Hd3){x,7,z}),b=hd14_rotate_y((Hd3){x,7,z},c,s);
+   assert(a.x==b.x&&a.y==7&&a.z==b.z);rotations++;
+  }
+ }
+ for(int x=-180;x<=260;x+=20)for(int y=-70;y<=160;y+=10)for(int w=5;w<=90;w+=17){
+  Hd3Screen q[]={{x,y},{x+w,y-7},{x+w+9,y+35},{x+w/2,y+52},{x-13,y+23}};
+  reset();memset(want,HD_ROAD,sizeof want);reference(want,q,5);hd3_screen_poly(shot.p,q,5,HD_GOLD);
+  guards();assert(!memcmp(want,shot.p,HD_BYTES));polygons++;
+ }
+ /* A triangle/quad across either depth plane survives; reversed edges
+    must produce the same integer intersection. */
+ Hd3 a={-30,120,20},b={35,80,128};Hd3 i=hd3_depth_cross(a,b,HD3_NEAR),j=hd3_depth_cross(b,a,HD3_NEAR);
+ assert(i.x==j.x&&i.y==j.y&&i.z==HD3_NEAR);
+ reset();hd3_quad(shot.p,hd3_camera(0,0),(Hd3){-25,140,32},(Hd3){25,140,128},(Hd3){25,100,128},(Hd3){-25,100,32},HD_GOLD);
+ unsigned painted=0;for(unsigned k=0;k<HD_BYTES;k++)painted+=shot.p[k]==HD_GOLD;assert(painted>100);guards();
+ reset();hd3_quad(shot.p,hd3_camera(0,0),(Hd3){-25,140,550},(Hd3){25,140,480},(Hd3){25,100,480},(Hd3){-25,100,550},HD_GOLD);
+ painted=0;for(unsigned k=0;k<HD_BYTES;k++)painted+=shot.p[k]==HD_GOLD;assert(painted>5);guards();
+ for(unsigned facing=0;facing<4u;facing++)for(int h=8;h<=115;h++)for(unsigned k=0;k<3u;k++){
+  int radius=h*4/11+4;if(radius<8)radius=8;
+  reset();assert(hd_world_mesh_draw(shot.p,120,125,h,"jui"[k],facing));guards();
+  unsigned pixels=0;for(int y=0;y<HD_H;y++)for(int x=0;x<HD_W;x++)if(shot.p[y*HD_W+x]!=HD_ROAD){assert(x>=120-radius&&x<=120+radius&&y<=127);pixels++;}
+  assert(pixels>0);props++;
+ }
+ printf("Q14: %u exact generic/fast transforms; %u scanline-equivalent polygons; %u guarded mesh prop views; near/far clipping passed\n",rotations,polygons,props);
+ return 0;
+}

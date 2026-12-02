@@ -14,6 +14,7 @@
 #include "hd_extra_floor_atlas.h"
 #include "hd_floor_material.inc"
 #include "hd_projection.h"
+#include "hd_world_mesh.h"
 #include "hd_stone_rain.h"
 #include "hd_background_cache.h"
 #include "hd_floor_revisit.h"
@@ -820,6 +821,7 @@ static HD_CANVAS_CODE __attribute__((noinline)) void cast_walls(uint8_t *p,int c
 }
 static void actor(uint8_t *p,int sx,int ground,int h,char kind,unsigned tick,const Story *s){
  if(h<8)return;
+ if(!legacy_scenery&&hd_world_mesh_draw(p,sx,ground,h,kind,s->facing))return;
  if(kind=='j'){
   int w=h/9+2;
   hd_ellipse(p,sx,ground,w+2,2,HD_WET);

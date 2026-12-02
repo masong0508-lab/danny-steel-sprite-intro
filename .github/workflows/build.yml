@@ -149,6 +149,8 @@ jobs:
             src/story.c src/studio.c src/hd_canvas.c src/hd_arena.c \
             tests/hd_brawler_test.c -o /tmp/danny_brawler
           /tmp/danny_brawler
+          gcc -std=c11 -O2 -Wall -Wextra -Werror -Isrc src/hd_canvas.c tests/hd_mesh_bridge_test.c -o /tmp/danny_mesh_bridge
+          /tmp/danny_mesh_bridge
       - name: Validate native perspective, six-tab studio, story scenes and pixel safety
         run: |
           gcc -std=c11 -O2 -Wall -Wextra -Werror -Isrc \

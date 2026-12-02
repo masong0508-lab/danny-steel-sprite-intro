@@ -4,14 +4,62 @@
 This is a persistent source-controlled handoff, not a claim that the
 entire game or every cutscene is complete.
 
-## Current candidate — native projected brawler / Star Cruiser study
+## Current candidate — shared Q14 mesh pipeline
+
+Base: `335d3ac359b912be2305545627e82abcff12687a`, verified brawler release source
+`1c086b8885b9f40258cdd67ad202523ad5b0262b`. All four main workflows passed.
+Downloaded ROM matches the capture SHA-256
+`93018697a0bc9597d4c23125a88ec5cb67d3453abcaa84032abc8a5dbec1b7a6`,
+6,422,320 bytes, CRC32 4a5a8407. The playable ZIP is 1,800,982 bytes,
+SHA-256 `8b02d9e92a6ea0a35fab6dd392c22ba278e2e8583da71a1f59cf541001029e0b`.
+Ordinary measured cadence remains 29.764 opening, 14.932 town, 28.968
+stationary first person and 17.421 walking. These are baseline measurements.
+
+Further private inspection of the supplied Star Cruiser ROM: the 256
+signed words at 0xb220 agree within one unit with 16384*sin(2*pi*i/256),
+with cardinal entries 0, 16384, 0, -16384. The block at 0xadb6 builds
+nine matrix coefficients using sine/cosine values; at 0xae94 it composes
+matrices by nine groups of three signed multiplies and two adds, followed
+by LSL.L #2 and SWAP (Q14 arithmetic rescale). Absolute calls at 0x221e
+and 0x2224 establish that the two routines are used together before
+model-data access. This is verified static arithmetic evidence, not a
+complete trace of the original game's overworld or exact port of its
+renderer. No original ROM bytes, models or patch material are included.
+
+New native code independently generates a 65-entry quarter sine from the
+mathematical function; symmetry supplies all 256 angles. The matrix and
+optimized yaw paths share signed Q14 rescaling. The polygon engine now
+clips faces and lines in camera depth, uses canonical intersections for
+shared edges, projects in-frustum vertices once, and advances active
+scan edges in groups between vertex rows. The brawler camera rotates the
+room and fighters together on sidesteps; its existing combat rules and
+discrete stances are retained. Town lamps, benches and information
+boards use local solid meshes, anchored and scaled by the existing
+world billboard projection, sorted by part depth, rotated with facing,
+and contained within the original wall-restoration radius. These props
+are not a full world mesh replacement, and per-object wall occlusion
+still uses the existing depth of the anchor. No second framebuffer,
+persistent RAM allocation or save changes. Original prop painters remain
+as fallback, historical golden comparisons remain intact.
+
+Local scalar-canvas harness, compiled with ASan/UBSan: 20,736 generic/
+fast matrix comparisons, 3,312 exact reference scan-conversion
+comparisons, 1,296 mesh-prop views and near/far clipping, plus 2,160
+brawler frame renders and an active two-round win. Checked-in tests use
+the real canvas, in addition to all previous regressions. Full GBA
+build, capture and profiling remain pending; do not claim new FPS or
+full engine transplantation until measured. Next: world-coordinate mesh
+instances, a combat cadence probe, more coherent actor joints/impact and
+continuous combat movement.
+
+## Verified previous pass — native projected brawler / Star Cruiser study
 
 The owner requested a more genuinely three-dimensional game, with an
 over-the-shoulder active brawler instead of the timed projectile arena.
 Start from main `8138fd485512e5ae57594da0535d70b628f41524`, publisher of the all-green 2a9ec1b
 release. All four source workflows passed for 2a9ec1b; ordinary cadence
 remains 29.764 opening, 14.932 town, 28.968 standing and 17.421 walking.
-The new ROM is not yet verified.
+This source passed all four main workflows and its matching ROM was verified as recorded above.
 
 Inspected the user's supplied translated Mega Drive cartridge privately:
 786,432 bytes, header SEGA MEGA DRIVE / STAR CRUISER/MD, reset vector

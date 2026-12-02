@@ -10,6 +10,9 @@ on:
     paths:
       - ".github/workflows/renderer-profile.yml"
       - "src/hd_perspective.c"
+      - "src/hd_world_mesh.h"
+      - "src/hd_poly3d.h"
+      - "src/hd_matrix_q14.h"
       - "src/hd_background_cache.h"
       - "src/hd_floor_revisit.h"
       - "src/hd_floor_short_span.h"

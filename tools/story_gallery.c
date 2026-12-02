@@ -465,6 +465,24 @@ int main(int argc,char **argv){
  write_frame("13_3d_from_archive",&s,107);
  stand(&s,18,13,2);
  write_frame("14_3d_waterfront",&s,121);
+ /* Native mesh furniture in real, walkable first-person positions.
+    Resolve each canonical viewing tile into the current seeded world. */
+ {
+  Story mesh=s;mesh.flags=STORY_ALL;mesh.view=1;mesh.anim=0;
+  mesh.dialogue=0;mesh.activity=0;mesh.cinema=CINE_NONE;
+  mesh.life_stage=STORY_LIFE_NONE;mesh.scene=STORY_SCENE_NONE;
+  static const struct {int x,y;unsigned facing;const char *name;} shots[]={
+   {25,6,0,"14a_3d_mesh_information"},
+   {30,7,0,"14b_3d_mesh_lamp"},
+   {35,6,0,"14c_3d_mesh_bench_front"},
+   {36,5,1,"14d_3d_mesh_bench_side"}
+  };
+  for(unsigned i=0;i<sizeof shots/sizeof shots[0];i++){
+   int x=shots[i].x,y=shots[i].y;story_world_place(&x,&y);
+   stand(&mesh,x,y,(int)shots[i].facing);
+   write_frame(shots[i].name,&mesh,160);
+  }
+ }
  s.view=0;
  stand(&s,11,8,3);
  press(&s,1u);
