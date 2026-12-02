@@ -1,13 +1,13 @@
-Source commit: f8162c7eb478d5fb7e1eb67d434fc2857f7d8865
+Source commit: f685a138c1de061f6853d2d4fd07094777e23961
 mGBA 0.10.2; 59.727500569606 Hz; 2270 native video frames requested
-Verified 6551476 ELF/ROM load bytes; ROM CRC32 b3d4df35; ELF CRC32 3bf26926
+Verified 6549388 ELF/ROM load bytes; ROM CRC32 cb07ec0a; ELF CRC32 10271d74
 Captured 2270 frames, 38.005943298 seconds, video 1975..4244, cinema 0..2269
-Displayed flips 1119; changed video frames 937; dialogue 0->6 (6 A taps); cinema/clock error at most 1 tick(s); no dropped inputs or emulator errors
+Displayed flips 1119; changed video frames 998; dialogue 0->6 (6 A taps); cinema/clock error at most 1 tick(s); no dropped inputs or emulator errors
 {
-  "mp4": "/tmp/tmp.S1Jj4K61Pj/opening.mp4",
-  "gif": "/tmp/tmp.S1Jj4K61Pj/opening.gif",
-  "manifest": "/tmp/tmp.S1Jj4K61Pj/opening.json",
-  "source_rom_sha256": "7c32972c4253e1d64e72c74137cb7f316c32745a4b2784345850f7b99987bf51",
+  "mp4": "/tmp/tmp.hehN8XN0Ah/opening.mp4",
+  "gif": "/tmp/tmp.hehN8XN0Ah/opening.gif",
+  "manifest": "/tmp/tmp.hehN8XN0Ah/opening.json",
+  "source_rom_sha256": "c2f6a52ea0bca303897e8df09f491b043cb547e77d8a743374705241a5947f62",
   "source_frames": 2270,
   "source_seconds": 38.005943298339844
 }
