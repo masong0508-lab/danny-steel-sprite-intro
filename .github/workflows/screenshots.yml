@@ -136,7 +136,7 @@ jobs:
           # reported separately so they cannot inflate the motion's rate.
           for name, low, high in (("seeded_city", 0, 180), ("shop_approach", 180, 240),
                                   ("descent", 240, 420), ("standing", 420, 990),
-                                  ("sun_walk", 0, 180), ("shadow_traffic", 180, 386),
+                                  ("sun_walk", 0, 180), ("shadow_traffic", 180, 508),
                                   ("floor", 990, 1514), ("authored_roll", 1514, 1561),
                                   ("final_hold", 1561, 65536)):
               montage_phase = name in ("sun_walk", "shadow_traffic")

@@ -200,81 +200,23 @@ done:
  if(!ok)fputs("CAM1 generation, exact-pixel verification or camera budget failed\n",stderr);
  return (int)ok;
 }
-/* Only the encoder owns these search tables. The cartridge restores
-   aligned native words without another framebuffer or RAM dictionary. */
-typedef struct {uint32_t word,count;} TrafficWord;
-enum { TRAFFIC_WORD_LIMIT=4096, TRAFFIC_HASH_SIZE=8192 };
-static unsigned traffic_word_slot(uint32_t value,const TrafficWord *words,const uint16_t *hash){
- unsigned h=(value^(value>>15))*2654435761u>>(32-13);
- while(hash[h]&&words[hash[h]-1u].word!=value)h=(h+1u)&(TRAFFIC_HASH_SIZE-1u);
- return h;
-}
-static int traffic_frequency(const void *pa,const void *pb){
- const TrafficWord *a=pa,*b=pb;
- if(a->count!=b->count)return a->count>b->count?-1:1;
- return a->word<b->word?-1:a->word>b->word;
-}
-static unsigned traffic_encode_picture(uint8_t *packet,unsigned room,
-          const uint32_t *frame,const TrafficWord *words,const uint16_t *hash){
- unsigned pos=0,used=0;
- while(pos<ROTO_WORDS){
-  uint32_t value=frame[pos];
-  unsigned max=ROTO_WORDS-pos;if(max>56u)max=56u;
-  unsigned horizontal=0,vertical=0;
-  if(pos&&frame[pos-1u]==value){
-   while(horizontal<max&&frame[pos+horizontal]==value)horizontal++;
-  }
-  if(pos>=HD_W/4u){
-   while(vertical<max&&frame[pos+vertical]==frame[pos+vertical-HD_W/4u])vertical++;
-  }
-  unsigned span=horizontal>=vertical?horizontal:vertical;
-  unsigned id=hash[traffic_word_slot(value,words,hash)]-1u;
-  if(used>=room)return 0;
-  if(span>=2u||(span==1u&&id>=128u)){
-   packet[used++]=(uint8_t)((horizontal>=vertical?143u:199u)+span);
-   pos+=span;
-  }else{
-   if(id>=128u){
-    if(used+1u>=room)return 0;
-    packet[used++]=(uint8_t)(128u+(id>>8));
-   }
-   packet[used++]=(uint8_t)id;pos++;
-  }
- }
- return used;
-}
+/* Copy the locked street plate once per picture, then restore only the
+   aligned spans occupied by moving cars. No frame depends on the last. */
 static int build_traffic(const char *path){
- uint8_t *bank=malloc(POT_TRAFFIC_BANK_LIMIT),*canvas=(uint8_t *)frame_words;
- TrafficWord *words=calloc(TRAFFIC_WORD_LIMIT,sizeof *words);
- uint16_t *hash=calloc(TRAFFIC_HASH_SIZE,sizeof *hash);
- unsigned count=0;int ok=0;
- if(!bank||!words||!hash)goto done;
+ uint8_t *bank=malloc(POT_TRAFFIC_BANK_LIMIT);if(!bank)return 0;
+ uint32_t *head=(uint32_t *)(void *)bank;
+ uint8_t *canvas=(uint8_t *)(void *)frame_words;
+ unsigned at=POT_TRAFFIC_HEADER_BYTES+ROTO_PIXELS;
+ int ok=0;
+ head[0]=POT_TRAFFIC_MAGIC;head[1]=POT_TRAFFIC_FRAMES;head[3]=ROTO_PIXELS;
+ montage_traffic_back((uint8_t *)(void *)base_words);
+ memcpy(bank+POT_TRAFFIC_HEADER_BYTES,base_words,ROTO_PIXELS);
  for(unsigned f=0;f<POT_TRAFFIC_FRAMES;f++){
   pot_montage_traffic_reference(canvas,2u*f);
   for(unsigned j=0;j<HD_BYTES;j++)if(canvas[j]>=64u)goto done;
-  for(unsigned j=0;j<ROTO_WORDS;j++){
-   uint32_t value=frame_words[j];unsigned slot=traffic_word_slot(value,words,hash);
-   if(!hash[slot]){
-    if(count==TRAFFIC_WORD_LIMIT)goto done;
-    words[count].word=value;hash[slot]=(uint16_t)++count;
-   }
-   words[hash[slot]-1u].count++;
-  }
- }
- qsort(words,count,sizeof *words,traffic_frequency);
- memset(hash,0,TRAFFIC_HASH_SIZE*sizeof *hash);
- uint32_t *head=(uint32_t *)(void *)bank;
- head[0]=POT_TRAFFIC_MAGIC;head[1]=POT_TRAFFIC_FRAMES;head[3]=count;
- for(unsigned j=0;j<count;j++){
-  head[POT_TRAFFIC_HEADER_BYTES/4u+j]=words[j].word;
-  hash[traffic_word_slot(words[j].word,words,hash)]=(uint16_t)(j+1u);
- }
- unsigned at=POT_TRAFFIC_HEADER_BYTES+4u*count;
- for(unsigned f=0;f<POT_TRAFFIC_FRAMES;f++){
-  pot_montage_traffic_reference(canvas,2u*f);head[4u+f]=at;
-  unsigned n=traffic_encode_picture(bank+at,POT_TRAFFIC_BANK_LIMIT-at,frame_words,words,hash);
-  if(!n)goto done;
-  at+=n;
+  unsigned n=patch(base_words,frame_words,packet,2u);
+  if(n>ROTO_PACKET_MAX||n>POT_TRAFFIC_BANK_LIMIT-at)goto done;
+  head[4u+f]=at;memcpy(bank+at,packet,n);at+=n;
  }
  head[4u+POT_TRAFFIC_FRAMES]=at;head[2]=at;
  for(unsigned f=POT_TRAFFIC_FRAMES;f;f--){
@@ -286,11 +228,11 @@ static int build_traffic(const char *path){
  FILE *out=fopen(path,"wb");if(!out)goto done;
  int written=put(out,bank,at),closed=fclose(out);
  if(!written||closed){remove(path);goto done;}
- printf("Traffic TRF2: %u exact independent native pictures, %u dictionary words, %u bytes (limit %u)\n",
-        POT_TRAFFIC_FRAMES,count,at,POT_TRAFFIC_BANK_LIMIT);
+ printf("Traffic TRF3: %u independent source-timed pictures, %u bytes (limit %u), every decoded pixel verified\n",
+        POT_TRAFFIC_FRAMES,at,POT_TRAFFIC_BANK_LIMIT);
  ok=1;
 done:
- free(hash);free(words);free(bank);
+ free(bank);
  if(!ok)fputs("Traffic source picture, decoder equivalence or cache budget failed\n",stderr);
  return ok;
 }

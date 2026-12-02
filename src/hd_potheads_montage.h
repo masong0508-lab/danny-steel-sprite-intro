@@ -11,7 +11,7 @@ static unsigned montage_ground_shade(unsigned material,int edge){
   case HD_STONE:return edge?HD_ROAD_COOL:HD_WET;
   case HD_CHALK:return edge?HD_STONE:HD_ROAD_COOL;
   case HD_STONE_LIT:return edge?HD_MORTAR:HD_ROAD_LIGHT;
-  case HD_PAPER:return edge?HD_STONE_LIT:HD_MORTAR;
+  case HD_PAPER:case HD_PLASTER_LIT:return edge?HD_STONE_LIT:HD_MORTAR;
   case HD_STONE_DARK:return edge?HD_ROAD:HD_SHADOW;
   default:return material;
  }
@@ -38,7 +38,7 @@ static void montage_trace_poly(uint8_t *p,const PotPoint *v,unsigned n,unsigned 
    int first=left<0?0:left,last=right>=HD_W?HD_W-1:right;
    for(int x=first;x<=last;x++){
     uint8_t *pixel=&p[y*HD_W+x];
-    *pixel=(uint8_t)montage_ground_shade(*pixel,y<72&&(x==left||x==right));
+    *pixel=(uint8_t)montage_ground_shade(*pixel,y<106&&(x==left||x==right));
    }
   }
  }

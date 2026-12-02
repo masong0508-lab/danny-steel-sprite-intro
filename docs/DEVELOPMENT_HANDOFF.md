@@ -4,6 +4,31 @@
 This is a persistent source-controlled handoff, not a claim that the
 entire game or every cutscene is complete.
 
+## Owner-filmed three-car pass
+
+The opening's sun flash now cuts to a locked wide view across the road.
+The dark SUV is already passing when two different pale sedans enter in
+succession. Danny's sign and hood cast a fixed shadow into the lower
+foreground. The roof shapes, windows, lights, body tips, wheel centres and
+apparent wheel sizes come from the owner's new street take. Panel colors,
+rim details, shop signs, parked vehicles, clouds and pavement are game art.
+Offscreen hubs and body tips are extrapolated until visible.
+
+The source video is 1920×1080, 165 pictures, approximately 5.50 seconds.
+The shot uses pictures 0 through 163 at two Game Boy Advance video frames
+per picture. The one-picture tail trim puts all three passes inside the
+existing opening clock. Private footage, audio and working analysis images
+stay outside the public repository.
+
+TRF3 stores the locked backdrop once and restores each car picture using
+the existing bounded word-span decoder. The source-only bake verified all
+164 pictures in reverse order and used 276,772 of 409,600 bytes. The
+90-picture sun bank remains 735,828 bytes. Native tests verified 14
+independently located wheel centres, 163 consecutive motion changes, the
+stationary near pavement and sky, malformed bank rejection and the
+508-tick opening clock, including pause, skip and late caption reads.
+The release record follows after the real-cartridge capture and package checks.
+
 ## Profile turn, sunlight and the locked traffic shot
 
 The opening now turns Danny from a side profile to the measured portrait at

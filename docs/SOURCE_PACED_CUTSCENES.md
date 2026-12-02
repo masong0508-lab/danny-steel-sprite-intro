@@ -1,8 +1,28 @@
 # Source-paced Potheads cutscenes
 
-## December 2 presentation update
+## December 2 street take
 
-The current cut starts with a foreshortened side profile, turns to the
+After Danny turns and the sign clears the sun, the camera holds across the
+street. A dark SUV and two light sedans pass from left to right in their
+recorded order. Danny's cast shadow stays still near the bottom of the
+frame. The parked pickup, shopfronts and rounded garage roof mark the far
+side of the road.
+
+The owner supplied `VID_20261202_133120655.mp4`, SHA-256
+`a724011c9907ccf0b524a34181718738ecd40ea140194952cc330b2f43a71d48`.
+The working frames were registered to the first picture. Each vehicle
+has its own wheel, bumper and height measurements and corresponding body,
+glass and light contours. The intervening poses are interpolated. The
+horizon is reframed by 18 native pixels to show both the rooflines and the
+foreground shadow. The game uses 164 of the 165 source pictures' time slots.
+At the native GBA clock the street shot runs 5.49 seconds. The previous
+profile and dance timings carry over.
+
+[Watch the silent mGBA capture of the turn and three-car pass](screenshots/profile-to-traffic.mp4)
+
+## Earlier December 2 profile and street pass
+
+That cut starts with a foreshortened side profile, turns to the
 measured frontal view, and lets the sunlight clear the sign. At the flash
 the camera cuts to a fixed street composition. Danny's cast shadow holds
 across asphalt, curb and concrete while the silver sedan turns away and a

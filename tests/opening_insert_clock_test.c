@@ -2,7 +2,7 @@
 #include <assert.h>
 #include <stdio.h>
 
-enum { A = 1, B = 2, SUN_TICKS = 180, TRAFFIC_TICKS = 206,
+enum { A = 1, B = 2, SUN_TICKS = 180, TRAFFIC_TICKS = 328,
        INSERT_TICKS = SUN_TICKS + TRAFFIC_TICKS, CINEMA_LIMIT = 65530,
        OPENING_FILM_LIMIT = CINEMA_LIMIT - INSERT_TICKS };
 
@@ -186,6 +186,6 @@ int main(void) {
     verify_elapsed_setter_clamps();
     assert(CINE_OPEN_SUN_TICKS == SUN_TICKS);
     assert(CINE_OPEN_TRAFFIC_TICKS == TRAFFIC_TICKS);
-    puts("Opening clock: 386 ticks, late-reading hold, exact resume, pause, fast captions, skip and replay passed");
+    puts("Opening clock: 508 ticks, late-reading hold, exact resume, pause, fast captions, skip and replay passed");
     return 0;
 }

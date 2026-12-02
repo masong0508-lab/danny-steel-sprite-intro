@@ -3,84 +3,71 @@
 #include <string.h>
 #include "hd_potheads_film.h"
 
-static unsigned count_rim(const uint8_t *p,int x,int y,int radius){
- unsigned count=0;
- for(int j=y-radius;j<=y+radius;j++)for(int i=x-radius;i<=x+radius;i++){
-  if(i<0||i>=240||j<0||j>=135)continue;
-  uint8_t shade=p[j*240+i];
-  if(shade==HD_PAPER||shade==20u||shade==HD_STONE_LIT)count++;
- }
- return count;
-}
-/* One valid independently addressed picture at the last table slot. The
-   other offsets are outside this request. Deliberately invalidate each
-   boundary reached by the decoder, including a truncated ROM bank. */
+/* First and last records can independently overlay the same background.
+   Validate sizes, alignment, table offsets, word ranges and empty patches. */
 static void malformed_cache(void){
- uint32_t words[256]={0},out_words[HD_BYTES/4u];
- uint8_t *bank=(uint8_t *)(void *)words,*out=(uint8_t *)(void *)out_words;
- unsigned start=POT_TRAFFIC_HEADER_BYTES+4u,n=start;
- words[POT_TRAFFIC_HEADER_BYTES/4u]=0x2a2a2a2au;
- bank[n++]=0u; /* word dictionary slot 0 */
- unsigned remain=ROTO_WORDS-1u;
- while(remain){unsigned run=remain<56u?remain:56u;bank[n++]=(uint8_t)(143u+run);remain-=run;}
- words[0]=POT_TRAFFIC_MAGIC;words[1]=POT_TRAFFIC_FRAMES;words[2]=n;words[3]=1u;
- words[4]=start;words[3u+POT_TRAFFIC_FRAMES]=start;words[4u+POT_TRAFFIC_FRAMES]=n;
- assert(pot_traffic_unpack(out,words,n,102u));
- for(unsigned i=0;i<HD_BYTES;i++)assert(out[i]==(i<ROTO_PIXELS?42u:HD_INK));
- assert(!pot_traffic_unpack(out,words,n,103u));
- assert(!pot_traffic_unpack(out,words,n-1u,102u));
- assert(!pot_traffic_unpack(out,words,8u,102u));
- words[3u+POT_TRAFFIC_FRAMES]=n;assert(!pot_traffic_unpack(out,words,n,102u));
- words[3u+POT_TRAFFIC_FRAMES]=start-1u;assert(!pot_traffic_unpack(out,words,n,102u));
- words[3u+POT_TRAFFIC_FRAMES]=start;words[5]=n+1u;
- assert(!pot_traffic_unpack(out,words,n,0u));
- bank[start]=1u;assert(!pot_traffic_unpack(out,words,n,102u)); /* invalid word */
- bank[start]=144u;assert(!pot_traffic_unpack(out,words,n,102u)); /* no preceding word */
- bank[start]=200u;assert(!pot_traffic_unpack(out,words,n,102u)); /* no preceding row */
- bank[start]=0;bank[n-1u]=199u;assert(!pot_traffic_unpack(out,words,n,102u)); /* oversized run */
- bank[n-1u]=128u;assert(!pot_traffic_unpack(out,words,n,102u)); /* truncated word */
+ enum { first=POT_TRAFFIC_HEADER_BYTES+ROTO_PIXELS, bytes=first+8 };
+ static uint32_t bank[bytes/4u],out[HD_BYTES/4u];
+ bank[0]=POT_TRAFFIC_MAGIC;bank[1]=POT_TRAFFIC_FRAMES;bank[2]=bytes;bank[3]=ROTO_PIXELS;
+ for(unsigned i=0;i<=POT_TRAFFIC_FRAMES;i++)bank[4+i]=i==POT_TRAFFIC_FRAMES?bytes:first;
+ memset((uint8_t *)bank+POT_TRAFFIC_HEADER_BYTES,HD_CHALK,ROTO_PIXELS);
+ bank[first/4u]=(1u<<16)|(ROTO_WORDS-1u);bank[first/4u+1u]=0x25252525u;
+ uint8_t *canvas=(uint8_t *)(void *)out;
+ const unsigned last=POT_TRAFFIC_FRAMES-1u;
+ assert(pot_traffic_unpack(canvas,bank,bytes,last));
+ assert(canvas[0]==HD_CHALK&&canvas[ROTO_PIXELS-1u]==HD_STONE&&canvas[HD_BYTES-1u]==HD_INK);
+ assert(pot_traffic_unpack(canvas,bank,bytes,0u));assert(canvas[ROTO_PIXELS-1u]==HD_CHALK);
+ assert(!pot_traffic_unpack(canvas,bank,bytes,POT_TRAFFIC_FRAMES));
+ assert(!pot_traffic_unpack(canvas,bank,bytes-4u,last));
+ assert(!pot_traffic_unpack(canvas+1,bank,bytes,last));
+ assert(!pot_traffic_unpack(canvas,bank,8u,last));
+ bank[3u+POT_TRAFFIC_FRAMES]=first-4u;assert(!pot_traffic_unpack(canvas,bank,bytes,last));
+ bank[3u+POT_TRAFFIC_FRAMES]=first+1u;assert(!pot_traffic_unpack(canvas,bank,bytes,last));
+ bank[3u+POT_TRAFFIC_FRAMES]=bytes+4u;assert(!pot_traffic_unpack(canvas,bank,bytes,last));
+ bank[3u+POT_TRAFFIC_FRAMES]=first;
+ bank[first/4u]=1u<<16|ROTO_WORDS;assert(!pot_traffic_unpack(canvas,bank,bytes,last));
+ bank[first/4u]=2u<<16;assert(!pot_traffic_unpack(canvas,bank,bytes,last));
+ bank[first/4u]=0;assert(!pot_traffic_unpack(canvas,bank,bytes,last));
+ bank[3]=0;assert(!pot_traffic_unpack(canvas,bank,bytes,0u));
 }
 int main(void){
  malformed_cache();
- /* Approximate wheel centres independently observed in the native-sized
-    owner reference. One top-cropped car crosses from a near side profile
-    into the receding rear view. At EOF it is still on the upper right. */
- static const struct {unsigned frame;int x,y,r,min;} wheels[]={
-  {5,29,6,7,18},{10,93,14,6,12},{20,70,10,7,15},
-  {20,164,22,5,6},{35,152,21,5,4},{60,189,30,4,3},{102,191,37,4,2}
+ /* Wheel centres read from the registered take, measured in final native
+    coordinates. Include both wheels and both sides of each lane entry. */
+ static const struct {unsigned f;int x,y;} hubs[]={
+  {0,152,52},{0,191,50},{14,186,50},{14,221,48},
+  {28,22,62},{28,72,59},{51,118,55},{51,157,53},{74,196,50},
+  {105,34,62},{105,78,59},{123,119,55},{123,154,52},{141,191,49}
  };
- struct {uint8_t guard1[16],pixels[HD_BYTES],guard2[16];} canvas;
- uint8_t prev[ROTO_PIXELS];unsigned moving_cars=0;
- memset(&canvas,0xa5,sizeof canvas);
- /* One physical shadow changes value where it crosses from road to
-    concrete. Both values must survive the actual vehicle pass below. */
- montage_traffic_back(canvas.pixels);
- assert(canvas.pixels[30u*HD_W+100u]==HD_ROAD);
- assert(canvas.pixels[109u*HD_W+65u]==HD_ROAD_COOL);
- assert(canvas.pixels[115u*HD_W+125u]==HD_CHALK);
- for(unsigned k=0;k<sizeof wheels/sizeof wheels[0];k++){
-  pot_montage_traffic(canvas.pixels,2u*wheels[k].frame);
-  if(count_rim(canvas.pixels,wheels[k].x,wheels[k].y,wheels[k].r)<(unsigned)wheels[k].min){
-   fprintf(stderr,"missing measured wheel at source frame %u (%d,%d)\n",wheels[k].frame,wheels[k].x,wheels[k].y);
+ struct {uint32_t before[4];uint8_t pixels[HD_BYTES];uint32_t after[4];} shot;
+ static uint8_t previous[HD_BYTES],back[HD_BYTES];
+ memset(&shot,0xa5,sizeof shot);montage_traffic_back(back);
+ for(unsigned k=0;k<sizeof hubs/sizeof hubs[0];k++){
+  unsigned dark=0,light=0,change=0;pot_montage_traffic(shot.pixels,hubs[k].f*2u);
+  for(int y=hubs[k].y-3;y<=hubs[k].y+3;y++)for(int x=hubs[k].x-3;x<=hubs[k].x+3;x++){
+   unsigned at=(unsigned)(y*HD_W+x),ink=shot.pixels[at];
+   dark+=ink==HD_INK||ink==HD_ROAD||ink==HD_STONE_DARK||ink==HD_WET;
+   light+=ink==HD_CHALK||ink==HD_STONE_LIT||ink==HD_PAPER||ink==HD_STONE;
+   change+=ink!=back[at];
+  }
+  if(dark<5||light<3||change<18){
+   fprintf(stderr,"missing traced wheel at picture %u (%d,%d)\n",hubs[k].f,hubs[k].x,hubs[k].y);
    return 1;
   }
  }
- for(unsigned k=0;k<103u;k++){
-  pot_montage_traffic(canvas.pixels,2u*k);
-  if(k){
-   /* The sign-holder, his legs and the curb stay locked beneath passing traffic. */
-   assert(!memcmp(prev+50u*240,canvas.pixels+50u*240,85u*240));
-   if(memcmp(prev,canvas.pixels,50u*240))moving_cars++;
-  }
-  memcpy(prev,canvas.pixels,sizeof prev);
-  pot_montage_traffic(canvas.pixels,2u*k+1u);
-  assert(!memcmp(canvas.pixels,prev,ROTO_PIXELS));
-  for(unsigned j=0;j<HD_BYTES;j++)
-   assert(j<ROTO_PIXELS?canvas.pixels[j]<64u:canvas.pixels[j]==HD_INK);
+ unsigned changed=0;
+ for(unsigned f=0;f<POT_TRAFFIC_FRAMES;f++){
+  pot_montage_traffic(shot.pixels,f*2u);
+  assert(!memcmp(shot.pixels+75*HD_W,back+75*HD_W,60*HD_W));
+  assert(!memcmp(shot.pixels,back,25u*HD_W));
+  if(f&&memcmp(previous,shot.pixels,ROTO_PIXELS))changed++;
+  memcpy(previous,shot.pixels,HD_BYTES);
+  pot_montage_traffic(shot.pixels,f*2u+1u);assert(!memcmp(previous,shot.pixels,HD_BYTES));
+  for(unsigned i=0;i<HD_BYTES;i++)assert(i<ROTO_PIXELS?shot.pixels[i]<64u:shot.pixels[i]==HD_INK);
  }
- assert(moving_cars>=86u);
- pot_montage_traffic(canvas.pixels,1000u);assert(!memcmp(prev,canvas.pixels,ROTO_PIXELS));
- for(unsigned k=0;k<16u;k++)assert(canvas.guard1[k]==0xa5&&canvas.guard2[k]==0xa5);
- printf("103 source-time road frames; measured wheel landmarks and locked pavement and %u vehicle changes\n",moving_cars);
+ for(unsigned i=0;i<4;i++)assert(shot.before[i]==0xa5a5a5a5u&&shot.after[i]==0xa5a5a5a5u);
+ assert(changed>=160u);
+ pot_montage_traffic(shot.pixels,1000u);assert(!memcmp(previous,shot.pixels,HD_BYTES));
+ printf("164 registered-take pictures, %u traffic changes, three passes, locked foreground and sky\n",changed);
  return 0;
 }
