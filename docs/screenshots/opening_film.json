@@ -1,18 +1,18 @@
 {
-  "source_commit": "98476fd6c35565c54e4ea8fe0346617c23b51cf4",
-  "source_rom_sha256": "677b79115fa764a911b40c037bd2ce417093a2674e1c65db60a830ded65bd89d",
-  "source_elf_sha256": "eec004188377e74ccef4bf0032db3426d507e811f92414f3376d91c2442ae30c",
+  "source_commit": "f8162c7eb478d5fb7e1eb67d434fc2857f7d8865",
+  "source_rom_sha256": "7c32972c4253e1d64e72c74137cb7f316c32745a4b2784345850f7b99987bf51",
+  "source_elf_sha256": "32f7368b478754c2d732f5b485be76a4151d737fc42eade21f129f8cd90db9bd",
   "arm_build_toolchain": {
     "file": "arm_build_toolchain.txt",
-    "sha256": "e2e9909285862efd4a3635adea816f9cd0780b57ae41e20ec9bccc09ee4ffd39",
-    "record": "Source commit: 98476fd6c35565c54e4ea8fe0346617c23b51cf4\nDocker image reference: devkitpro/devkitarm\nImage ID: sha256:5850ea3193e95244827a1e38cf464a0e730d1b9cc7c276888ceed984cbe38912\nRepoDigests: [\"devkitpro/devkitarm@sha256:116afba8df8453961de2936ffab20dd441edf4d682856c1ec8b0e53d7ed0bbf5\"]\n\nARM compiler: /opt/devkitpro/devkitARM/bin/arm-none-eabi-gcc\narm-none-eabi-gcc (devkitARM) 16.1.0\nCopyright (C) 2026 Free Software Foundation, Inc.\nThis is free software; see the source for copying conditions.  There is NO\nwarranty; not even for MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.\n\n"
+    "sha256": "51eeaf8265f9583bf8978dfb0f9447a1b4bcc5eebe32cd46c3bd72be14fd3b27",
+    "record": "Source commit: f8162c7eb478d5fb7e1eb67d434fc2857f7d8865\nDocker image reference: devkitpro/devkitarm\nImage ID: sha256:5850ea3193e95244827a1e38cf464a0e730d1b9cc7c276888ceed984cbe38912\nRepoDigests: [\"devkitpro/devkitarm@sha256:116afba8df8453961de2936ffab20dd441edf4d682856c1ec8b0e53d7ed0bbf5\"]\n\nARM compiler: /opt/devkitpro/devkitARM/bin/arm-none-eabi-gcc\narm-none-eabi-gcc (devkitARM) 16.1.0\nCopyright (C) 2026 Free Software Foundation, Inc.\nThis is free software; see the source for copying conditions.  There is NO\nwarranty; not even for MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.\n\n"
   },
   "capture": {
     "source": "mGBA completed GBA video scanout",
     "emulator_version": "0.10.2",
-    "rom_crc32": "a98ad2e2",
-    "elf_crc32": "fb4f758e",
-    "elf_rom_bytes_verified": 6550756,
+    "rom_crc32": "b3d4df35",
+    "elf_crc32": "3bf26926",
+    "elf_rom_bytes_verified": 6551476,
     "elf_match_excludes_gbafix_header_bytes": [
       4,
       191
@@ -30,7 +30,7 @@
     "first_cinema_frame": 0,
     "last_cinema_frame": 2269,
     "displayed_page_flips": 1119,
-    "changed_video_frames": 936,
+    "changed_video_frames": 937,
     "first_dialogue_page": 0,
     "last_dialogue_page": 6,
     "read_dialogue": true,
@@ -297,12 +297,27 @@
       "max_complete_flip_interval": 2
     }
   ],
+  "insert_clip": {
+    "file": "profile-to-traffic.mp4",
+    "sha256": "1c1cdc5c9443cd6e0078a625095ffb922d69d3cf960fb8737153eaf784f54303",
+    "first_source_frame": 481,
+    "end_source_frame_exclusive": 987,
+    "video": {
+      "codec_name": "h264",
+      "width": 720,
+      "height": 480,
+      "r_frame_rate": "262144/4389",
+      "avg_frame_rate": "262144/4389",
+      "duration": "8.471809",
+      "nb_frames": "506"
+    }
+  },
   "display_scale": 3,
   "scaling_filter": "nearest-neighbor",
   "sampling_note": "20/30 FPS derivatives sample source timestamps; their final hold can round by less than one output interval",
   "mp4": {
     "file": "opening.mp4",
-    "sha256": "ac0c8509a8d95564d3c14a32d8fadb3e09a3cad94d0f1634c8206127a6b9e43e",
+    "sha256": "934cc3d0d2ff25f053252031c06f1b3245238ee80ae40aa1f6d0d4bbd8f3f36f",
     "requested_rate": "native",
     "video": {
       "codec_name": "h264",
@@ -316,7 +331,7 @@
   },
   "gif": {
     "file": "opening.gif",
-    "sha256": "8c8413274a1cb4d52c6f4b6490d53e7045314d0a427dcb4a1bd4b5cb56886714",
+    "sha256": "bbba5be856f42caf47c72ed43713d80551aced933b5ec90bd0f8f065acd3c73d",
     "requested_rate": "20",
     "video": {
       "codec_name": "gif",
