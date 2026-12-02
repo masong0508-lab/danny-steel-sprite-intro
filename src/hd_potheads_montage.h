@@ -1,10 +1,21 @@
 #pragma once
-#include "hd_montage_cars.h"
 #include "hd_montage_trace.h"
 #include "hd_render_copy.h"
 /* General polygon painter for the simplified source contours. All
    long paths are clipped to the film; no extra framebuffer. The
    camera path is baked and the street plates are generated offline. */
+enum { MONTAGE_CAST_SHADOW=64 };
+static unsigned montage_ground_shade(unsigned material,int edge){
+ switch(material){
+  case HD_PLASTER:return edge?HD_STONE_DARK:HD_ROAD;
+  case HD_STONE:return edge?HD_ROAD_COOL:HD_WET;
+  case HD_CHALK:return edge?HD_STONE:HD_ROAD_COOL;
+  case HD_STONE_LIT:return edge?HD_MORTAR:HD_ROAD_LIGHT;
+  case HD_PAPER:return edge?HD_STONE_LIT:HD_MORTAR;
+  case HD_STONE_DARK:return edge?HD_ROAD:HD_SHADOW;
+  default:return material;
+ }
+}
 static void montage_trace_poly(uint8_t *p,const PotPoint *v,unsigned n,unsigned ink){
  if(n<3u||n>32u)return;
  int lo=135,hi=-1;
@@ -21,7 +32,15 @@ static void montage_trace_poly(uint8_t *p,const PotPoint *v,unsigned n,unsigned 
    unsigned k=used;while(k&&hits[k-1u]>x){hits[k]=hits[k-1u];k--;}
    hits[k]=x;used++;
   }
-  for(unsigned i=0;i+1u<used;i+=2u)hd_rect(p,hits[i],y,hits[i+1u]-hits[i]+1,1,ink);
+  for(unsigned i=0;i+1u<used;i+=2u){
+   int left=hits[i],right=hits[i+1u];
+   if(ink!=MONTAGE_CAST_SHADOW){hd_rect(p,left,y,right-left+1,1,ink);continue;}
+   int first=left<0?0:left,last=right>=HD_W?HD_W-1:right;
+   for(int x=first;x<=last;x++){
+    uint8_t *pixel=&p[y*HD_W+x];
+    *pixel=(uint8_t)montage_ground_shade(*pixel,y<72&&(x==left||x==right));
+   }
+  }
  }
 }
 static inline int montage_mix(int a,int b,unsigned n,unsigned d){
@@ -45,23 +64,85 @@ static inline PotPoint montage_project(MontageKey k,int x,int y){
  return (PotPoint){k.x+pot_set_round((x-125)*k.a-(y-40)*k.b,256),
                    k.y+pot_set_round((x-125)*k.b+(y-40)*k.a,256)};
 }
-static void montage_actor_trace(uint8_t *p,MontageKey k){
+/* The camera is registered to picture 70. The early side view is an
+   authored matching pose: each landmark travels to its corresponding
+   point on that reference as Danny turns, independently of the zoom. */
+static unsigned montage_profile_weight(unsigned frame){
+ if(frame<=21u)return 256u;
+ if(frame>=70u)return 0u;
+ unsigned t=(frame-21u)*256u/49u;
+ return 256u-(t*t*(768u-2u*t)+32768u)/65536u;
+}
+static PotPoint montage_profile_point(unsigned path,unsigned i,int x,int y){
+ static const PotPoint opening[]={{108,27},{110,21},{116,17},{133,18},{145,25},{151,33},{154,46},{151,63},{144,74},{133,79},{112,76},{99,64},{96,46}};
+ static const PotPoint cheek[]={{105,27},{110,23},{115,21},{128,20},{139,24},{146,31},{149,39},{150,50},{149,60},{144,69},{136,76},{125,79},{113,78},{106,74},{100,68},{98,62},{94,53},{99,41},{100,33}};
+ static const PotPoint nose[]={{102,39},{102,44},{98,52},{89,51},{90,48}};
+ static const PotPoint nostril[]={{92,48},{97,49},{96,51},{91,50}};
+ static const PotPoint rims[]={{98,29},{99,25},{101,24},{105,25},{118,25},{129,27},{132,30},{129,38},{121,42},{111,42},{105,39},{103,34},{102,39},{100,41},{97,40},{96,35}};
+ static const PotPoint near_lens[]={{105,28},{116,27},{128,29},{127,36},{120,40},{109,40},{104,35}};
+ static const PotPoint far_lens[]={{98,28},{100,26},{102,27},{102,34},{100,38},{98,38},{97,34}};
+ static const PotPoint far_reflection[]={{99,27},{100,26},{102,27},{101,29},{98,30}};
+ static const PotPoint near_reflection[]={{105,28},{118,27},{126,29},{124,31},{106,30}};
+ switch(path){
+  case 17:return opening[i];case 18:return cheek[i];
+  case 29:return nose[i];case 30:return nostril[i];case 31:return rims[i];
+  case 32:return far_lens[i];case 33:return near_lens[i];
+  case 34:return far_reflection[i];case 35:return near_reflection[i];
+ }
+ if(path>=19u&&path<=28u){
+  /* Foreshorten the far cheek. Give the mouth and chin a different
+     depth from the glasses as the near cheek comes into view. */
+  int u=x<129?99+pot_set_round((x-104)*10,25):109+pot_set_round((x-129)*34,22);
+  if(path==27u||path==28u)u-=7;
+  return (PotPoint){u,y-1};
+ }
+ if(path==36u||path==37u)return (PotPoint){x-2,y-2};
+ if(y<95&&path>=7u){
+  int weight=95-y;
+  x+=pot_set_round((125-x)*weight,310);
+  y-=pot_set_round(weight,27);
+ }
+ return (PotPoint){x,y};
+}
+static PotPoint montage_turn_point(MontageKey k,PotPoint profile,PotPoint front,unsigned weight){
+ return montage_project(k,montage_mix(front.x,profile.x,weight,256u),
+                          montage_mix(front.y,profile.y,weight,256u));
+}
+static void montage_turn_detail(uint8_t *p,MontageKey k,const PotPoint *profile,
+                                const PotPoint *front,unsigned n,unsigned weight,unsigned ink){
+ PotPoint q[12];for(unsigned j=0;j<n;j++)q[j]=montage_turn_point(k,profile[j],front[j],weight);
+ montage_trace_poly(p,q,n,ink);
+}
+static void montage_actor_trace(uint8_t *p,MontageKey k,unsigned frame){
  const uint8_t *a=montage_actor_paths;
- while(*a){
+ unsigned weight=montage_profile_weight(frame);
+ for(unsigned path=0;*a;path++){
   unsigned n=*a++,ink=*a++;
   PotPoint q[32];if(n>32u)return;
   for(unsigned i=0;i<n;i++){
    int x=*a++,y=*a++;
-   q[i]=montage_project(k,x,y);
+   q[i]=montage_turn_point(k,montage_profile_point(path,i,x,y),(PotPoint){x,y},weight);
   }
   montage_trace_poly(p,q,n,ink);
+  if(path==18u){
+   /* The connected cheek plane separates skin from the hood lining. */
+   const PotPoint profile[]={{102,38},{121,34},{141,39},{139,51},{128,62},{112,63},{101,55},{98,49}};
+   const PotPoint front[]={{109,37},{127,35},{145,41},{145,51},{137,57},{118,58},{111,54},{107,46}};
+   montage_turn_detail(p,k,profile,front,8u,weight,22u);
+  }
+  if(path==35u){
+   const PotPoint profile[]={{127,28},{148,34},{150,39},{145,38},{128,32}};
+   const PotPoint front[]={{145,30},{151,38},{151,42},{148,40},{145,34}};
+   montage_turn_detail(p,k,profile,front,5u,weight,HD_INK);
+  }
  }
- /* Fine headphone cable and garment seam are on the same camera plane. */
  const PotPoint cable[]={{150,66},{156,78},{165,92},{174,110},{182,129},{184,135}};
- for(unsigned i=1;i<sizeof cable/sizeof cable[0];i++){
-  PotPoint a=montage_project(k,cable[i-1u].x,cable[i-1u].y),
-           b=montage_project(k,cable[i].x,cable[i].y);
-  hd_line(p,a.x,a.y,b.x,b.y,54u);
+ PotPoint last={0,0};
+ for(unsigned i=0;i<sizeof cable/sizeof cable[0];i++){
+  PotPoint v=cable[i],side={v.x-(i==0u?2:i==1u?4:i==2u?3:0),v.y-(i==0u?2:0)};
+  PotPoint next=montage_turn_point(k,side,v,weight);
+  if(i)hd_line(p,last.x,last.y,next.x,next.y,54u);
+  last=next;
  }
 }
 static inline PotPoint montage_board_uv(const PotPoint q[4],int u,int v){
@@ -133,12 +214,13 @@ static void montage_daylight(uint8_t *p,MontageKey k,unsigned tick){
  /* Utility wire and backlit, mostly clear sky. Sun emerges beside the
     hood with the camera movement and sign dip; no painted cartoon sun. */
  hd_line(p,162-drift,-8,199-drift,47,34u);
- if(f>=75u){
-  int sx=montage_mix(97,76,f-75u,14u);
-  /* The small luminous core is BEHIND the hood. The veiling glare is
-     applied to existing materials later instead of erasing the face. */
-  hd_ellipse(p,sx,36,8,8,15u);
-  hd_ellipse(p,sx,36,4,4,20u);
+ if(f>=73u){
+  /* Viewed over the top cardboard rim. At first even the bright core is
+     under its opaque edge. The pullback opens a slit before the flash. */
+  int sx=montage_mix(100,82,f-73u,16u),sy=montage_mix(84,73,f-73u,16u);
+  hd_line(p,sx-9,sy+2,sx+8,sy-2,15u);
+  hd_ellipse(p,sx,sy,5,4,15u);
+  hd_ellipse(p,sx,sy,3,2,20u);
  }
 }
 static void montage_early_costume(uint8_t *p,unsigned frame){
@@ -153,7 +235,7 @@ static void montage_early_costume(uint8_t *p,unsigned frame){
  hd_line(p,0,left[frame],foot[frame],134,18u);
 }
 static void montage_backlight(uint8_t *p,unsigned frame){
- if(frame<75u)return;
+ if(frame<78u)return;
  /* Quantized veiling glare changes material values, never their
     contours. Four restrained native palette ramps preserve dark lenses
     and beard against the hood without a checkerboard over the face. */
@@ -166,7 +248,7 @@ static void montage_backlight(uint8_t *p,unsigned frame){
  };
  /* Lens veiling light lifts the whole image once the sun clears the
     hood. It must not paint concentric discs or a stipple over the face. */
- unsigned level=frame<77u?frame-74u:3u;
+ unsigned level=frame<81u?frame-77u:frame>=87u?4u:3u;
  for(unsigned i=0;i<135u*HD_W;i++)p[i]=lift[level][p[i]];
 
 }
@@ -178,7 +260,7 @@ static inline void pot_montage_walk(uint8_t *p,unsigned tick){
  montage_daylight(p,k,tick);
  montage_board_trace(p,tick);
  if(frame<8u)montage_early_costume(p,frame);
- else montage_actor_trace(p,k);
+ else montage_actor_trace(p,k,frame);
  /* Backlighting from the reference's final frames, with one motivated
     flash. Keep the subtitle strip intact, no repeating strobe. */
  montage_backlight(p,frame);

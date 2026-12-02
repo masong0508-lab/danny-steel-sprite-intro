@@ -1,5 +1,20 @@
 # Source-paced Potheads cutscenes
 
+## December 2 presentation update
+
+The current cut starts with a foreshortened side profile, turns to the
+measured frontal view, and lets the sunlight clear the sign. At the flash
+the camera cuts to a fixed street composition. Danny's cast shadow holds
+across asphalt, curb and concrete while the silver sedan turns away and a
+second car passes in the far lane. The silver sedan's body panels share a
+single projection driven by the recorded wheel and bumper positions.
+The new profile in-betweens and far-lane car motion were authored for the
+game. Both shots retain their original playback lengths.
+
+[Watch the real-cartridge excerpt](screenshots/profile-to-traffic.mp4)
+
+## November 29 reference and timing record
+
 This November 29 pass continues directly from main's verified Lending Shelf
 release. It improves the third-caption insert, using the owner's recovered
 original clips. The dance, city descent, final roll, all seven captions and

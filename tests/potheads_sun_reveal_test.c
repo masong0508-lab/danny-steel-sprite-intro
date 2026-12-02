@@ -19,6 +19,28 @@ static unsigned count(unsigned ink,int x,int y,int w,int h){
  return n;
 }
 int main(void){
+ /* With camera position and scale frozen, the far lens opens up as the
+    face turns. The original single portrait gives both lenses a fixed width. */
+ const MontageKey fixed={0,125,40,256,0};
+ memset(shot.pixels,0,sizeof shot.pixels);
+ montage_actor_trace(shot.pixels,fixed,20u);
+ unsigned far_profile=count(21u,96,26,10,13);
+ unsigned near_profile=count(21u,106,26,25,15);
+ assert(far_profile>0u&&near_profile>4u*far_profile);
+ assert(count(22u,88,46,9,8)>0u);
+ memset(shot.pixels,0,sizeof shot.pixels);
+ montage_actor_trace(shot.pixels,fixed,70u);
+ assert(count(21u,106,31,19,12)>far_profile*3u);
+ assert(count(22u,88,46,9,8)==0u);
+ /* The cardboard rim covers the source of the flash before it clears. */
+ for(unsigned frame=74u;frame<=86u;frame+=12u){
+  unsigned tick=2u*frame;
+  int x=montage_mix(100,82,frame-73u,16u),y=montage_mix(84,73,frame-73u,16u);
+  montage_daylight(shot.pixels,montage_camera(tick),tick);
+  assert(shot.pixels[y*HD_W+x]==20u);
+  montage_board_trace(shot.pixels,tick);
+  assert((shot.pixels[y*HD_W+x]==20u)==(frame==86u));
+ }
  /* Independently measured print and head pivots. Reusing the head
     camera for the card misaligns the observed print through the reveal. */
  MontageKey board=montage_track(montage_board_keys,sizeof montage_board_keys/sizeof montage_board_keys[0],0u);

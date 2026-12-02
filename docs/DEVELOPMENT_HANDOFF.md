@@ -4,6 +4,26 @@
 This is a persistent source-controlled handoff, not a claim that the
 entire game or every cutscene is complete.
 
+## Profile turn, sunlight and the locked traffic shot
+
+The opening now turns Danny from a side profile to the measured portrait at
+picture 70 while the original camera pulls back. A small solar core clears
+the actual moving cardboard edge before the single flash. The cut holds
+Danny's shadow at the outline traced in street picture 80. The near silver
+sedan uses the existing wheel and bumper tracks, with connected body panels,
+subpixel edges and round wheels. A second, darker car crosses the far lane.
+The early profile, vehicle panel correspondence and far-lane pass are
+authored from the retained geometry and the owner's description. The private
+source clips were unavailable in this workspace.
+
+The 90-picture portrait bank occupies 735,828 of 786,432 bytes. The
+103-picture traffic bank occupies 282,707 of 409,600 bytes. All pictures
+round-trip through the cartridge decoders. All 102 pairs of consecutive
+street pictures have moving vehicles and identical lower foreground.
+The capture workflow exports a silent MP4 of the turn and street cut from
+the native mGBA frame sequence, with a second of the dance at either end.
+The release record follows after main's ROM and capture publications.
+
 ## First-evening workshops
 
 This pass starts from main publisher `3377985`. At Potheads, B opens the job

@@ -63,6 +63,8 @@ def main():
     parser.add_argument("--scale", type=int, choices=range(1, 7), default=3,
                         help="integer nearest-neighbor display scale (default: 3)")
     parser.add_argument("--skip-gif", action="store_true")
+    parser.add_argument("--insert-clip", type=Path,
+                        help="also export the profile, flash and traffic at native playback speed")
     args = parser.parse_args()
     for executable in ("ffmpeg", "ffprobe"):
         if not shutil.which(executable):
@@ -123,7 +125,9 @@ def main():
     gif_path = Path(str(stem) + ".gif")
     manifest_path = Path(str(stem) + ".json")
     outputs = [mp4_path, manifest_path] + ([] if args.skip_gif else [gif_path])
-    if any(path.exists() for path in outputs):
+    if args.insert_clip:
+        outputs.append(args.insert_clip.resolve())
+    if len(set(outputs)) != len(outputs) or any(path.exists() for path in outputs):
         parser.error("an output already exists; choose a fresh output stem")
     input_args = ["ffmpeg", "-hide_banner", "-loglevel", "warning", "-n",
                   "-framerate", f"{rate.numerator}/{rate.denominator}",
@@ -159,6 +163,28 @@ def main():
                 "requested_rate": args.fps, "probe": mp4_probe,
                 "command": mp4_command},
     }
+    if args.insert_clip:
+        # The cue is player-driven. Cut from the observed scanout timeline,
+        # allowing one second of the dance before and after the insert.
+        insert = [i for i, row in enumerate(timeline) if int(row["montage_tick"]) >= 0]
+        if not insert or insert != list(range(insert[0], insert[-1] + 1)):
+            parser.error("the capture needs one continuous opening insert")
+        first = max(0, insert[0] - round(rate))
+        end = min(count, insert[-1] + 1 + round(rate))
+        clip_path = args.insert_clip.resolve()
+        clip_path.parent.mkdir(parents=True, exist_ok=True)
+        command = ["ffmpeg", "-hide_banner", "-loglevel", "warning", "-n",
+                   "-framerate", str(rate), "-start_number", str(first),
+                   "-i", str(directory / "frame-%06d.ppm"), "-frames:v", str(end-first),
+                   "-vf", scale, "-an", "-c:v", "libx264", "-crf", "15",
+                   "-pix_fmt", "yuv420p", "-movflags", "+faststart",
+                   "-video_track_timescale", str(metadata["cpu_frequency_hz"]), str(clip_path)]
+        subprocess.run(command, check=True)
+        clip = verify_export(clip_path, rate, float((end-first)/rate),
+                             240 * args.scale, 160 * args.scale, end-first)
+        manifest["insert_clip"] = {"file": clip_path.name, "sha256": sha256(clip_path),
+                                   "first_source_frame": first, "end_source_frame_exclusive": end,
+                                   "video": clip["streams"][0]}
     if not args.skip_gif:
         gif_filter = (f"fps=20:start_time=0,{scale},split[a][b];"
                       "[a]palettegen=stats_mode=full:reserve_transparent=0[p];"

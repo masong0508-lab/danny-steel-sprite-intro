@@ -111,9 +111,10 @@ jobs:
           {
             printf 'Source commit: %s\n' "$GITHUB_SHA"
             /tmp/danny_opening_film danny_steel_title.gba danny_steel_title.elf "$opening_capture" 38 --read-dialogue
-            python3 tools/encode_opening_film.py "$opening_capture"
+            python3 tools/encode_opening_film.py "$opening_capture" --insert-clip "$opening_capture/profile-to-traffic.mp4"
           } | tee docs/screenshots/opening_capture.txt
           cp "$opening_capture/opening.mp4" docs/screenshots/opening.mp4
+          cp "$opening_capture/profile-to-traffic.mp4" docs/screenshots/profile-to-traffic.mp4
           cp "$opening_capture/opening.gif" docs/screenshots/opening.gif
           # Publish a concise, portable provenance record. Native PPM frames
           # remain temporary; the film is actual scanout, not the host gallery.
@@ -189,6 +190,7 @@ jobs:
               },
               "capture": {key: capture[key] for key in capture_keys},
               "phase_cadence": phase_cadence,
+              "insert_clip": encoded["insert_clip"],
               "display_scale": encoded["display_scale"],
               "scaling_filter": encoded["scaling_filter"],
               "sampling_note": encoded["sampling_note"],

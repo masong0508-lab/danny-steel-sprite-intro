@@ -50,8 +50,14 @@ int main(void){
   {20,164,22,5,6},{35,152,21,5,4},{60,189,30,4,3},{102,191,37,4,2}
  };
  struct {uint8_t guard1[16],pixels[HD_BYTES],guard2[16];} canvas;
- uint8_t prev[ROTO_PIXELS];unsigned moving_ground=0;
+ uint8_t prev[ROTO_PIXELS];unsigned moving_cars=0;
  memset(&canvas,0xa5,sizeof canvas);
+ /* One physical shadow changes value where it crosses from road to
+    concrete. Both values must survive the actual vehicle pass below. */
+ montage_traffic_back(canvas.pixels);
+ assert(canvas.pixels[30u*HD_W+100u]==HD_ROAD);
+ assert(canvas.pixels[109u*HD_W+65u]==HD_ROAD_COOL);
+ assert(canvas.pixels[115u*HD_W+125u]==HD_CHALK);
  for(unsigned k=0;k<sizeof wheels/sizeof wheels[0];k++){
   pot_montage_traffic(canvas.pixels,2u*wheels[k].frame);
   if(count_rim(canvas.pixels,wheels[k].x,wheels[k].y,wheels[k].r)<(unsigned)wheels[k].min){
@@ -61,16 +67,20 @@ int main(void){
  }
  for(unsigned k=0;k<103u;k++){
   pot_montage_traffic(canvas.pixels,2u*k);
-  if(k&&memcmp(prev+50u*240,canvas.pixels+50u*240,85u*240))moving_ground++;
+  if(k){
+   /* The sign-holder, his legs and the curb stay locked beneath passing traffic. */
+   assert(!memcmp(prev+50u*240,canvas.pixels+50u*240,85u*240));
+   if(memcmp(prev,canvas.pixels,50u*240))moving_cars++;
+  }
   memcpy(prev,canvas.pixels,sizeof prev);
   pot_montage_traffic(canvas.pixels,2u*k+1u);
   assert(!memcmp(canvas.pixels,prev,ROTO_PIXELS));
   for(unsigned j=0;j<HD_BYTES;j++)
    assert(j<ROTO_PIXELS?canvas.pixels[j]<64u:canvas.pixels[j]==HD_INK);
  }
- assert(moving_ground>=80u);
+ assert(moving_cars>=86u);
  pot_montage_traffic(canvas.pixels,1000u);assert(!memcmp(prev,canvas.pixels,ROTO_PIXELS));
  for(unsigned k=0;k<16u;k++)assert(canvas.guard1[k]==0xa5&&canvas.guard2[k]==0xa5);
- printf("103 source-time road frames; measured wheel landmarks and %u ground changes\n",moving_ground);
+ printf("103 source-time road frames; measured wheel landmarks and locked pavement and %u vehicle changes\n",moving_cars);
  return 0;
 }

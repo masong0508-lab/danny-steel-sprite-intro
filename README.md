@@ -2,6 +2,8 @@
 
 **Continuing development:** read [the active development handoff](docs/DEVELOPMENT_HANDOFF.md) for the verified baseline, current cutscene work, build gates and next steps before making further changes.
 
+[Watch Danny turn toward the sun and cut to the passing cars](docs/screenshots/profile-to-traffic.mp4) · [Full opening](docs/screenshots/opening.mp4)
+
 ## Play a job on the first evening
 
 At the end of the opening, face Potheads and press **B JOB BOARD**. The staff
