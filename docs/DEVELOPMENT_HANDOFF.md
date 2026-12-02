@@ -13,12 +13,27 @@ job clears its waypoint and uses the existing one-time reward and slot save.
 Illustrated stories, the clinic, the rescue and both cameras retain their
 existing interactions. No save migration or art bank is required.
 
-The host input regression walks the four steps to the staff room and finishes
-its three stations on every layout. The ordinary cartridge workshop probe
-now also finishes that job before earning any story flags, then plays the
-existing laundry save/reload route. Check this revision's main build and
-capture before using its playable package. Next, playtest how readily a first
-player finds a second job after signing out.
+The host input regression walked to all 14 workshops in each of the 192
+layouts, completed the staff-room job on each layout and checked one-time
+rewards and urgent-story priority. In mGBA 0.10.2, world 162, the player
+finished the staff job with zero core flags, earned the letter, stamp and
+promise, played the laundry, saved, reloaded and replayed. The slot kept both
+workshop bits (0x0201) and the earned reward. The runtime and campaign probes
+reported zero dropped inputs or emulator errors. Town presentation measured
+14.932 page changes/s and first-person walking measured 17.421 on the standard
+capture routes.
+
+[Build](https://github.com/masong0508-lab/danny-steel-sprite-intro/actions/runs/46949981292)
+and [capture](https://github.com/masong0508-lab/danny-steel-sprite-intro/actions/runs/46949980968)
+passed at source `98476fd6c35565c54e4ea8fe0346617c23b51cf4`. The playable
+publisher is `67b029ef5f40cefe47ccb471da924036c12e145b`. Its 6,550,944-byte
+ROM matches the capture, package member and checksum manifest, SHA-256
+`677b79115fa764a911b40c037bd2ce417093a2674e1c65db60a830ded65bd89d`.
+The 1,886,264-byte playable ZIP passed its CRC check and has SHA-256
+`f22ba7f7c0a1267567a330338446c8861abf4f71e8f350e63a59cb3dd95ca02f`.
+The next gameplay pass should playtest how readily a first player finds a
+second job after signing out. All fourteen jobs currently use dial, timing and
+direction challenges.
 
 ## Previous pass — letter/phone acting and scalable gallery
 
