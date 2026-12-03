@@ -139,42 +139,47 @@ static Hd3Camera street_camera(int x){
 static Hd3Camera ring_camera(int player_x){
  return hd3_camera(arena_camera_x(player_x),arena_camera_yaw(player_x));
 }
-static void opponent(Hd3Camera camera,unsigned kind,int max_recoil){
+static void opponent(Hd3Camera camera,unsigned kind){
+ /* A confirmed hit interrupts the rival and recenters their balance. */
+ for(int recoil=0;recoil<=BRAWL_IMPACT_TICKS;recoil+=2)
+  for(unsigned bob=0;bob<2;bob++)add(camera,0,275,kind,0,0,1,0,bob,0,recoil,0,0,0,0);
  for(unsigned lane=0;lane<3;lane++)for(unsigned phase=0;phase<STORY_BATTLE_BEAT;phase++){
   unsigned windup=arena_windup(phase),strike=arena_extension(phase);
   int x=((int)lane-1)*(int)windup*8/10;
-  for(unsigned bob=0;bob<2;bob++)for(int recoil=0;recoil<=max_recoil;recoil++)
-   add(camera,x,275,kind,0,strike,lane==0?-1:1,brawl_lane_x(lane),bob,0,recoil,0,0,windup,0);
+  int guard=(int)story_brawl_rival_guard(kind,phase,lane);
+  for(unsigned bob=0;bob<2;bob++){
+   add(camera,x,275,kind,0,strike,lane==0?-1:1,brawl_lane_x(lane),bob,guard,0,0,0,windup,0);
+   if(guard)add(camera,x,275,kind,0,strike,lane==0?-1:1,brawl_lane_x(lane),bob,guard,9,0,0,windup,0);
+  }
  }
 }
 static void opponents(void){
  for(int camera=HD_BATTLE_SIDE-16;camera<=HD_BATTLE_SIDE+16;camera+=8)
   for(unsigned kind=0;kind<3;kind++)
-   opponent(street_camera(camera),kind,BRAWL_IMPACT_TICKS);
+   opponent(street_camera(camera),kind);
 }
 static void player_actions(int x,int z,int gx,int gz,unsigned bob,int ring){
  Hd3Camera camera=ring?ring_camera(x):street_camera(hd_battle_camera_side(x));
  int planted=(x==0||x==BRAWL_SIDE||x==-BRAWL_SIDE)&&!gx;
  int settled=(z==BRAWL_CLOSE||z==BRAWL_FAR)&&!gz;
+ for(int guard=0;guard<2;guard++)add(camera,x,z,0,1,0,1,0,bob,guard,0,gx,gz,0,0);
  if(ring&&!settled&&!planted)return;
- int max_recoil=planted||settled?BRAWL_IMPACT_TICKS:0;
- if(ring&&(!planted||!settled))max_recoil=0;
- for(int guard=0;guard<2;guard++)for(int recoil=0;recoil<=max_recoil;recoil++)
-  add(camera,x,z,0,1,0,1,0,bob,guard,recoil,gx,gz,0,0);
+ for(int recoil=2;recoil<=BRAWL_IMPACT_TICKS;recoil+=2)
+  add(camera,x,z,0,1,0,1,0,bob,0,recoil,gx,gz,0,0);
  if((!planted&&!settled)||(ring&&!settled))return;
- int hit_recovery=planted&&settled&&z==BRAWL_CLOSE&&(!ring||x==0)?BRAWL_IMPACT_TICKS:0;
  for(int side=-1;side<=1;side+=2){
   for(unsigned ticks=1;ticks<=STORY_BRAWL_PUNCH_TICKS;ticks++){
-   unsigned reach=ticks>8u?(12u-ticks)*12u:ticks*6u;
-   for(int recoil=0;recoil<=hit_recovery;recoil++)
-    add(camera,x,z,0,1,reach,side,0,bob,0,recoil,gx,gz,0,0);
-   /* Counter and guarded recovery can extend the same fist. */
-   if(planted&&settled)add(camera,x,z,0,1,reach,side,0,bob,1,0,gx,gz,0,0);
+   unsigned reach=arena_player_jab_pose(ticks);
+   add(camera,x,z,0,1,reach,side,0,bob,0,0,gx,gz,0,0);
+  }
+  if(planted&&settled)for(unsigned ticks=1;ticks<=BRAWL_IMPACT_TICKS;ticks++){
+   unsigned counter=arena_player_counter_pose(ticks);
+   for(int guard=0;guard<2;guard++)
+    add(camera,x,z,0,1,counter,side,0,bob,guard,0,gx,gz,0,0);
   }
   for(unsigned ticks=1;ticks<=STORY_BRAWL_KICK_TICKS;ticks++){
-   unsigned kick=ticks>10u?(18u-ticks)*9u:ticks*7u;
-   for(int recoil=0;recoil<=hit_recovery;recoil++)
-    add(camera,x,z,0,1,0,side,0,bob,0,recoil,gx,gz,0,kick);
+   unsigned kick=arena_player_kick_pose(ticks);
+   add(camera,x,z,0,1,0,side,0,bob,0,0,gx,gz,0,kick);
   }
  }
 }
@@ -184,7 +189,7 @@ static void players(int ring){
   unsigned transitions=from==lane?0u:BRAWL_SIDE_TICKS;
   for(unsigned lat=0;lat<=transitions;lat++){
    int x=brawl_lateral(lane,(from<<4)|lat),gx=lat<4u?(int)lat:8-(int)lat;
-   if(ring)opponent(ring_camera(x),3,x==0?BRAWL_IMPACT_TICKS:0);
+   if(ring)opponent(ring_camera(x),3);
    for(unsigned range=0;range<2;range++)for(unsigned dep=0;dep<=BRAWL_DEPTH_TICKS;dep++){
     int z=brawl_depth(range,dep),gz=(dep<3u?(int)dep:6-(int)dep)*2;
     for(unsigned bob=0;bob<2;bob++)player_actions(x,z,gx,range?-gz:gz,bob,ring);

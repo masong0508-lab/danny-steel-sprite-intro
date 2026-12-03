@@ -11,6 +11,7 @@ on:
       - "tools/campaign_probe.c"
       - "tools/park_spar_probe.h"
       - "tools/encode_combat_film.py"
+      - "tools/compare_combat_film.py"
       - "tools/opening_film.c"
       - "tools/encode_opening_film.py"
       - "Makefile"
@@ -245,9 +246,10 @@ jobs:
           trap 'rm -rf "$combat_capture"' EXIT
           {
             printf 'Source commit: %s\n' "$GITHUB_SHA"
-            /tmp/danny_campaign_probe danny_steel_title.gba danny_steel_title.elf "$combat_capture/fight" combat
+            /tmp/danny_campaign_probe danny_steel_title.gba danny_steel_title.elf "$combat_capture/fight" combat-matched
           } | tee docs/screenshots/combat_cadence.txt
-          for shot in menu retreated left right moving-end exit; do
+          git rm --ignore-unmatch docs/screenshots/cartridge-combat-menu.png
+          for shot in approach retreated left right moving-end exit; do
             cp "$combat_capture/fight/$shot.png" "docs/screenshots/cartridge-combat-$shot.png"
           done
           ffmpeg -hide_banner -loglevel error -framerate 16777216/280896 -i "$combat_capture/fight/motion-%03d.png" \
@@ -255,8 +257,24 @@ jobs:
             -y docs/screenshots/combat-motion.mp4
           python3 tools/encode_combat_film.py "$combat_capture/fight" danny_steel_title.gba \
             danny_steel_title.elf docs/screenshots/combat_cadence.txt docs/screenshots --source "$GITHUB_SHA" --enforce-cadence
+          # The old published movie and manifest identify the previous ROM.
+          git fetch --no-tags --depth=1 origin 2ccd0953f90b6bfba1c1d8d15698999d1aef9de3
+          python3 tools/compare_combat_film.py docs/screenshots --observations "$combat_capture/fight/bouts.csv"
           mkdir -p docs/screenshots/combat
           cp "$combat_capture/fight/"*.csv docs/screenshots/combat/
+      - name: Film a street quick-start and consecutive rounds with normal controls
+        run: |
+          set -euo pipefail
+          quick_capture="$(mktemp -d)"
+          trap 'rm -rf "$quick_capture"' EXIT
+          {
+            printf 'Source commit: %s\n' "$GITHUB_SHA"
+            /tmp/danny_campaign_probe danny_steel_title.gba danny_steel_title.elf "$quick_capture/run" quick
+          } | tee docs/screenshots/quick_start.txt
+          python3 tools/encode_combat_film.py "$quick_capture/run" danny_steel_title.gba \
+            danny_steel_title.elf docs/screenshots/quick_start.txt docs/screenshots --source "$GITHUB_SHA" --quick
+          mkdir -p docs/screenshots/street-quick-start
+          cp "$quick_capture/run/"*.csv docs/screenshots/street-quick-start/
       - name: Play the optional Park Shed ring match on the same cartridge
         run: |
           set -euo pipefail
@@ -270,7 +288,7 @@ jobs:
             cp "$spar_capture/run/spar-$shot.png" "docs/screenshots/cartridge-spar-$shot.png"
           done
           python3 tools/encode_combat_film.py "$spar_capture/run" danny_steel_title.gba \
-            danny_steel_title.elf docs/screenshots/park_spar.txt docs/screenshots --source "$GITHUB_SHA" --park
+            danny_steel_title.elf docs/screenshots/park_spar.txt docs/screenshots --source "$GITHUB_SHA" --park --enforce-cadence
           mkdir -p docs/screenshots/park-spar
           cp "$spar_capture/run/"*.csv docs/screenshots/park-spar/
       - name: Verify dimensions and save contact sheet

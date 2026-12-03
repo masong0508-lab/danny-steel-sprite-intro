@@ -417,22 +417,12 @@ The new ambient street observations describe five areas of Old Quarter; A on a n
 
 The basic studio now offers Song, Notes, Mixer and Live before the four-take unlock. START then A opens the goal picker directly. See docs/STUDIO_CAMPAIGN_ACCESS.md.
 
-### Native 3D Mirror Orchard brawler
+### Mirror Orchard street fights
 
-The new battle prototype uses solid projected geometry rather than the old
-projectile-lane presentation. Hold left/right to sidestep, Up to approach and Down to retreat.
-Movement and contact use the same interpolated world coordinates. B punches
-during OPEN while centered and close; A times a counter. Actual impacts
-produce short recoil and feedback.
-FACTS retains its longer counter window, CARE its one-hit guard. Four hits
-win a round, two rounds win the encounter. START exits safely. The GBA
-uses a shared native 240×160 indexed frame with no extra save data.
-See [development handoff](docs/DEVELOPMENT_HANDOFF.md) for verification.
+Press **A** beside Ratio Rat, Badge Lord or Lore Warden to fight on that street. Danny starts in FACTS. Press **R** during a street fight to switch between the longer FACTS counter and the CARE guard. The second round begins as soon as you win the first. **START** lets you walk away. Afterward, **B TALK** recalls the original encounter dialogue.
 
-The shared Q14 polygon path now also projects town furniture at existing map anchors. It uses independently generated trigonometry, camera-depth clipping and active-edge scan conversion; the raycast town remains authoritative for terrain, travel and collisions.
+Use the D-pad to approach, retreat and sidestep. **B** jabs, **L** kicks and **A** counters. A raised guard stops a jab and a lowered guard stops a kick. A clean block pushes Danny back. Change level or step off the center line. Tap **L** after a landed jab to link the kick. Four damaging contacts win a round.
 
-### Location-based street combat (candidate)
+The oblique street camera shares the town's projection and depth data. The fighters plant, extend and recoil at native 240×160. The town, fighters and furniture use independently implemented fixed-point math. [Development handoff](docs/DEVELOPMENT_HANDOFF.md)
 
-Street fights take place where you meet Ratio Rat, Badge Lord or Lore Warden. The shoulder camera follows your sidestep past walls and foreground scenery. Use the D-pad to approach, retreat or sidestep. Press **B** to jab, **L** to kick and **A** to counter. Tap **L** within eight game ticks of landing a jab to link the kick. Watch for **TWO HITS** when both strikes land.
-
-For a sporting match, stand one tile past the **Park Shed** door on the park side and press **B** to check in. Choose a tactic for a two-round match, or press **R** at the first tactics menu to take the **Coach Drill**. The assignment ends when a jab and its linked kick both land. **START** leaves either activity. The bout is optional and preserves campaign progress. [Street fight footage](docs/screenshots/combat-bouts.mp4) · [Park Shed footage](docs/screenshots/park-coach.mp4) · [Performance measurements](docs/screenshots/combat_cadence.txt)
+For a sporting match, stand one tile past the **Park Shed** door on the park side and press **B** to check in. Choose a tactic for a two-round match, or press **R** at the first tactics menu to take the **Coach Drill**. The assignment ends when a jab and its linked kick both land. **START** leaves either activity. The bout is optional and preserves campaign progress. [Before and after the same kick](docs/screenshots/badge-before-after.mp4) · [Street fight from start to finish](docs/screenshots/street-quick-start.mp4) · [All three street rivals](docs/screenshots/combat-bouts.mp4) · [Park Shed footage](docs/screenshots/park-coach.mp4) · [Performance measurements](docs/screenshots/combat_cadence.txt)

@@ -3,7 +3,8 @@
  * ROM patches or emulated memory writes. The host map supplies directions.
  * Build: cc -std=c11 -O2 -Wall -Wextra -Werror -Isrc tools/campaign_probe.c
  *        src/story.c src/studio.c -lmgba -o /tmp/campaign_probe
- * Run:   /tmp/campaign_probe ROM MATCHING_ELF NEW_DIRECTORY notes|outside|workshops|lending|combat|spar
+ * Run:   /tmp/campaign_probe ROM MATCHING_ELF NEW_DIRECTORY ROUTE
+ * Routes: notes, outside, workshops, lending, combat, combat-matched, spar, quick.
  * Every route starts at cartridge boot with a fresh, in-memory SRAM.
  * All PNGs are native 240x160 scanouts. clinic-entry-000..143 are
  * consecutive frames spanning the exterior-to-consultation cut.
@@ -207,8 +208,9 @@ typedef struct {
     Symbols symbols;
     const char *directory;
     FILE *timeline, *inputs, *combat_audio;
-    int record_audio, park_mode;
-    unsigned park_frames;
+    int record_audio;
+    const char *clip_prefix;
+    unsigned clip_frames;
     double seconds_per_frame;
     unsigned seed, outside, moves;
 } Run;
@@ -244,10 +246,10 @@ static void frames(Run *r, unsigned n) {
                     "stereo samples fit one video frame");
             require(r,blip_read_samples(left,stereo,n,1)==n &&
                       blip_read_samples(right,stereo+1,n,1)==n,"drain both audio channels");
-            if (r->record_audio && r->park_mode) {
-                require(r,r->park_frames<2400,"Park Coach recording fits 40 seconds");
+            if (r->record_audio && r->clip_prefix) {
+                require(r,r->clip_frames<2400,"continuous recording fits 40 seconds");
                 char name[32];
-                snprintf(name,sizeof name,"park-frame-%04u",r->park_frames++);
+                snprintf(name,sizeof name,"%s-frame-%04u",r->clip_prefix,r->clip_frames++);
                 capture(r,name,0);
             }
             if (r->record_audio)
@@ -723,14 +725,14 @@ static int combat_clock_matches(Sample start, Sample end) {
     return elapsed>=video-1 && elapsed<=video+1;
 }
 static void combat_cadence(Run *r){
-    walk(r,3,7,'P');tap(r,A);
-    Story menu=state(r);
-    require(r,menu.battle==BATTLE_MENU&&menu.cult_enemy==0,"ordinary Ratio Rat encounter menu");
-    picture(r,"menu");
+    walk(r,3,7,'P');
+    Story approach=state(r);
+    require(r,!approach.battle,"approach Ratio Rat from the seeded map");
+    picture(r,"approach");
     press(r,A,1u,0u);
     input(r,DOWN);frames(r,60u);
     Story ready=state(r);
-    require(r,ready.battle==BATTLE_DODGE&&ready.battle_range&&
+    require(r,ready.battle==BATTLE_DODGE&&ready.cult_enemy==0&&ready.battle_range&&
              !ready.battle_depth_ticks&&story_brawl_z(&ready)==BRAWL_FAR,
              "real active fight, settled retreat");
     picture(r,"retreated");
@@ -775,8 +777,8 @@ static void combat_cadence(Run *r){
     picture(r,"moving-end");
     press(r,START,1u,90u);
     Story exited=state(r);
-    require(r,!exited.battle&&exited.dialogue&&
-             exited.cult_pre_wins==menu.cult_pre_wins&&exited.flags==menu.flags,
+    require(r,!exited.battle&&exited.x==approach.x&&exited.y==approach.y&&
+             exited.cult_pre_wins==approach.cult_pre_wins&&exited.flags==approach.flags,
              "safe exit from the actual fight without awarding a win");
     picture(r,"exit");
 }
@@ -801,21 +803,20 @@ static void combat_bout(Run *r, FILE *observations, unsigned enemy) {
     static const struct { int x,y; char station; } locations[]={
         {3,7,'P'},{17,7,'V'},{18,12,'Q'}
     };
-    dismiss(r);
+    if (state(r).dialogue) dismiss(r);
     walk(r,locations[enemy].x,locations[enemy].y,locations[enemy].station);
-    tap(r,A);
-    Story menu=state(r);
-    require(r,menu.battle==BATTLE_MENU && menu.cult_enemy==enemy,"district rival menu");
+    Story approach=state(r);
+    require(r,!approach.battle,"approach district rival");
     press(r,A,1u,0u);
     input(r,DOWN); frames(r,60u);
     Sample start=sample(r->core,&r->symbols), previous=start;
-    require(r,start.game.battle==BATTLE_DODGE && !start.game.battle_damage &&
+    require(r,start.game.battle==BATTLE_DODGE && start.game.cult_enemy==enemy && !start.game.battle_damage &&
               story_brawl_z(&start.game)==BRAWL_FAR && combat_mode4(start.display),
               "active combat settled before filming");
     unsigned flips=0, last_flip=0, longest=0, jab_hits=0, kick_hits=0, linked_hits=0;
     /* The framebuffer can trail the software state by a rendered page.
        Read the four solid enemy HP bars directly from native scanout. */
-    color_t full_hp=r->pixels[14*WIDTH+193];
+    color_t full_hp=r->pixels[14*WIDTH+149];
     unsigned last_keys=DOWN;
     int min_x=0,max_x=0,max_z=BRAWL_FAR;
     r->record_audio=1;
@@ -859,7 +860,7 @@ static void combat_bout(Run *r, FILE *observations, unsigned enemy) {
         }
         unsigned visible_damage=0;
         for (unsigned bar=0;bar<STORY_BRAWL_HP;bar++)
-            visible_damage+=r->pixels[14*WIDTH+193+bar*11u]!=full_hp;
+            visible_damage+=r->pixels[14*WIDTH+149+bar*22u]!=full_hp;
         unsigned film_index=enemy*BOUT_FRAMES+i;
         char name[32];
         snprintf(name,sizeof name,"bout-%03u",film_index); capture(r,name,0);
@@ -879,13 +880,13 @@ static void combat_bout(Run *r, FILE *observations, unsigned enemy) {
     printf("Active street bout %s (world %u, tile %u,%u facing %u): %u native frames, "
            "%u displayed pages, %.3f page changes/s, longest complete gap %u, "
            "%u simulated ticks; %u jab and %u kick hits (%u linked), focus %u, dropped %u\n",
-           story_enemy_name(&menu),r->seed,menu.x,menu.y,menu.facing,BOUT_FRAMES,flips,
+           story_enemy_name(&start.game),r->seed,approach.x,approach.y,approach.facing,BOUT_FRAMES,flips,
            flips/(BOUT_FRAMES*r->seconds_per_frame),longest,previous.ticks-start.ticks,
            jab_hits,kick_hits,linked_hits,previous.game.battle_focus,previous.dropped);
     press(r,START,1u,90u);
     Story exit=state(r);
-    require(r,!exit.battle && exit.dialogue && exit.flags==menu.flags &&
-              exit.cult_pre_wins==menu.cult_pre_wins,"leave the filmed bout without a win");
+    require(r,!exit.battle && exit.x==approach.x && exit.y==approach.y && exit.flags==approach.flags &&
+              exit.cult_pre_wins==approach.cult_pre_wins,"leave the filmed bout without a win");
 }
 static void combat_films(Run *r) {
     char path[1024];
@@ -900,18 +901,122 @@ static void combat_films(Run *r) {
     require(r,!ferror(observations) && !fclose(observations),"finish combat observations");
     puts("PASS active combat presentation probe; ordinary inputs, no game-memory writes, zero dropped samples or emulator errors");
 }
+/* Film a whole voluntary street encounter, including the first A and the
+ * transition between rounds. The independent timing windows above start
+ * after setup; this visit keeps the travel, first draw and result on screen. */
+static void street_quick(Run *r) {
+    walk(r,17,7,'V');
+    Story before=state(r);
+    require(r,!before.battle && !before.dialogue,"Badge Lord street approach");
+    r->record_audio=1;
+    frames(r,1); picture(r,"quick-approach"); frames(r,44);
+    unsigned last=0, first=0, stance=0, deflect=0, link=0, round_two=0, finish=0, win=0;
+    int min_x=0,max_z=BRAWL_FAR,pushed=0;
+    for (unsigned i=0;i<270;i++) {
+        unsigned keys=0;
+        if (i==0) keys=A;
+        else if (i<60) {
+            keys=DOWN;
+            if (i==1) keys|=LEFT;
+            if (i==25) keys|=RIGHT;
+            if (i==40) keys|=R;
+        } else {
+            keys=UP;
+            /* Badge covers a center-line jab in this guard window. The next
+               beat exposes the target and lets Danny link his follow-up. */
+            if (i==72 || (i>=90 && i%STORY_BATTLE_BEAT==0)) keys|=B;
+            if (i>=90 && i%STORY_BATTLE_BEAT==10) keys|=L;
+        }
+        if (finish) keys=0; /* Let the last impact play out at native speed. */
+        if (keys!=last) input(r,keys);
+        last=keys; frames(r,1);
+        Story now=state(r);
+        require(r,now.battle!=BATTLE_MENU,"no tactics interruption on street entry or round transition");
+        if (now.battle==BATTLE_DODGE) {
+            require(r,now.cult_enemy==1 && !now.dialogue && now.x==before.x && now.y==before.y,
+                    "fight stays active at the original Badge Lord encounter");
+            if (!first) {
+                require(r,i<32 && !now.battle_choice,"one A starts a FACTS fight");
+                first=i+1; picture(r,"quick-start");
+            }
+            if (!stance && now.battle_choice==1) {
+                stance=1; picture(r,"quick-stance");
+            }
+            if (!deflect && brawl_impact_kind(now.battle_impact)==BRAWL_DEFLECT) {
+                deflect=1; picture(r,"quick-deflect");
+            }
+            if (!link && brawl_impact_kind(now.battle_impact)==BRAWL_LINK_HIT) {
+                link=1; picture(r,"quick-link");
+            }
+            if (!round_two && now.battle_progress==1) {
+                require(r,now.battle_choice==1,"live CARE stance carries into round two");
+                round_two=1; picture(r,"quick-round-two");
+            }
+            int x=story_brawl_x(&now),z=story_brawl_z(&now);
+            if (x<min_x) min_x=x;
+            if (z>max_z) max_z=z;
+            if (deflect && !link && z<BRAWL_CLOSE) pushed=1;
+        } else if (now.battle==BATTLE_STREET_FINISH) {
+            require(r,round_two && (now.cult_pre_wins&2u),"last contact earns the real street win");
+            if (!finish) picture(r,"quick-finish");
+            ++finish;
+        } else if (first) {
+            require(r,!now.battle && !now.dialogue && now.cult_pre_wins==(before.cult_pre_wins|2u) &&
+                      now.flags==before.flags && now.x==before.x && now.y==before.y,
+                      "two-round victory returns to the same location with the Badge win");
+            win=1; break;
+        }
+    }
+    require(r,first && stance && deflect && pushed && link && round_two && finish && win && min_x==-BRAWL_SIDE &&
+              max_z==BRAWL_CLOSE,"uninterrupted quick-start, sidestep, live stance, linked kick and win");
+    input(r,0); frames(r,28); picture(r,"quick-result"); frames(r,35);
+    tap(r,B); require(r,state(r).dialogue,"optional outcome conversation on B after control returns");
+    picture(r,"quick-conversation"); frames(r,75);
+    r->record_audio=0;
+    printf("PASS street quick-start, Badge Lord world %u at %u,%u: one A entered active control "
+           "with entry latency %u VBlank intervals; live CARE stance, sidestep, guarded jab, two rounds, linked kick, "
+           "winning impact observed for %u frames, no tactics interruption, dropped inputs or emulator errors\n",
+           r->seed,before.x,before.y,first,finish);
+}
 #include "park_spar_probe.h"
 
-static void campaign(Run *r, int mode) {
-    int workshop_run=mode==1, lending_run=mode==2;
+/* This calls the actual New Game menu on the probe's in-memory slot.
+ * The source game removes each selected layout from its 192-entry bag. */
+static void draw_next_world(Run *r) {
+    tap(r,START); press(r,B,1u,140u);
+    require(r,state(r).quit && !word(r->core,r->symbols.active),"return fresh slot to menu");
+    press(r,A,32u,127u); press(r,A,32u,152u);
+    r->seed=word(r->core,r->symbols.world);
+    require(r,r->seed<STORY_WORLD_LAYOUTS && state(r).cinema==CINE_OPEN,"new cartridge world");
+    story_world_set(r->seed); tap(r,B);
+    require(r,!state(r).dialogue,"dismiss new opening");
+}
+
+enum CampaignRoute {
+    CAMPAIGN, WORKSHOPS, LENDING, STREET_COMBAT, PARK_SPAR, STREET_QUICK, MATCHED_COMBAT
+};
+static void campaign(Run *r, enum CampaignRoute mode) {
+    int workshop_run=mode==WORKSHOPS, lending_run=mode==LENDING;
     frames(r,1650u);
     press(r,START,32u,127u); press(r,A,32u,127u); press(r,A,32u,152u);
     r->seed=word(r->core,r->symbols.world);
     require(r,r->seed<STORY_WORLD_LAYOUTS && state(r).cinema==CINE_OPEN,"fresh New Game");
     story_world_set(r->seed);
     tap(r,B); require(r,!state(r).dialogue,"B skips opening");
-    if(mode==3){combat_cadence(r);combat_films(r);return;}
-    if(mode==4){park_spar(r);return;}
+    if (mode==STREET_COMBAT || mode==MATCHED_COMBAT) {
+        if (mode==MATCHED_COMBAT) {
+            /* Match the published previous film's district and approach. */
+            unsigned draws=1;
+            while (r->seed!=152u && draws<STORY_WORLD_LAYOUTS) {
+                draw_next_world(r); ++draws;
+            }
+            require(r,r->seed==152u,"previous release comparison layout selected through New Game");
+            printf("Matched previous release world %u after %u ordinary New Game draw(s)\n",r->seed,draws);
+        }
+        combat_cadence(r);combat_films(r);return;
+    }
+    if(mode==PARK_SPAR){park_spar(r);return;}
+    if(mode==STREET_QUICK){street_quick(r);return;}
     if (workshop_run) {
         /* Some layouts keep all workshop doors in place. Use New Game on
          * the probe's fresh in-memory slot until the laundry actually moves.
@@ -921,13 +1026,7 @@ static void campaign(Run *r, int mode) {
             require(r,story_neighborhood_position(0,&x,&y),"find laundry in New Game");
             if (x!=2 || y!=2) break;
             require(r,draws<STORY_WORLD_LAYOUTS,"a relocated door in the seed pool");
-            tap(r,START); press(r,B,1u,140u);
-            require(r,state(r).quit && !word(r->core,r->symbols.active),"return fresh slot to menu");
-            press(r,A,32u,127u); press(r,A,32u,152u);
-            r->seed=word(r->core,r->symbols.world);
-            require(r,r->seed<STORY_WORLD_LAYOUTS && state(r).cinema==CINE_OPEN,"new cartridge world");
-            story_world_set(r->seed); tap(r,B);
-            require(r,!state(r).dialogue,"dismiss new opening");
+            draw_next_world(r);
         }
         /* Use the storefront control before earning a single story flag. */
         tap(r,B);
@@ -1050,12 +1149,20 @@ static void campaign(Run *r, int mode) {
            r->outside?"WAIT OUTSIDE":"TAKE NOTES",r->moves,r->seed);
 }
 int main(int argc, char **argv) {
-    if (argc!=5 || (strcmp(argv[4],"notes") && strcmp(argv[4],"outside") &&
-                   strcmp(argv[4],"workshops") && strcmp(argv[4],"lending") &&
-                   strcmp(argv[4],"combat") && strcmp(argv[4],"spar"))) {
-        fprintf(stderr,"usage: %s ROM MATCHING_ELF NEW_DIRECTORY notes|outside|workshops|lending|combat|spar\n",argv[0]); return 2;
+    static const struct { const char *name; enum CampaignRoute mode; } routes[]={
+        {"notes",CAMPAIGN}, {"outside",CAMPAIGN}, {"workshops",WORKSHOPS}, {"lending",LENDING},
+        {"combat",STREET_COMBAT}, {"combat-matched",MATCHED_COMBAT}, {"spar",PARK_SPAR}, {"quick",STREET_QUICK}
+    };
+    unsigned route_count=sizeof(routes)/sizeof(routes[0]), selected=0;
+    while (argc==5 && selected<route_count && strcmp(argv[4],routes[selected].name)) ++selected;
+    if (argc!=5 || selected==route_count) {
+        fprintf(stderr,"usage: %s ROM MATCHING_ELF NEW_DIRECTORY notes|outside|workshops|lending|combat|combat-matched|spar|quick\n",argv[0]);
+        return 2;
     }
-    Run r={.directory=argv[3],.outside=!strcmp(argv[4],"outside"),.park_mode=!strcmp(argv[4],"spar")};
+    enum CampaignRoute mode=routes[selected].mode;
+    Run r={.directory=argv[3],.outside=!strcmp(argv[4],"outside")};
+    if (mode==PARK_SPAR) r.clip_prefix="park";
+    if (mode==STREET_QUICK) r.clip_prefix="quick";
     uint32_t elf_crc=0,rom_crc=0; size_t matched=0;
     if (!load_symbols(argv[1],argv[2],&r.symbols,&matched,&elf_crc)) return 2;
     if (mkdir(r.directory,0777)) { perror(r.directory); return 2; }
@@ -1078,7 +1185,7 @@ int main(int argc, char **argv) {
     if (!pixels) return 2;
     r.pixels=pixels;
     r.core->setVideoBuffer(r.core,pixels,WIDTH); r.core->reset(r.core);
-    if (!strcmp(argv[4],"combat") || r.park_mode) {
+    if (mode==STREET_COMBAT || mode==MATCHED_COMBAT || r.clip_prefix) {
         n=snprintf(path,sizeof(path),"%s/game.s16le",r.directory);
         if (n<0 || (size_t)n>=sizeof(path) || !(r.combat_audio=fopen(path,"wbx"))) return 2;
         /* Both supported capture hosts are little-endian; the raw audio
@@ -1095,8 +1202,7 @@ int main(int argc, char **argv) {
     r.seconds_per_frame=(double)r.core->frameCycles(r.core)/r.core->frequency(r.core);
     printf("mGBA %s, ROM CRC32 %08x, ELF CRC32 %08x, %zu matching load bytes, %.9f Hz\n",
            projectVersion,rom_crc,elf_crc,matched,1/r.seconds_per_frame);
-    campaign(&r,!strcmp(argv[4],"workshops")?1:!strcmp(argv[4],"lending")?2:
-                  !strcmp(argv[4],"combat")?3:!strcmp(argv[4],"spar")?4:0);
+    campaign(&r,mode);
     int error=ferror(r.timeline) || ferror(r.inputs);
     if (fclose(r.timeline)) error=1;
     if (fclose(r.inputs)) error=1;

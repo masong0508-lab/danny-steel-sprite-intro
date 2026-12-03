@@ -4,6 +4,14 @@
 This is a persistent source-controlled handoff, not a claim that the
 entire game or every cutscene is complete.
 
+## Current street fighting pass
+
+Give an adjacent rival one **A** press to start fighting. Both players stay visible across the seeded street, with the action and contact sound tied to actual game input. **R** switches stance during the fight. **B** jabs, **L** kicks, **A** counters and **START** exits. A linked jab and kick have distinctive poses and stagger. Rounds run continuously and **B TALK** recalls the existing street outcome. The Park Shed has its separate tactics and Coach Drill.
+
+The [same-input Badge Lord comparison](screenshots/badge-before-after.mp4) and the [uninterrupted fight](screenshots/street-quick-start.mp4) show the practical differences. [Technical handoff](CODEX_HANDOFF.md#street-combat-presentation-and-controls).
+
+## Earlier half-refresh release
+
 Verified source [`12c94454`](https://github.com/masong0508-lab/danny-steel-sprite-intro/commit/12c94454fb2e9b383ce41b3f341bbb7e74260aad) is published at [`2ccd0953`](https://github.com/masong0508-lab/danny-steel-sprite-intro/commit/2ccd0953f90b6bfba1c1d8d15698999d1aef9de3). ROM SHA-256 `b27d53f00b17da761183f84d6f0b4ab531bd36026e7b180ff7626a12d25f0e3f`. [Verified release, files, checksums and workflow records](CODEX_HANDOFF.md#verified-release-on-december-3).
 
 ## December 3 — follow the fight through the street

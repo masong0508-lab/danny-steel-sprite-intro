@@ -15,8 +15,9 @@ static inline int hd_fighter_key(HdFighterKey *key,Hd3Camera c,int x,int z,unsig
  unsigned windup,unsigned kick){
  unsigned view=0,ring=0;
  if(c.scale)return 0;
- if(c.street_depth==HD_BATTLE_DEPTH_BIAS){
-  if(c.c!=HD14_ONE||c.s||c.x<HD_BATTLE_SIDE-16||c.x>HD_BATTLE_SIDE+16||
+ Hd3Camera street=hd3_street_camera();
+ if(c.street_depth==street.street_depth){
+  if(c.c!=street.c||c.s!=street.s||c.x<HD_BATTLE_SIDE-16||c.x>HD_BATTLE_SIDE+16||
      ((c.x-HD_BATTLE_SIDE+16)&7)||kind>2u)return 0;
   view=(unsigned)(c.x-HD_BATTLE_SIDE+16)/8u;
  }else{
@@ -30,20 +31,23 @@ static inline int hd_fighter_key(HdFighterKey *key,Hd3Camera c,int x,int z,unsig
   ring=1u+(unsigned)(c.x-57)*5u+yaw;
  }
  if(x< -44||x>44||z<128||z>383||(side!=1&&side!=-1)||
-    recoil<0||recoil>8||gx<0||gx>4||gz< -6||gz>6||strike>56u||windup>10u||kick>72u)return 0;
+    guard<0||guard>(rear?1:2)||recoil<0||recoil>(rear||!guard?8:9)||
+    gx<0||gx>4||gz< -6||gz>6||strike>56u||windup>10u||kick>72u)return 0;
  /* These inputs have no effect on the native model when their action is idle. */
  if(!strike)target_x=0;
  if(!strike&&!windup&&!kick)side=1;
  unsigned lane=target_x==0?1u:target_x==-44?0u:target_x==44?2u:3u;
  if(lane==3u)return 0;
+ unsigned breath=(!strike&&!windup&&!kick&&!recoil&&!guard)?(tick/12u)&1u:0u;
  key->body=(unsigned)(x+44)|((unsigned)(z-128)<<7)|
     (view<<15)|(kind<<18)|((unsigned)!!rear<<20)|
-    (((tick/12u)&1u)<<21)|((unsigned)!!guard<<22)|((unsigned)recoil<<23)|((unsigned)gx<<27);
+    (breath<<21)|((unsigned)(guard&1)<<22)|((unsigned)recoil<<23)|((unsigned)gx<<27)|
+    ((unsigned)(guard>>1)<<30);
  key->action=(unsigned)(gz+6)|(strike<<4)|(kick<<10)|(windup<<17)|((unsigned)(side<0)<<21)|(lane<<22)|(ring<<24);
  return 1;
 }
 
-enum { HD_FIGHTER_STRIP_ROWS=8,HD_FIGHTER_ROM_LIMIT=12*1024*1024 };
+enum { HD_FIGHTER_STRIP_ROWS=8,HD_FIGHTER_ROM_LIMIT=16*1024*1024 };
 typedef uint32_t HdFighterWord __attribute__((may_alias));
 typedef uint16_t HdFighterToken __attribute__((may_alias));
 /* Every index and record is word-aligned. A strip references eight shared rows.

@@ -169,6 +169,7 @@ static inline uint8_t story_restore_daily_mask(uint8_t raw,unsigned life_stage){
 #define BATTLE_MENU 1
 #define BATTLE_DODGE 2
 #define BATTLE_SPAR_RESULT 3
+#define BATTLE_STREET_FINISH 4
 /* Separate, transient opponent ID for the optional Park Shed match. */
 #define STORY_SPAR_PARTNER CULT_ENCOUNTERS
 enum {STORY_DRILL_OFF,STORY_DRILL_LINK,STORY_DRILL_COMPLETE};
@@ -212,13 +213,19 @@ typedef struct {
     uint8_t cult_pre_wins:3, cult_post_wins:3, scene:2; /* Three opponents per win mask. */
     /* Combat uses the existing bitmap. Only a few bytes of transient state. */
     uint8_t battle, cult_enemy, battle_choice, battle_lane, battle_focus;
-    uint8_t battle_progress, battle_timer, battle_parry, battle_parry_cd, battle_guard;
+    uint8_t battle_progress, battle_timer, battle_parry;
+    union {uint8_t battle_parry_cd,last_battle_dialogue;};
+    uint8_t battle_guard;
     /* Numbered-day life sim, doctor visits and the unskippable last painting. */
     uint8_t day_number, life_stage, relay_state;
     uint8_t daily_mask, daily_memories; /* optional, persisted; never gates an ending */
     uint8_t energy, spark, bond, work; /* saved resources */
     uint8_t song_steps, art_steps, project_style; /* SRAM v5; stages 0..4 */
-    uint8_t activity, activity_choice; /* transient daily choice menu */
+    uint8_t activity;
+    union {
+        uint8_t activity_choice;
+        struct {uint8_t battle_guard_spent:1, battle_buffered_attack:2;};
+    }; /* street combat and activity menus are exclusive */
     /* The studio, opening insert, workshops and combat are exclusive. */
     union {uint8_t studio_tab, interior_room, battle_damage;};
     union {uint8_t studio_cursor, interior_pos, battle_punch;};

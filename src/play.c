@@ -1,5 +1,6 @@
 #include "play.h"
 #include "story.h"
+#include "hd_brawl_motion.h"
 #include "story_draw.h"
 #include "gba.h"
 #include "music.h"
@@ -360,10 +361,21 @@ static int play_tick(u16 keys){
     uint16_t prior_workshops=game.interior_done;
     uint8_t prior_relay=game.relay_state;
     unsigned prior_seed=story_world_seed(),prior_tour=story_city_tour_stage(game.slot);
+    unsigned prior_battle=game.battle,prior_impact=game.battle_impact;
     story_tick(&game,keys);
+    if(prior_battle==BATTLE_DODGE && game.battle_impact!=prior_impact &&
+       brawl_impact_left(game.battle_impact)==BRAWL_IMPACT_TICKS){
+        unsigned event=brawl_impact_kind(game.battle_impact);
+        MusicContact contact=MUSIC_JAB;
+        if(event==BRAWL_BLOCK||event==BRAWL_DEFLECT)contact=MUSIC_GUARD;
+        else if(event==BRAWL_COUNTER)contact=MUSIC_COUNTER;
+        else if(event==BRAWL_LINK_HIT||(event==BRAWL_HIT&&(game.battle_punch&STORY_BRAWL_KICK_FLAG)))contact=MUSIC_KICK;
+        music_combat_contact(contact);
+    }
     /* Commit completed workshops before showing JOB SAVED. Finished
        edits and progression milestones also bypass the periodic checkpoint. */
-    if(game.dirty&&((was_editor&&game.activity!=STORY_ACT_STUDIO&&game.activity!=STORY_ACT_PAINT)||
+    if(game.dirty&&((prior_battle==BATTLE_DODGE&&game.battle==BATTLE_STREET_FINISH)||
+       (was_editor&&game.activity!=STORY_ACT_STUDIO&&game.activity!=STORY_ACT_PAINT)||
        prior_relay!=game.relay_state||prior_workshops!=game.interior_done||prior_show!=story_show_stage(&game)||prior_target!=game.neighborhood_target||prior_land!=game.terrain_style||prior_brush!=story_brush_revision(game.slot)||prior_hike!=story_hike_stage(game.slot)||prior_seed!=story_world_seed()||prior_tour!=story_city_tour_stage(game.slot))){
         write_save();save_cooldown=0;
     }

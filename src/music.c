@@ -15,7 +15,7 @@
 static volatile u32 total;
 static u32 start, loop_off, cue_next;
 static volatile u16 last;
-static u32 crash_until;
+static u32 crash_until,contact_start,contact_duration;
 static int idx;
 static unsigned active_cue, pending_cue, cue_step;
 static unsigned opening_phase,mix_current,mix_target;
@@ -68,7 +68,7 @@ static void time_update(void){
 }
 void music_stop(void){
  REG_SND1CNT=0;REG_SND2CNT=0;REG_SND3CNT=0;REG_SND4CNT=0;
- comp_gate=bass_gate=0u;
+ comp_gate=bass_gate=0u;contact_duration=0;
 }
 void music_init(void){
     REG_SNDSTAT=0x0080;
@@ -152,6 +152,22 @@ static void play(const MusEv *e){
         REG_SND4FREQ=0x8000|(kind==1?0x21:0x5B);
     }}
 }
+/* A short, length-limited noise hit borrows only the percussion channel.
+   The other three PSG voices and the score clock continue normally. */
+void music_combat_contact(MusicContact contact){
+    static const struct {u8 volume,length,polynomial;} hit[]={
+        {11,10,0x54}, /* jab */
+        {14,18,0x73}, /* kick */
+        { 8, 6,0x28}, /* guard */
+        {13,13,0x63}  /* counter */
+    };
+    if((unsigned)contact>=sizeof hit/sizeof hit[0]||ending_phase)return;
+    time_update();
+    contact_start=total;
+    contact_duration=(u32)hit[contact].length*(TIMER_HZ/256u);
+    REG_SND4CNT=(hit[contact].volume<<12)|(1u<<8)|(64u-hit[contact].length);
+    REG_SND4FREQ=0xc000u|hit[contact].polynomial;
+}
 static void render_motif(unsigned cue,MotifBeat n,u32 period){
     int studio=cue==MUSIC_CUE_STUDIO;
     if(n.lead>0){
@@ -176,7 +192,7 @@ static void render_motif(unsigned cue,MotifBeat n,u32 period){
           bass_off=total+period*((cue==MUSIC_CUE_CLINIC||cue==MUSIC_CUE_ROOFTOP)?5u:2u);
         }
     }else if(studio)REG_SND3CNT=0;
-    if(n.noise){
+    if(n.noise&&!contact_duration){
         REG_SND4CNT=mix?((unsigned)track_volume[studio_mix_level(mix,STUDIO_DRUMS)]<<12)|
                     (n.noise==1?0x0700u:0x0300u):(n.noise==1?0x3400u:0x6300u);
         REG_SND4FREQ=0x8000|(n.noise==1?0x21:0x5B);
@@ -243,6 +259,7 @@ static void play_here_today(void){
 }
 void music_poll(void){
     time_update();mix_poll();
+    if(contact_duration&&total-contact_start>=contact_duration)contact_duration=0u;
     if(ending_phase==1){play_here_today();return;}
     if(ending_phase==3||active_cue==MUSIC_CUE_STUDIO_IDLE)return;
     if(active_cue==MUSIC_CUE_TITLE){

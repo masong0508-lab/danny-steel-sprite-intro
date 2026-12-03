@@ -23,23 +23,31 @@ static inline Hd3Camera hd3_camera(int x,unsigned yaw){
  return (Hd3Camera){.x=x,.c=(int16_t)hd14_sin(yaw+64u),.s=(int16_t)hd14_sin(yaw)};
 }
 static inline Hd3Camera hd3_street_camera(void){
- Hd3Camera c=hd3_camera(HD_BATTLE_SIDE,0);c.street_depth=HD_BATTLE_DEPTH_BIAS;return c;
+ Hd3Camera c=hd3_camera(HD_BATTLE_SIDE,HD_BATTLE_TURN);c.street_depth=HD_BATTLE_DEPTH_BIAS;return c;
 }
 static inline Hd3Camera hd3_anchor(int sx,int sy,unsigned scale,unsigned yaw){
  Hd3Camera c=hd3_camera(0,yaw);c.sx=(int16_t)sx;c.sy=(int16_t)sy;c.scale=(uint16_t)scale;return c;
 }
 static inline Hd3 hd3_view(Hd3Camera c,Hd3 v){
+ if(c.street_depth){
+  v.z-=HD_BATTLE_RIVAL_Z;
+  Hd3 world=hd14_rotate_y(v,c.c,c.s);
+  return (Hd3){world.z+HD_BATTLE_FRAMING,world.y,c.x-world.x};
+ }
  int pivot=c.scale?256:0;v.x-=c.x;v.z-=pivot;
  if(c.c||c.s)v=hd14_rotate_y(v,c.c,c.s);
- v.z+=pivot+c.street_depth;return v;
+ v.z+=pivot;return v;
+}
+static inline Hd3Screen hd3_street_pixel(int x,int y,int z){
+ int nx=x*HD_BATTLE_FOCAL,ny=HD_BATTLE_GROUND_PRODUCT-y*HD_BATTLE_FOCAL;
+ unsigned inv=hd_mesh_recip[z-HD3_NEAR];
+ return (Hd3Screen){120+(hd_mesh_abs(nx)<262144u?hd_mesh_divide(nx,(unsigned)z,inv):nx/z),
+   HD_BATTLE_HORIZON+(hd_mesh_abs(ny)<262144u?hd_mesh_divide(ny,(unsigned)z,inv):ny/z)};
 }
 static inline int hd3_project_view(Hd3Camera c,Hd3 v,Hd3Screen *out){
  if(v.z<HD3_NEAR||v.z>HD3_FAR||v.x<-2048||v.x>2048||v.y<-2048||v.y>2048)return 0;
  if(c.street_depth){
-  int nx=v.x*HD_BATTLE_FOCAL,ny=HD_BATTLE_GROUND_PRODUCT-v.y*HD_BATTLE_FOCAL;
-  unsigned inv=hd_mesh_recip[v.z-HD3_NEAR];
-  out->x=120+(hd_mesh_abs(nx)<262144u?hd_mesh_divide(nx,(unsigned)v.z,inv):nx/v.z);
-  out->y=HD_BATTLE_HORIZON+(hd_mesh_abs(ny)<262144u?hd_mesh_divide(ny,(unsigned)v.z,inv):ny/v.z);
+  *out=hd3_street_pixel(v.x,v.y,v.z);
  }else if(c.scale){
   /* Existing anchored town meshes use scale <=115. Q18 division is
      exact after one correction for |numerator| < 262144; retain the
@@ -221,61 +229,46 @@ static __attribute__((noinline,unused)) void hd3_prism(uint8_t *p,Hd3Camera c,co
   hd3_face_view(p,c,face,n,i==0u?main:i<4u||i==9u?dark:light,1);
  }
 }
-/* The cardinal street camera translates each endpoint once. A bounded
-   prism can project directly without staging sixteen view-space vertices.
-   Keep the original clipped path for other cameras and models. */
-static inline int hd3_street_span(Hd3Camera c,Hd3 at,int radius){
- int z=at.z+c.street_depth;
- return (unsigned)radius<=64u&&hd_mesh_abs(at.x-c.x)<=960u&&hd_mesh_abs(at.y)<=960u&&
-        z>=HD3_NEAR+radius&&z<=HD3_FAR-radius;
-}
-static inline int hd3_cardinal_street(Hd3Camera c){
- return c.street_depth&&!c.scale&&!c.s&&c.c==HD14_ONE;
-}
-static inline Hd3Screen hd3_street_point(int x,int y,int z){
- unsigned inv=hd_mesh_recip[z-HD3_NEAR];
- return (Hd3Screen){120+hd_mesh_divide(x*HD_BATTLE_FOCAL,(unsigned)z,inv),
-         HD_BATTLE_HORIZON+hd_mesh_divide(HD_BATTLE_GROUND_PRODUCT-y*HD_BATTLE_FOCAL,(unsigned)z,inv)};
-}
-static inline void hd3_street_pair(int x,int width,int ny,int z,Hd3Screen *l,Hd3Screen *r){
- unsigned inv=hd_mesh_recip[z-HD3_NEAR];
- l->y=r->y=HD_BATTLE_HORIZON+hd_mesh_divide(ny,(unsigned)z,inv);
- l->x=120+hd_mesh_divide((x-width)*HD_BATTLE_FOCAL,(unsigned)z,inv);
- r->x=120+hd_mesh_divide((x+width)*HD_BATTLE_FOCAL,(unsigned)z,inv);
-}
-static inline void hd3_street_ring(Hd3Camera c,Hd3 at,int w,int d,Hd3Screen *q){
- int x=at.x-c.x,z=at.z+c.street_depth,ny=HD_BATTLE_GROUND_PRODUCT-at.y*HD_BATTLE_FOCAL;
- hd3_street_pair(x,w/2,ny,z-d,q+0,q+1);
- hd3_street_pair(x,w,ny,z-d/2,q+7,q+2);
- hd3_street_pair(x,w,ny,z+d/2,q+6,q+3);
- hd3_street_pair(x,w/2,ny,z+d,q+5,q+4);
-}
-/* Live ring camera: retain the low Q14 fractions at the joint origin
-   before adding a vertex offset, then round only the combined position. */
+/* Preserve the low Q14 terms at each joint and add vertex offsets before
+   the single arithmetic rescale. Both ring and street use this fast path. */
 typedef struct {int x,z;} Hd3YawOrigin;
-static inline Hd3YawOrigin hd3_yaw_origin(Hd3Camera c,Hd3 a){
- int x=a.x-c.x;return (Hd3YawOrigin){x*c.c-a.z*c.s,x*c.s+a.z*c.c};
+static inline Hd3Camera hd3_yaw_axes(Hd3Camera c){
+ if(c.street_depth){int cs=c.c;c.c=c.s;c.s=(int16_t)-cs;}
+ return c;
+}
+static inline Hd3YawOrigin hd3_yaw_origin(Hd3Camera axes,Hd3 a){
+ if(axes.street_depth){
+  int z=a.z-HD_BATTLE_RIVAL_Z;
+  /* The across-street view reverses world X after floor rounding.
+     ceil(-x) = floor(-x + (Q14_ONE-1)/Q14_ONE) in Q14 arithmetic. */
+  return (Hd3YawOrigin){a.x*axes.c-z*axes.s+HD_BATTLE_FRAMING*HD14_ONE,
+   a.x*axes.s+z*axes.c+axes.x*HD14_ONE+(HD14_ONE-1)};
+ }
+ int x=a.x-axes.x;
+ return (Hd3YawOrigin){x*axes.c-a.z*axes.s,x*axes.s+a.z*axes.c};
 }
 static inline int hd3_yaw_inside(Hd3YawOrigin q,int r){
  int z=hd14_rescale(q.z);
  return hd_mesh_abs(hd14_rescale(q.x))<=2048u-(unsigned)r&&z>=HD3_NEAR+r&&z<=HD3_FAR-r;
 }
-static inline Hd3Screen hd3_yaw_pixel(int x,int y,int z){
- int scale=hd3_scale[hd14_rescale(z)-HD3_NEAR];
- return (Hd3Screen){120+hd14_rescale(x)*scale/4096,HD3_HORIZON+(HD3_EYE-y)*scale/4096};
+static inline Hd3Screen hd3_yaw_pixel(int street,int x,int y,int z){
+ z=hd14_rescale(z);x=hd14_rescale(x);
+ if(street)return hd3_street_pixel(x,y,z);
+ int scale=hd3_scale[z-HD3_NEAR];
+ return (Hd3Screen){120+x*scale/4096,HD3_HORIZON+(HD3_EYE-y)*scale/4096};
 }
-static inline void hd3_yaw_pair(Hd3YawOrigin q,int y,int wx,int wz,int dx,int dz,Hd3Screen *l,Hd3Screen *r){
+static inline void hd3_yaw_pair(int street,Hd3YawOrigin q,int y,int wx,int wz,int dx,int dz,Hd3Screen *l,Hd3Screen *r){
  int x=q.x+dx,z=q.z+dz;
- *l=hd3_yaw_pixel(x-wx,y,z-wz);
- *r=hd3_yaw_pixel(x+wx,y,z+wz);
+ *l=hd3_yaw_pixel(street,x-wx,y,z-wz);
+ *r=hd3_yaw_pixel(street,x+wx,y,z+wz);
 }
 static inline void hd3_yaw_ring(Hd3Camera c,Hd3YawOrigin at,int y,int w,int d,Hd3Screen *q){
  int wx=c.c*w,wz=c.s*w,dx=-c.s*d,dz=c.c*d;
  int hx=c.c*(w/2),hz=c.s*(w/2),sx=-c.s*(d/2),sz=c.c*(d/2);
- hd3_yaw_pair(at,y,hx,hz,-dx,-dz,q+0,q+1);
- hd3_yaw_pair(at,y,wx,wz,-sx,-sz,q+7,q+2);
- hd3_yaw_pair(at,y,wx,wz,sx,sz,q+6,q+3);
- hd3_yaw_pair(at,y,hx,hz,dx,dz,q+5,q+4);
+ hd3_yaw_pair(c.street_depth,at,y,hx,hz,-dx,-dz,q+0,q+1);
+ hd3_yaw_pair(c.street_depth,at,y,wx,wz,-sx,-sz,q+7,q+2);
+ hd3_yaw_pair(c.street_depth,at,y,wx,wz,sx,sz,q+6,q+3);
+ hd3_yaw_pair(c.street_depth,at,y,hx,hz,dx,dz,q+5,q+4);
 }
 /* Original horizontal solid remains the same geometry and face order. */
 static __attribute__((noinline,unused)) void hd3_solid(uint8_t *p,Hd3Camera c,Hd3 a,Hd3 b,int aw,int ad,int bw,int bd,
@@ -283,16 +276,12 @@ static __attribute__((noinline,unused)) void hd3_solid(uint8_t *p,Hd3Camera c,Hd
  Hd3 v[16];
  if(a.y>b.y){Hd3 t=a;a=b;b=t;int k=aw;aw=bw;bw=k;k=ad;ad=bd;bd=k;}
  if(a.y==b.y)b.y++;
- if(hd3_cardinal_street(c)&&(unsigned)aw<=64u&&(unsigned)bw<=64u&&
-    hd3_street_span(c,a,ad)&&hd3_street_span(c,b,bd)){
-  Hd3Screen q[16];hd3_street_ring(c,a,aw,ad,q);hd3_street_ring(c,b,bw,bd,q+8);
-  hd3_prism_projected(p,q,main,dark,light,0);return;
- }
- if(!c.street_depth&&!c.scale&&(c.c||c.s)&&(unsigned)aw<=64u&&(unsigned)bw<=64u&&
+ if(!c.scale&&(c.c||c.s)&&(unsigned)aw<=64u&&(unsigned)bw<=64u&&
     (unsigned)ad<=64u&&(unsigned)bd<=64u&&hd_mesh_abs(a.y)<=2048u&&hd_mesh_abs(b.y)<=2048u){
-  Hd3YawOrigin lo=hd3_yaw_origin(c,a),hi=hd3_yaw_origin(c,b);
+  Hd3Camera axes=hd3_yaw_axes(c);
+  Hd3YawOrigin lo=hd3_yaw_origin(axes,a),hi=hd3_yaw_origin(axes,b);
   if(hd3_yaw_inside(lo,aw+ad)&&hd3_yaw_inside(hi,bw+bd)){
-   Hd3Screen q[16];hd3_yaw_ring(c,lo,a.y,aw,ad,q);hd3_yaw_ring(c,hi,b.y,bw,bd,q+8);
+   Hd3Screen q[16];hd3_yaw_ring(axes,lo,a.y,aw,ad,q);hd3_yaw_ring(axes,hi,b.y,bw,bd,q+8);
    hd3_prism_projected(p,q,main,dark,light,0);return;
   }
  }

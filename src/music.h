@@ -5,6 +5,8 @@ void music_init(void);
 void music_start(void);
 void music_stop(void);
 void music_poll(void);
+typedef enum { MUSIC_JAB, MUSIC_KICK, MUSIC_GUARD, MUSIC_COUNTER } MusicContact;
+void music_combat_contact(MusicContact contact);
 #if defined(__arm__)
 #define MUSIC_CLOCK_CODE __attribute__((section(".iwram"),long_call,target("arm")))
 #else

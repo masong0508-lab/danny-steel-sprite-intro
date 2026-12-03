@@ -2538,7 +2538,7 @@ const char *story_enemy_name(const Story *s) {
     return s->cult_stage >= CULT_RESOLVED ? post[s->cult_enemy % 3] : pre[s->cult_enemy % 3];
 }
 static void battle_start(Story *s, unsigned enemy) {
-    s->battle = BATTLE_MENU;
+    s->battle = enemy==STORY_SPAR_PARTNER?BATTLE_MENU:BATTLE_DODGE;
     s->battle_drill = STORY_DRILL_OFF;
     s->cult_enemy = (uint8_t)enemy;
     s->battle_choice = 0;
@@ -2553,21 +2553,25 @@ static void battle_finish(Story *s, int result) {
     s->battle_range=s->battle_damage=s->battle_punch=0;s->anim=0;
     s->battle_depth_ticks=s->battle_impact=0;
     s->battle_parry=s->battle_parry_cd=s->battle_guard=0;
+    s->activity_choice=0;s->prev_x=s->x;s->prev_y=s->y;
     if(s->cult_enemy==STORY_SPAR_PARTNER){
         s->battle_drill=STORY_DRILL_OFF;
         s->cult_enemy=0;
-        s->prev_x=s->x;s->prev_y=s->y;
         return;
     }
     if (result > 0) {
-        if (s->cult_stage == 0) s->cult_pre_wins |= (uint8_t)(1u << s->cult_enemy);
-        else if (s->cult_stage >= CULT_RESOLVED) s->cult_post_wins |= (uint8_t)(1u << s->cult_enemy);
-        talk(s, s->cult_stage == 0 ? D_CULT_PRE_WIN :
-             s->cult_stage >= CULT_RESOLVED ? D_CULT_POST_WIN : D_CULT_DURING_WIN);
-        s->dirty = 1;
-    } else talk(s, result == 0 ? D_CULT_RUN : D_CULT_LOSE);
+        s->last_battle_dialogue=s->cult_stage == 0 ? D_CULT_PRE_WIN :
+             s->cult_stage >= CULT_RESOLVED ? D_CULT_POST_WIN : D_CULT_DURING_WIN;
+    } else s->last_battle_dialogue=result == 0 ? D_CULT_RUN : D_CULT_LOSE;
 }
 static void battle_tick(Story *s,uint16_t keys,uint16_t pressed){
+ if(s->battle==BATTLE_STREET_FINISH){
+  s->battle_impact=(uint8_t)brawl_impact_advance(s->battle_impact);
+  if(pressed||!s->battle_impact)battle_finish(s,1);
+  else if(story_brawl_attack_ticks(s)>1u)--s->battle_punch;
+  else s->battle_punch=0;
+  return;
+ }
  if(s->battle==BATTLE_SPAR_RESULT){
   if(pressed&(1u|2u|8u))battle_finish(s,0);
   return;
@@ -2576,6 +2580,13 @@ static void battle_tick(Story *s,uint16_t keys,uint16_t pressed){
  if(!result)return;
  if(s->cult_enemy==STORY_SPAR_PARTNER && result!=2){
   s->battle=BATTLE_SPAR_RESULT;
+  return;
+ }
+ if(result==1){
+  /* Save the result at contact; the last few recoil frames accept a skip. */
+  if(s->cult_stage==0)s->cult_pre_wins|=(uint8_t)(1u<<s->cult_enemy);
+  else if(s->cult_stage>=CULT_RESOLVED)s->cult_post_wins|=(uint8_t)(1u<<s->cult_enemy);
+  s->dirty=1;s->battle_buffered_attack=0;s->battle=BATTLE_STREET_FINISH;
   return;
  }
  battle_finish(s,result==2?0:result);
@@ -3022,6 +3033,11 @@ static char nearby_actor(const Story *s){
     }
     return c;
 }
+static int rival_has_dialogue(const Story *s,char actor){
+ return !s->battle&&s->last_battle_dialogue>=D_CULT_PRE_WIN&&
+        s->last_battle_dialogue<=D_CULT_LOSE&&s->cult_enemy<CULT_ENCOUNTERS&&
+        actor=="PVQ"[s->cult_enemy];
+}
 static int shift_here(const Story *s){
  int x=20,y=11;story_world_place(&x,&y);
  return s->x==x&&s->y==y&&s->facing==story_world_facing(0u);
@@ -3078,7 +3094,7 @@ const char *story_action_hint(const Story *s){
     case 'M':return (s->flags&STORY_MUSIC)?"A STUDIO":"A DEMO";
     case 'R':return "A CANVAS";
     case 'K':return "A CLINIC";
-    case 'P':case 'V':case 'Q':return "A DUEL";
+    case 'P':case 'V':case 'Q':return rival_has_dialogue(s,actor)?"A FIGHT B TALK":"A FIGHT";
     case 'S':return "A TERMINAL";
     case 'W':return "A WITNESS";
     case 'H':return "A DOOR";
@@ -4048,6 +4064,9 @@ void story_tick(Story *s, uint16_t keys) {
             s->neighborhood_cursor=STORY_POTHEADS_WORKSHOP;
         }else if(story_workshop_at(s)>=0){
             interior_enter(s);
+        }else if(rival_has_dialogue(s,target)){
+            talk(s,s->last_battle_dialogue);
+            s->last_battle_dialogue=0;
         }
         return;
     }

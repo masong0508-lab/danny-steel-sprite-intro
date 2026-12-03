@@ -13,6 +13,7 @@ on:
       - "src/hd_world_mesh.h"
       - "src/hd_poly3d.h"
       - "src/hd_arena.c"
+      - "src/hd_fighter_motion.h"
       - "src/hd_battle_scene.c"
       - "src/hd_battle_location.h"
       - "src/story_brawl.h"

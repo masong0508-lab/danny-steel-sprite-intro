@@ -83,6 +83,17 @@ int main(void){
    assert(memcmp(upper+(y-28)*70,guarded.frame+y*HD_W+90,70)==0);
   inspect();cases++;
  }
+ /* The four visible vitality segments are also read from native scanout
+    by the controller-only fight recording. Test both depletion directions. */
+ s.battle=BATTLE_DODGE;
+ for(unsigned damage=0;damage<=4u;damage++){
+  s.battle_focus=(uint8_t)(4u-damage);s.battle_damage=(uint8_t)damage;
+  clear();hd_arena_draw(guarded.frame,&s,121);
+  for(unsigned segment=0;segment<4;segment++){
+   assert(guarded.frame[14*HD_W+8+22*segment]==(segment<4u-damage?HD_GOLD:HD_STONE_DARK));
+   assert(guarded.frame[14*HD_W+149+22*segment]==(segment>=damage?HD_RED:HD_STONE_DARK));
+  }
+ }
  assert(rival_hashes[0]!=rival_hashes[1]);
  assert(rival_hashes[0]!=rival_hashes[2]);
  assert(rival_hashes[1]!=rival_hashes[2]);

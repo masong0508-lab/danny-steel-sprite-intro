@@ -10,8 +10,16 @@ static inline unsigned story_brawl_phase(const Story *s){
 static inline unsigned story_brawl_target(const Story *s){
  return (unsigned)story_attack_lane(s,s->battle_timer/STORY_BATTLE_BEAT);
 }
+/* The same changing guard drives the rival silhouette and contact test.
+   The coach keeps the original ring opening and never adopts these guards. */
+static inline unsigned story_brawl_rival_guard(unsigned rival,unsigned phase,unsigned lane){
+ if(rival>=CULT_ENCOUNTERS||phase<10u||phase>=25u)return 0;
+ return ((rival+(lane==2u)+(phase>=18u))&1u)?BRAWL_GUARD_LOW:BRAWL_GUARD_HIGH;
+}
 static inline int story_brawl_open(const Story *s){
- return story_brawl_phase(s)<STORY_BRAWL_OPEN_TICKS;
+ unsigned phase=story_brawl_phase(s);
+ return s->cult_enemy==STORY_SPAR_PARTNER?phase<STORY_BRAWL_OPEN_TICKS:
+        !story_brawl_rival_guard(s->cult_enemy,phase,story_brawl_target(s));
 }
 static inline int story_brawl_x(const Story *s){
  return brawl_lateral(s->battle_lane,s->anim);
@@ -33,6 +41,7 @@ static inline void story_brawl_reset_round(Story *s){
  s->battle_depth_ticks=s->battle_impact=0;
  s->battle_damage=0;s->battle_punch=0;
  s->battle_guard=(uint8_t)(s->battle_choice==1u);
+ s->activity_choice=0;
  s->battle_parry=s->battle_parry_cd=0;
 }
 /* Return 1 = duel victory or drill complete, -1 = lost focus, 2 = safe exit. */
@@ -53,7 +62,15 @@ static inline int story_brawl_step_keys(Story *s,uint16_t keys,uint16_t pressed)
   return 0;
  }
  if(pressed&START)return 2;
+ int street=s->cult_enemy!=STORY_SPAR_PARTNER;
+ if(street&&(pressed&R)){
+  s->battle_choice^=1u;
+  s->battle_guard=(uint8_t)(s->battle_choice==1u&&!s->battle_guard_spent);
+ }
  int link=(pressed&L)&&story_brawl_can_link(s);
+ unsigned attack=pressed&(B|L);
+ if(street&&attack&&!link&&story_brawl_attack_ticks(s)&&story_brawl_attack_ticks(s)<=4u)
+  s->battle_buffered_attack=(attack&L)?2u:1u;
  s->battle_impact=(uint8_t)brawl_impact_advance(s->battle_impact);
  unsigned old_lane=s->battle_lane;
  if(s->anim&15u)--s->anim;
@@ -74,34 +91,48 @@ static inline int story_brawl_step_keys(Story *s,uint16_t keys,uint16_t pressed)
  if(s->battle_parry_cd)--s->battle_parry_cd;
  if(story_brawl_attack_ticks(s)>1u)--s->battle_punch;
  else s->battle_punch=0;
+ if(!attack&&!s->battle_punch&&s->battle_buffered_attack)
+  attack=s->battle_buffered_attack==2u?L:B;
  if((pressed&A)&&!s->battle_parry_cd){
   s->battle_parry=(uint8_t)(s->battle_choice==0u?STORY_FACTS_PARRY_TICKS:STORY_CARE_PARRY_TICKS);
   s->battle_parry_cd=(uint8_t)(s->battle_choice==0u?STORY_FACTS_PARRY_COOLDOWN:STORY_CARE_PARRY_COOLDOWN);
-  s->battle_punch=0;
- }else if((pressed&(B|L))&&(!s->battle_punch||link)&&!s->battle_parry){
-  if(pressed&L){
+  s->battle_punch=0;s->battle_buffered_attack=0;
+ }else if(attack&&(!s->battle_punch||link)&&!s->battle_parry){
+  s->battle_buffered_attack=0;
+  if(attack&L){
    unsigned leg=(s->battle_damage&1u)?STORY_BRAWL_LEFT_LEG_FLAG:0u;
    s->battle_punch=(uint8_t)(STORY_BRAWL_KICK_FLAG|STORY_BRAWL_KICK_TICKS|leg|
                             (link?STORY_BRAWL_LINK_FLAG:0u));
   }else s->battle_punch=STORY_BRAWL_PUNCH_TICKS;
  }
- /* Contact occurs once at full extension. A closed or distant target
-    cannot be hit by repeatedly pressing the attack button. */
+ /* Contact occurs once at full extension. On the street, strike around
+    the rival's guard or catch it from the side while still in reach. */
  int kick=story_brawl_is_kick(s),linked=s->battle_punch&STORY_BRAWL_LINK_FLAG;
  if(story_brawl_attack_ticks(s)==(kick?STORY_BRAWL_KICK_CONTACT:STORY_BRAWL_CONTACT_TICK)&&
     (kick?brawl_kick_reaches(story_brawl_x(s),story_brawl_z(s)):
           brawl_punch_reaches(story_brawl_x(s),story_brawl_z(s)))&&
-    (story_brawl_open(s)||linked)&&s->battle_damage<STORY_BRAWL_HP){
-  ++s->battle_damage;
-  s->battle_impact=(uint8_t)brawl_impact(linked?BRAWL_LINK_HIT:BRAWL_HIT);
-  if(linked&&s->battle_drill==STORY_DRILL_LINK&&s->cult_enemy==STORY_SPAR_PARTNER){
-   s->battle_drill=STORY_DRILL_COMPLETE;
-   return 1;
+    (street||story_brawl_open(s)||linked)&&s->battle_damage<STORY_BRAWL_HP){
+  unsigned guard=story_brawl_rival_guard(s->cult_enemy,story_brawl_phase(s),story_brawl_target(s));
+  if(!linked&&guard==(kick?BRAWL_GUARD_LOW:BRAWL_GUARD_HIGH)&&brawl_overlap(story_brawl_x(s),0,11)){
+   s->battle_impact=(uint8_t)brawl_impact(BRAWL_DEFLECT);
+   if(!s->battle_range){
+    /* Reverse an approach at its current depth; stationary button presses
+       cannot close the distance after the rival pushes the strike away. */
+    s->battle_depth_ticks=(uint8_t)(BRAWL_DEPTH_TICKS-s->battle_depth_ticks);
+    s->battle_range=1;
+   }
+  }else{
+   ++s->battle_damage;
+   s->battle_impact=(uint8_t)brawl_impact(linked?BRAWL_LINK_HIT:BRAWL_HIT);
+   if(linked&&!street&&s->battle_drill==STORY_DRILL_LINK){
+    s->battle_drill=STORY_DRILL_COMPLETE;
+    return 1;
+   }
   }
  }
- if(s->battle_damage>=STORY_BRAWL_HP)goto round_won;
+ if(s->battle_damage>=STORY_BRAWL_HP){if(street)++s->battle_timer;goto round_won;}
  ++s->battle_timer;
- if(s->battle_timer%STORY_BATTLE_BEAT==0){
+ if(s->battle_timer%STORY_BATTLE_BEAT==0&&(!street||!brawl_rival_staggered(s->battle_impact))){
   unsigned beat=s->battle_timer/STORY_BATTLE_BEAT-1u;
   if(brawl_strike_reaches(story_brawl_x(s),story_brawl_z(s),
                           (unsigned)story_attack_lane(s,(int)beat))){
@@ -112,6 +143,7 @@ static inline int story_brawl_step_keys(Story *s,uint16_t keys,uint16_t pressed)
     if(s->battle_choice==0u&&s->battle_focus<4u)++s->battle_focus;
    }else if(s->battle_guard){
     s->battle_guard=0;s->battle_impact=(uint8_t)brawl_impact(BRAWL_BLOCK);
+    if(street)s->battle_guard_spent=1;
    }else if(s->battle_focus){
     --s->battle_focus;s->battle_impact=(uint8_t)brawl_impact(BRAWL_HURT);
    }
@@ -123,6 +155,12 @@ static inline int story_brawl_step_keys(Story *s,uint16_t keys,uint16_t pressed)
  return 0;
  round_won:
  if(++s->battle_progress>=2u)return 1;
+ if(street){
+  s->battle_damage=0;s->battle_guard_spent=0;
+  s->battle_guard=(uint8_t)(s->battle_choice==1u);
+  if(s->battle_timer>=STORY_BATTLE_BEAT*STORY_BATTLE_STRIKES)s->battle_timer=0;
+  return 0;
+ }
  s->battle=BATTLE_MENU;s->battle_choice=0;
  story_brawl_reset_round(s);
  return 0;

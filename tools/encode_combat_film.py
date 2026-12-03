@@ -38,6 +38,10 @@ def street_capture(args, log):
                          "need at least 300 and maximum gap 2")
     segments = []
     for rival, name in enumerate(RIVALS):
+        location = re.search(r"^Active street bout " + re.escape(name.upper()) +
+                             r" \(world (\d+), tile (\d+),(\d+) facing (\d+)\)", log, re.MULTILINE)
+        if not location:
+            raise ValueError(f"missing cartridge location for {name}")
         segment = [r for r in rows if r["rival"] == rival]
         if not segment or any(b["video_frame"] != a["video_frame"] + 1 or
                               b["film_frame"] != a["film_frame"] + 1
@@ -64,7 +68,8 @@ def street_capture(args, log):
             shutil.copyfile(args.capture / f"bout-{index:03}.png", path)
             pictures[attack] = {"file": path.name, "film_frame": index, "sha256": sha256(path)}
         segments.append({
-            "rival": name, "first_film_frame": segment[0]["film_frame"],
+            "rival": name, "world_seed": int(location[1]), "tile": [int(location[2]), int(location[3])],
+            "facing": int(location[4]), "first_film_frame": segment[0]["film_frame"],
             "first_emulator_frame": segment[0]["video_frame"],
             "last_emulator_frame": segment[-1]["video_frame"], "native_frames": len(segment),
             "flips": len(flips), "displayed_pages_per_second": float(VIDEO_HZ * len(flips) / len(segment)),
@@ -84,26 +89,25 @@ def street_capture(args, log):
     }
 
 
-def park_capture(capture):
+def continuous_capture(capture, prefix, cues, description):
     with (capture / "frames.csv").open(newline="") as stream:
         rows = list(csv.DictReader(stream))
-    film = [r for r in rows if r["capture"].startswith("park-frame-")]
+    film = [r for r in rows if r["capture"].startswith(f"{prefix}-frame-")]
     if not film:
-        raise ValueError("no continuous Park Coach recording")
+        raise ValueError(f"no continuous {prefix} recording")
     first = int(film[0]["video_frame"])
-    if any(r["capture"] != f"park-frame-{i:04}" or int(r["video_frame"]) != first + i
+    if any(r["capture"] != f"{prefix}-frame-{i:04}" or int(r["video_frame"]) != first + i
            or int(r["dropped"]) != 0 for i, r in enumerate(film)):
-        raise ValueError("missing native scanout or dropped input in Park Coach recording")
+        raise ValueError(f"missing native scanout or dropped input in {prefix} recording")
     markers = {r["capture"]: int(r["video_frame"]) - first for r in rows
-               if r["capture"].startswith("spar-") and first <= int(r["video_frame"]) < first + len(film)}
-    for moment in ("spar-check-in", "spar-menu", "spar-bout", "spar-result", "spar-return",
-                   "spar-drill", "spar-drill-complete"):
+               if r["capture"] in cues and first <= int(r["video_frame"]) < first + len(film)}
+    for moment in cues:
         if moment not in markers:
-            raise ValueError(f"Park Coach film omitted {moment}")
-    return "park-frame-%04d.png", len(film), {
+            raise ValueError(f"{prefix} film omitted {moment}")
+    return f"{prefix}-frame-%04d.png", len(film), {
         "frame_observations_sha256": sha256(capture / "frames.csv"),
         "first_emulator_frame": first, "last_emulator_frame": first + len(film) - 1,
-        "cuts": "One uninterrupted visit from outdoor check-in through the spar and coach drill.",
+        "cuts": description,
         "markers": markers,
     }
 
@@ -113,7 +117,9 @@ def main():
     for argument in ("capture", "rom", "elf", "log", "output"):
         parser.add_argument(argument, type=Path)
     parser.add_argument("--source", required=True, help="full source commit")
-    parser.add_argument("--park", action="store_true", help="encode the continuous optional ring visit")
+    mode = parser.add_mutually_exclusive_group()
+    mode.add_argument("--park", action="store_true", help="encode the continuous optional ring visit")
+    mode.add_argument("--quick", action="store_true", help="encode the continuous full street encounter")
     parser.add_argument("--enforce-cadence", action="store_true",
                         help="apply cartridge release floors to the separately measured street windows")
     args = parser.parse_args()
@@ -131,8 +137,23 @@ def main():
         if zlib.crc32(path.read_bytes()) != int(crc, 16):
             raise ValueError(f"capture checksum disagrees with {path.name}")
     if args.park:
-        pattern, count, detail = park_capture(args.capture)
+        pattern, count, detail = continuous_capture(args.capture, "park",
+            ("spar-check-in", "spar-menu", "spar-bout", "spar-result", "spar-return",
+             "spar-drill", "spar-drill-complete"),
+            "One uninterrupted visit from outdoor check-in through the spar and coach drill.")
+        ring = re.search(r"^Park ring movement and out-of-range attacks: 300 frames, (\d+) displayed pages, "
+                         r"[\d.]+ pages/s, longest complete gap (\d+),", log, re.MULTILINE)
+        if not ring or (args.enforce_cadence and (int(ring[1]) < 150 or int(ring[2]) > 2)):
+            raise ValueError("moving ring capture must show 150 flips per 300 frames with maximum gap 2")
+        detail["ring_movement"] = {"native_frames": 300, "flips": int(ring[1]),
+                                   "max_complete_flip_gap": int(ring[2])}
         basename = "park-coach"
+    elif args.quick:
+        pattern, count, detail = continuous_capture(args.capture, "quick",
+            ("quick-approach", "quick-start", "quick-stance", "quick-deflect", "quick-link",
+             "quick-round-two", "quick-finish", "quick-result", "quick-conversation"),
+            "One uninterrupted street visit from approaching Badge Lord through the two-round result.")
+        basename = "street-quick-start"
     else:
         pattern, count, detail = street_capture(args, log)
         basename = "combat-bouts"

@@ -53,7 +53,7 @@ static unsigned billboard(const SceneBillboard *item,const HdBattleLocation *at,
   s->project_style=k<5u?0:(STORY_STYLE_ART_WARM|STORY_STYLE_SONG_SOFT);
   s->rescue_stage=kind=='F'&&k?STORY_RESCUE_MISSING:STORY_RESCUE_NONE;
   memset(canvas,255,sizeof canvas);
-  draw_billboard(canvas,item,0,s,at->facing);
+  draw_billboard(canvas,item,0,s,hd_battle_heading(at));
   for(unsigned x=0;x<HD_W;x++){
    if(!wall_type[x]||wall_depth[x]>=item->depth)continue;
    unsigned bottom=79u+wall_half_height[wall_depth[x]>>5];
@@ -66,7 +66,8 @@ static unsigned billboard(const SceneBillboard *item,const HdBattleLocation *at,
 }
 static unsigned scene(Story *s,const HdBattleLocation *at,unsigned pose){
  uint32_t record[5+MAX_VISIBLE_BILLBOARDS];
- int side=((int)pose-HD_BATTLE_CENTER)*8,cx=at->x+side*at->rx,cy=at->y+side*at->ry;
+ HdBattleLocation camera=hd_battle_pose(*at,pose);
+ int cx=camera.x,cy=camera.y;
  memset(canvas,255,sizeof canvas);wall_cache_valid=0;
  cast_walls(canvas,cx,cy,at->fx,at->fy,at->rx,at->ry);
  floor_render(canvas,s,cx,cy,at->fx,at->fy,at->rx,at->ry,0);
@@ -90,7 +91,7 @@ static unsigned scene(Story *s,const HdBattleLocation *at,unsigned pose){
  for(unsigned i=0;i<count;i++){
   /* A future parcel with a foreground billboard uses the live renderer,
      which can restore a prop between fighters. */
-  if(visible[i].depth<=HD_BATTLE_BACK)return 0;
+  if(visible[i].depth<HD_BATTLE_MAX_FIGHTER_DEPTH)return 0;
   record[5+i]=billboard(visible+i,at,s);
  }
  return intern(record,(5u+count)*4u);

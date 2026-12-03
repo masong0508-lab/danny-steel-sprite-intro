@@ -1,4 +1,5 @@
 #include "story.h"
+#include "story_brawl.h"
 #include "hd_canvas.h"
 #include <assert.h>
 #include <stdint.h>
@@ -9,7 +10,11 @@ static void press(Story *s,unsigned key){story_tick(s,0);story_tick(s,(uint16_t)
 static struct {uint8_t before[24],p[HD_BYTES],after[24];} frame;
 static uint32_t render(Story *s,unsigned ticks){
  memset(&frame,0xA1,sizeof frame);
- hd_arena_draw(frame.p,s,ticks);
+ if(s->cult_enemy==STORY_SPAR_PARTNER)hd_arena_draw(frame.p,s,ticks);
+ else{
+  memset(frame.p,HD_ROAD,sizeof frame.p);
+  hd_arena_fighters_draw(frame.p,s,ticks,1);
+ }
  uint32_t hash=2166136261u;
  for(unsigned i=0;i<HD_BYTES;i++){
   assert(frame.p[i]>=32u&&frame.p[i]<64u);
@@ -57,21 +62,115 @@ static void verify_tactics(void){
  s.battle_lane=(uint8_t)story_attack_lane(&s,0);s.battle_parry=2u;
  story_tick(&s,0u);assert(s.battle_focus==4u);
  s.battle_choice=1u;s.battle_guard=1u;s.battle_focus=3u;
- s.battle_parry=0u;s.battle_timer=STORY_BATTLE_BEAT-1u;
+ s.battle_parry=0u;s.battle_impact=0;s.battle_timer=STORY_BATTLE_BEAT-1u;
  s.battle_lane=(uint8_t)story_attack_lane(&s,0);
  story_tick(&s,0u);
  assert(!s.battle_guard&&s.battle_focus==3u);
  assert(sizeof(Story)<64u);
 }
+static void final_followthrough(void){
+ for(unsigned skip=0;skip<2u;skip++){
+  Story s={.battle=BATTLE_DODGE,.battle_progress=1,.battle_focus=4,.battle_lane=1,
+           .battle_damage=STORY_BRAWL_HP-1u,.battle_punch=STORY_BRAWL_CONTACT_TICK+1u};
+  story_tick(&s,0);
+  assert(s.battle==BATTLE_STREET_FINISH&&s.cult_pre_wins==1u&&s.dirty);
+  assert(s.battle_progress==2u&&s.battle_damage==STORY_BRAWL_HP);
+  s.dirty=0; /* simulates the immediate cartridge save on contact */
+  for(unsigned ticks=1;ticks<=BRAWL_IMPACT_TICKS&&s.battle;ticks++){
+   story_tick(&s,skip?8u:0u);
+   assert(s.cult_pre_wins==1u&&s.battle_focus==4u&&!s.dirty&&!s.dialogue);
+   assert((s.battle==BATTLE_STREET_FINISH)==(!skip&&ticks<BRAWL_IMPACT_TICKS));
+  }
+  assert(!s.battle&&!s.paused&&s.battle_progress==2u);
+ }
+}
+static Story street_strike(unsigned phase,unsigned key,int flank){
+ unsigned travel=key==2u?4u:8u;
+ Story s={.battle=BATTLE_DODGE,.battle_focus=4,.battle_lane=1,
+          .battle_timer=(uint8_t)(phase-travel)};
+ story_tick(&s,(uint16_t)key);
+ for(unsigned tick=0;tick<travel;tick++)
+  story_tick(&s,(uint16_t)(flank&&tick==travel-4u?16u:0u));
+ return s;
+}
+static void street_guards(void){
+ Story high_jab=street_strike(12u,2u,0),high_kick=street_strike(12u,512u,0);
+ Story low_jab=street_strike(20u,2u,0),low_kick=street_strike(20u,512u,0);
+ Story flank=street_strike(12u,2u,1),windup=street_strike(26u,2u,0);
+ assert(!high_jab.battle_damage&&high_kick.battle_damage==1);
+ assert(low_jab.battle_damage==1&&!low_kick.battle_damage);
+ assert(brawl_impact_kind(high_jab.battle_impact)==BRAWL_DEFLECT);
+ assert(brawl_impact_kind(low_kick.battle_impact)==BRAWL_DEFLECT);
+ assert(story_brawl_x(&flank)>=12&&flank.battle_damage==1);
+ assert(windup.battle_damage==1);
+}
+static void strike_after_recoil(void){
+ /* Badge's first strike is straight ahead. Test every possible remaining
+    reaction tick and an actual last-frame jab at the same point of contact. */
+ for(unsigned age=0;age<=BRAWL_IMPACT_TICKS;age++){
+  Story s={.battle=BATTLE_DODGE,.cult_enemy=1,.battle_focus=4,.battle_lane=1,
+           .battle_timer=STORY_BATTLE_BEAT-1};
+  s.battle_punch=age?0u:STORY_BRAWL_CONTACT_TICK+1u;
+  if(age)s.battle_impact=(uint8_t)(brawl_impact(BRAWL_HIT)-(age-1u));
+  story_tick(&s,0);
+  assert(s.battle_focus==(age<BRAWL_IMPACT_TICKS?4u:3u));
+  if(!age)assert(s.battle_damage==1u);
+ }
+}
+static void buffer_window(void){
+ for(unsigned remaining=2;remaining<=5u;remaining++){
+  Story s={.battle=BATTLE_DODGE,.battle_focus=4,.battle_lane=0};
+  story_tick(&s,2u);
+  while(story_brawl_attack_ticks(&s)>remaining)story_tick(&s,0);
+  story_tick(&s,512u); /* out of range, so no jab hit can trigger a link */
+  for(unsigned i=1;i<remaining;i++)story_tick(&s,512u);
+  if(remaining>4u)assert(!s.battle_punch);
+  else assert(story_brawl_is_kick(&s)&&story_brawl_attack_ticks(&s)==18u);
+  for(unsigned i=0;i<24u;i++)story_tick(&s,512u);
+  assert(!s.battle_punch); /* continuing to hold never queues another kick */
+ }
+}
+static void successive_street_attacks(void){
+ for(unsigned kick=0;kick<2; ++kick){
+  unsigned key=kick?512u:2u;
+  unsigned length=kick?STORY_BRAWL_KICK_TICKS:STORY_BRAWL_PUNCH_TICKS;
+  unsigned travel=kick?8u:4u;
+  Story s={.battle=BATTLE_DODGE,.battle_focus=4,.battle_lane=1,.battle_timer=kick?0:2};
+  story_tick(&s,(uint16_t)key);
+  for(unsigned i=1;i<length;i++)story_tick(&s,0);
+  assert(s.battle_damage==1u);
+  story_tick(&s,(uint16_t)key);
+  for(unsigned i=0;i<travel;i++)story_tick(&s,0);
+  assert(s.battle_damage==2u&&brawl_impact_kind(s.battle_impact)==BRAWL_HIT);
+ }
+}
+static void guard_pushback(void){
+ for(unsigned rival=0;rival<CULT_ENCOUNTERS;rival++)for(unsigned kick=0;kick<2; ++kick){
+  Story s={.battle=BATTLE_DODGE,.battle_focus=4,.battle_lane=1,.cult_enemy=(uint8_t)rival};
+  for(unsigned tick=0;tick<360u;tick++)story_tick(&s,(uint16_t)((tick&1u)?0u:kick?512u:2u));
+  assert(s.battle==BATTLE_DODGE && story_brawl_z(&s)==BRAWL_FAR);
+  unsigned damage=s.battle_damage,progress=s.battle_progress;
+  for(unsigned tick=0;tick<60u;tick++)story_tick(&s,(uint16_t)((tick&1u)?0u:2u));
+  assert(s.battle_damage==damage && s.battle_progress==progress);
+  for(unsigned tick=0;tick<=BRAWL_DEPTH_TICKS;tick++)story_tick(&s,64u);
+  assert(story_brawl_z(&s)==BRAWL_CLOSE);
+ }
+}
 int main(void){
+ street_guards();
+ buffer_window();
+ successive_street_attacks();
+ guard_pushback();
+ strike_after_recoil();
+ final_followthrough();
  verify_tactics();
  Story s;story_new(&s,0);s.dialogue=0;s.x=2;s.y=7;s.facing=0;
- press(&s,1);assert(s.battle==BATTLE_MENU&&s.battle_focus==4);
+ press(&s,1);assert(s.battle==BATTLE_DODGE&&s.battle_focus==4);
  assert(STORY_BATTLE_BEAT==30u&&STORY_BATTLE_PARRY>=10u);
- uint32_t menu0=render(&s,0);
- press(&s,16);assert(s.battle_choice==1u); /* CARE shields one hit. */
- uint32_t menu_care=render(&s,0);assert(menu0!=menu_care);
- press(&s,1);assert(s.battle==BATTLE_DODGE&&s.battle_guard==1u);
+ uint32_t facts_pose=render(&s,0);
+ press(&s,256);assert(s.battle_choice==1u); /* CARE shields one hit. */
+ assert(facts_pose!=render(&s,0));
+ assert(s.battle==BATTLE_DODGE&&s.battle_guard==1u);
  /* press() also delivers a release tick; start this exact beat at zero. */
  s.battle_timer=0;
  s.battle_lane=(uint8_t)story_attack_lane(&s,0);
@@ -83,6 +182,7 @@ int main(void){
  uint32_t telegraph=render(&s,STORY_BATTLE_BEAT-1u);
  story_tick(&s,0); /* The first paper hits, the CARE shield absorbs it. */
  assert(s.battle_focus==4u&&!s.battle_guard);
+ press(&s,256);press(&s,256);assert(s.battle_choice==1u&&!s.battle_guard);
  assert(telegraph!=render(&s,STORY_BATTLE_BEAT));
  /* The next lane is the one drawn by the shared attack function. A timed
     parry protects it. Merely holding A does not sustain the parry. */
@@ -97,7 +197,7 @@ int main(void){
  /* With guard/parry both absent, standing in the warned lane loses one. */
  s.battle_timer=(uint8_t)(STORY_BATTLE_BEAT*3u-1u);
  s.battle_lane=(uint8_t)story_attack_lane(&s,2);
- s.battle_parry=0;s.battle_guard=0;
+ s.battle_parry=0;s.battle_guard=0;s.battle_impact=0;
  story_tick(&s,0);
  assert(s.battle_focus==3u);
  /* Merely surviving a complete enemy attack cycle cannot win. */
@@ -112,10 +212,12 @@ int main(void){
  s.battle_damage=STORY_BRAWL_HP-1u;
  story_tick(&s,2u);
  for(unsigned i=0;i<STORY_BRAWL_PUNCH_TICKS-STORY_BRAWL_CONTACT_TICK;i++)story_tick(&s,0u);
- assert(s.battle==BATTLE_MENU&&s.battle_progress==1u);
+ assert(s.battle==BATTLE_DODGE&&s.battle_progress==1u&&s.battle_guard);
+ assert(s.battle_punch==STORY_BRAWL_CONTACT_TICK&&s.battle_damage==0u);
  /* Nonviolent exit stays an explicit, nonpunishing option. */
- press(&s,2);
- assert(s.battle==BATTLE_NONE && s.dialogue);
- puts("combat: original parry windows, guard, active contact wins, two rounds and safe exit OK");
+ press(&s,8);
+ assert(s.battle==BATTLE_NONE && !s.dialogue);
+ press(&s,2);assert(s.dialogue);
+ puts("Street duel: live stances, guard heights and spacing, buffered attacks, eight-tick recoil, seamless rounds, saved win and optional dialogue OK");
  return 0;
 }

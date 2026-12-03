@@ -22,6 +22,16 @@ int main(void){
  assert(music_get_cue()==MUSIC_CUE_STREETS);
  for(int i=0;i<40 && music_get_cue()!=MUSIC_CUE_ORCHARD;i++)advance();
  assert(music_get_cue()==MUSIC_CUE_ORCHARD);
+ unsigned lead=REG_SND1FREQ,bass=REG_SND3FREQ;
+ music_combat_contact(MUSIC_JAB);
+ unsigned jab=REG_SND4FREQ;
+ assert(jab==0xc054u&&REG_SND4CNT==(11u<<12|1u<<8|54u));
+ music_combat_contact(MUSIC_KICK);
+ assert(REG_SND4FREQ!=jab&&REG_SND4CNT==(14u<<12|1u<<8|46u));
+ music_combat_contact(MUSIC_GUARD);
+ assert(REG_SND4FREQ==0xc028u);
+ music_combat_contact(MUSIC_COUNTER);
+ assert(REG_SND4FREQ==0xc063u&&REG_SND1FREQ==lead&&REG_SND3FREQ==bass);
  for(int i=0;i<30;i++)advance();
  music_set_cue(MUSIC_CUE_CLINIC);
  for(int i=0;i<40 && music_get_cue()!=MUSIC_CUE_CLINIC;i++)advance();

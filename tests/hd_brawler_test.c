@@ -1,6 +1,7 @@
 #include "hd_canvas.h"
 #include "story_brawl.h"
 #include "hd_poly3d.h"
+#include "hd_fighter_motion.h"
 #include <assert.h>
 #include <stdio.h>
 #include <string.h>
@@ -39,22 +40,30 @@ static void projection(void){
  hd3_solid(shot.p,c,(Hd3){-110,0,100},(Hd3){-100,100,130},16,12,20,10,HD_RED,HD_RED_SHADE,HD_BRICK_LIT);
  for(unsigned i=0;i<32u;i++)assert(shot.pre[i]==0xa5&&shot.post[i]==0xa5);
 }
-static void hit_case(unsigned range,unsigned lane,unsigned timer,unsigned want){
+static void hit_case(unsigned range,unsigned lane,unsigned timer,unsigned want,unsigned impact,unsigned rival){
  Story s;story_new(&s,0);
  s.dialogue=0;s.cinema=CINE_NONE;s.battle=BATTLE_DODGE;
  s.battle_focus=4;s.battle_choice=0;s.battle_lane=(uint8_t)lane;
  s.battle_range=(uint8_t)range;s.battle_timer=(uint8_t)timer;
+ s.cult_enemy=(uint8_t)rival;
  s.battle_damage=s.battle_punch=s.battle_parry=s.battle_parry_cd=s.battle_guard=0;
  s.old_keys=0;
  story_tick(&s,2u);
  assert(s.battle_punch==STORY_BRAWL_PUNCH_TICKS);
  for(unsigned i=0;i<STORY_BRAWL_PUNCH_TICKS-STORY_BRAWL_CONTACT_TICK;i++)story_tick(&s,0u);
  assert(s.battle_damage==want);
- assert(brawl_impact_kind(s.battle_impact)==(want?BRAWL_HIT:0u));
+ assert(brawl_impact_kind(s.battle_impact)==impact);
  for(unsigned i=0;i<3u;i++)story_tick(&s,0u);
  assert(s.battle_damage==want);
 }
 int main(void){
+ /* Static body proportions feed a tilted neck prism. Check every build:
+    a wrapped height previously put the tallest two heads below the floor. */
+ for(unsigned i=0;i<sizeof fighter_builds/sizeof fighter_builds[0];i++){
+  const FighterBuild *b=&fighter_builds[i];
+  assert(b->hip>=30&&b->hip<=65&&b->chest>=b->hip+30&&b->chest<=b->hip+60);
+  assert(b->head>=b->chest+24&&b->head<=b->chest+48&&b->head-23>=b->chest);
+ }
  projection();
  /* A sidestep must traverse the intermediate positions, then settle. */
  { Story m={0};m.battle=BATTLE_DODGE;m.battle_focus=4;m.battle_lane=1;
@@ -86,17 +95,19 @@ int main(void){
   for(unsigned i=0;i<=16u;i++)story_tick(&m,16u);
   assert(m.battle_lane==2&&story_brawl_x(&m)==44);
  }
- hit_case(0,1,0,1); /* centered and in reach, open */
- hit_case(1,1,0,0); /* out of reach */
- hit_case(0,0,0,0); /* sidestepped */
- hit_case(0,1,15,0); /* closed */
+ hit_case(0,1,0,1,BRAWL_HIT,0); /* centered and in reach */
+ hit_case(1,1,0,0,0,0); /* out of reach */
+ hit_case(0,0,0,0,0,0); /* sidestepped */
+ hit_case(0,1,8,0,BRAWL_DEFLECT,0); /* jab into the high street guard */
+ hit_case(0,1,15,1,BRAWL_HIT,0); /* jab over the low guard, formerly closed */
+ hit_case(0,1,15,0,0,STORY_SPAR_PARTNER); /* closed sporting window */
  Story s;story_new(&s,0);s.dialogue=0;s.cinema=CINE_NONE;
  s.battle=BATTLE_DODGE;s.battle_focus=4;s.battle_lane=1;s.battle_range=1;
  s.battle_timer=s.battle_damage=s.battle_punch=s.battle_parry=0;s.old_keys=0;
  for(unsigned i=0;i<480u;i++)story_tick(&s,0u);
  assert(s.battle==BATTLE_DODGE&&!s.battle_progress&&!s.battle_damage&&s.battle_focus==4u);
  /* Controller exit from an active bout, not just the tactics menu. */
- story_tick(&s,8u);assert(!s.battle&&s.dialogue);
+ story_tick(&s,8u);assert(!s.battle&&!s.dialogue);
  unsigned cases=0;
  for(unsigned rival=0;rival<3;rival++)for(unsigned lane=0;lane<3;lane++)
   for(unsigned range=0;range<2;range++)for(unsigned t=0;t<120;t+=3)

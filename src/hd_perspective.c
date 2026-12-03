@@ -1387,7 +1387,7 @@ unsigned hd_debug_battle_room_hits(void){return battle_room_hits;}
 static unsigned battle_city(uint8_t *p,const Story *s,const HdBattleLocation *at,
                             int cx,int cy,unsigned tick){
  wall_cache_valid=0;
- set_sky(p,tick,(int)at->facing,cx,cy);
+ set_sky(p,tick,(int)hd_battle_heading(at),cx,cy);
  city_land_horizon(p,s,cx,cy,at->fx,at->fy,at->rx,at->ry);
  cast_walls(p,cx,cy,at->fx,at->fy,at->rx,at->ry);
  floor_render(p,s,cx,cy,at->fx,at->fy,at->rx,at->ry,tick);
@@ -1409,15 +1409,11 @@ unsigned hd_debug_battle_patch_bytes(unsigned pose){return 4u*floor_revisit.batt
 static void battle_paint_view(uint8_t *p,const Story *s,const HdBattleLocation *at,
                               unsigned pose){
  HdBattleViews *views=&floor_revisit.battle;
- int side=((int)pose-HD_BATTLE_CENTER)*8;
- int cx=at->x+at->rx*side,cy=at->y+at->ry*side;
- unsigned count=battle_city(p,s,at,cx,cy,views->entry_tick);
- /* Grid centres are 256 apart. Only Danny's own tile at depth 112
-    can project a prop in front of either fighter (maximum depth 368).
-    Its neighbours across the street are beyond the screen bounds. */
+ HdBattleLocation camera=hd_battle_pose(*at,pose);
+ unsigned count=battle_city(p,s,at,camera.x,camera.y,views->entry_tick);
  views->near[pose].kind=0;
  for(unsigned i=0;i<count;i++)
-  if(visible[i].depth==HD_BATTLE_BACK)views->near[pose]=visible[i];
+  if(visible[i].depth<HD_BATTLE_MAX_FIGHTER_DEPTH)views->near[pose]=visible[i];
  unsigned nearest=UINT16_MAX;
  for(unsigned i=0;i<WALL_RAYS;i++){
   unsigned x=i?ray_end[i-1u]:0u;
@@ -1442,8 +1438,8 @@ static int street_bank_view(uint8_t *p,const Story *s,const HdBattleLocation *at
  if(!hd_street_bank[index])return 0;
  const uint32_t *view=street_data(hd_street_bank[index]);
  HdBattleViews *views=&floor_revisit.battle;
- int side=((int)pose-HD_BATTLE_CENTER)*8;
- set_sky(p,views->entry_tick,(int)at->facing,at->x+at->rx*side,at->y+at->ry*side);
+ HdBattleLocation camera=hd_battle_pose(*at,pose);
+ set_sky(p,views->entry_tick,(int)hd_battle_heading(at),camera.x,camera.y);
  street_spans(p,street_data(view[0]));
  const uint32_t *water=street_data(view[1]);
  for(unsigned n=*water++;n;n--){
@@ -1463,11 +1459,11 @@ static int street_bank_view(uint8_t *p,const Story *s,const HdBattleLocation *at
  return 1;
 }
 #endif
-static int battle_environment(uint8_t *p,const Story *s,unsigned tick,int hud){
+static int battle_environment(uint8_t *p,const Story *s,unsigned tick){
  HdBattleLocation at;
  if(s->cult_enemy==STORY_SPAR_PARTNER){hd_battle_environment_release();return 0;}
  /* Unplaced/legacy battle states still use their saved map location. */
- if(!hd_battle_location(s,&at))at=hd_battle_origin(s,s->facing,0);
+ if(!hd_battle_location(s,&at))at=hd_battle_saved_origin(s);
  HdBattleViews *views=&floor_revisit.battle;
  unsigned key=(unsigned)s->cult_enemy|((unsigned)s->slot<<2)|
    ((unsigned)s->terrain_style<<3)|((unsigned)hd_mara_absent(s)<<11)|
@@ -1488,9 +1484,8 @@ static int battle_environment(uint8_t *p,const Story *s,unsigned tick,int hud){
  battle_story=s;
 #if defined(DANNY_STREET_CACHE)
  if(fresh||views->active!=pose){
-  if(street_bank_view(p,s,&at,pose)){
+  if(street_bank_view((uint8_t *)background.pixels,s,&at,pose)){
    views->active=pose;
-   hd_background_copy(background.pixels,p);
    return 1;
   }
  }
@@ -1522,26 +1517,37 @@ static int battle_environment(uint8_t *p,const Story *s,unsigned tick,int hud){
    }
   }
  }
- if(!fresh||pose!=HD_BATTLE_CENTER){
-  /* The final HUD completely owns both outer strips. Standalone world
-     captures request the full canvas, including those same rows. */
-  if(hud)hd_render_copy(p+25*HD_W,(const uint8_t *)background.pixels+25*HD_W,111*HD_W);
-  else hd_background_copy(p,background.pixels);
 #if !defined(__arm__)
-  ++battle_room_hits;
+ if(!fresh||pose!=HD_BATTLE_CENTER)++battle_room_hits;
 #endif
- }
  return 1;
+}
+/* Shared optical framing. The camera moves the picture upward by a
+   fixed number of scanlines, including skyline, actors, and wall caps.
+   The raw city snapshot is retained for subsequent depth restoration. */
+static void battle_present(uint8_t *p,int hud){
+ const uint8_t *raw=(const uint8_t *)background.pixels;
+ unsigned first=hud?20u:0u,last=hud?140u:HD_H-HD_BATTLE_CROP;
+ hd_render_copy(p+first*HD_W,raw+(first+HD_BATTLE_CROP)*HD_W,(last-first)*HD_W);
+ if(!hud)hd_rect(p,0,(int)last,HD_W,HD_H-(int)last,HD_ROAD);
 }
 int hd_battle_environment(uint8_t *p,const Story *s,unsigned tick){
- if(!battle_environment(p,s,tick,0))return 0;
- hd_rain_draw(p,tick);
+ if(!battle_environment(p,s,tick))return 0;
+ battle_present(p,0);hd_rain_draw(p,tick);
  return 1;
 }
 #if !defined(__arm__)
-int hd_debug_battle_backdrop(uint8_t *p,const Story *s,unsigned tick){return battle_environment(p,s,tick,0);}
+int hd_debug_battle_backdrop(uint8_t *p,const Story *s,unsigned tick){
+ if(!battle_environment(p,s,tick))return 0;
+ hd_background_copy(p,background.pixels);
+ return 1;
+}
 #endif
-int hd_battle_stage(uint8_t *p,const Story *s,unsigned tick){return battle_environment(p,s,tick,1);}
+int hd_battle_stage(uint8_t *p,const Story *s,unsigned tick){
+ if(!battle_environment(p,s,tick))return 0;
+ battle_present(p,1);
+ return 1;
+}
 /* Restore only solid wall pixels closer than this fighter. The native
    ray depths and variable roof/ground edges belong to its active pose.
    Joining adjacent equal-height spans avoids repainting each texture. */
@@ -1560,9 +1566,9 @@ static void battle_restore_walls(uint8_t *p,int left,int right,int depth){
   if(x<left)x=left;
   if(end>right)end=right;
   if(x>=end)continue;
-  for(int y=wall.top;y<wall.bottom;y++){
+  for(int y=wall.top<HD_BATTLE_CROP?HD_BATTLE_CROP:wall.top;y<wall.bottom;y++){
    int offset=y*HD_W+x;
-   memcpy(p+offset,scene+offset,(unsigned)(end-x));
+   memcpy(p+offset-HD_BATTLE_CROP*HD_W,scene+offset,(unsigned)(end-x));
   }
  }
 }
@@ -1578,7 +1584,8 @@ void hd_battle_occlude(uint8_t *p,int screen_x,int depth){
  const SceneBillboard *item=&views->near[views->active];
  if(item->kind&&item->depth<depth){
   unsigned facing=views->fx>0?0u:views->fy>0?1u:views->fx<0?2u:3u;
-  draw_billboard(p,item,views->entry_tick,battle_story,facing);
+  SceneBillboard shifted=*item;shifted.ground-=HD_BATTLE_CROP;
+  draw_billboard(p,&shifted,views->entry_tick,battle_story,facing);
   int radius=hd_billboard_radius(item->height);
   battle_restore_walls(p,item->sx-radius,item->sx+radius+1,item->depth);
  }

@@ -22,29 +22,47 @@ static void all_good(Story *s){
     /* Approach, land a punch during each opening, then step out of the
        rival's strike range. Victory now requires active hits. */
     for(int i=0;i<1600 && s->battle;i++){
-        if(s->battle==BATTLE_MENU){press(s,A);continue;}
+        if(s->battle==BATTLE_STREET_FINISH){story_tick(s,0);continue;}
+        assert(s->battle==BATTLE_DODGE); /* both rounds flow without confirmation */
         unsigned phase=s->battle_timer%STORY_BATTLE_BEAT;
         if(phase<=5u&&s->battle_range)press(s,64u);
         else if(phase<=5u&&!s->battle_punch)press(s,B);
         else if(phase>=16u&&!s->battle_range)press(s,128u);
         else story_tick(s,0);
     }
-    assert(!s->battle);
+    assert(!s->battle && !s->dialogue);
+    assert(!strcmp(story_action_hint(s),"A FIGHT B TALK"));
+    press(s,B);
     assert(s->dialogue);
+    int pages=0;
+    const StoryPage *scene=story_pages(s,&pages);
+    assert(pages>=2&&!strcmp(scene[0].line1,s->cult_stage==0?"The reply squad":
+           s->cult_stage<CULT_RESOLVED?"A loud argument":"We changed names!"));
     close_dialogue(s);
+}
+static void losing_is_optional_dialogue(void){
+    Story s;story_new(&s,0);close_dialogue(&s);
+    stand(&s,2,7,0);press(&s,A);
+    for(unsigned tick=0;tick<800u&&s.battle;tick++)story_tick(&s,0);
+    assert(!s.battle&&!s.dialogue&&!s.battle_focus&&!s.cult_pre_wins&&!s.bad_mask);
+    assert(!strcmp(story_action_hint(&s),"A FIGHT B TALK"));
+    press(&s,B);
+    int pages=0;
+    const StoryPage *scene=story_pages(&s,&pages);
+    assert(pages==2&&!strcmp(scene[0].line1,"Too much noise."));
 }
 static void test_persistable_quest(void){
     Story s;story_new(&s,0);close_dialogue(&s);
     /* Entire server plot optional: no mainline flags are required or awarded. */
     assert(s.flags==0 && s.cult_stage==0);
     stand(&s,2,7,0);press(&s,A);
-    assert(s.battle==BATTLE_MENU && s.cult_enemy==0);
+    assert(s.battle==BATTLE_DODGE && s.cult_enemy==0);
     assert(s.view==0);all_good(&s);
     assert(s.cult_pre_wins==1 && s.cult_stage==0);
     /* Switch to 3D exploration. Combat still uses the same encounter locations. */
     press(&s,512);assert(s.view==1);
-    stand(&s,16,7,0);press(&s,A);assert(s.battle==BATTLE_MENU && s.cult_enemy==1);
-    press(&s,B);close_dialogue(&s);
+    stand(&s,16,7,0);press(&s,A);assert(s.battle==BATTLE_DODGE && s.cult_enemy==1);
+    press(&s,8u);assert(!s.battle&&!s.dialogue);press(&s,B);assert(s.dialogue);close_dialogue(&s);
     /* Investigate, contact the witness, arrange offline aid, preserve evidence. */
     stand(&s,20,7,0);press(&s,A);assert(s.cult_stage==1);close_dialogue(&s);
     stand(&s,5,11,0);press(&s,A);assert(s.cult_stage==2);close_dialogue(&s);
@@ -52,16 +70,17 @@ static void test_persistable_quest(void){
     stand(&s,20,7,0);press(&s,A);assert(s.cult_stage==CULT_RESOLVED);close_dialogue(&s);
     assert(s.flags==0 && s.cult_pre_wins==1);
     stand(&s,17,12,0);press(&s,A);
-    assert(s.battle==BATTLE_MENU && s.cult_enemy==2);
+    assert(s.battle==BATTLE_DODGE && s.cult_enemy==2);
     assert(strcmp(story_enemy_name(&s),"REPLY ARCHIVE")==0);
     all_good(&s);
     assert(s.cult_post_wins==(1u<<2));
     assert(s.cult_pre_wins==1);
     assert(s.cult_stage==CULT_RESOLVED);
     /* Post-plot enemies still roam and have distinct dialogue on rematches. */
-    stand(&s,17,12,0);press(&s,A);assert(s.battle==BATTLE_MENU);
-    press(&s,RIGHT);press(&s,RIGHT);press(&s,A);
-    assert(!s.battle);close_dialogue(&s);
+    stand(&s,17,12,0);press(&s,A);assert(s.battle==BATTLE_DODGE);
+    press(&s,8u);
+    assert(!s.battle&&!s.dialogue);
+    press(&s,B);assert(s.dialogue);close_dialogue(&s);
     /* Only mainline flags determine the bus lock, not completion of the cult plot. */
     stand(&s,20,5,2);press(&s,A);assert(s.dialogue);close_dialogue(&s);
     assert(!s.choosing);
@@ -81,4 +100,4 @@ static void test_renderer(void){
     }
     puts("cult: retained low-resolution compatibility renderer stays in bounds");
 }
-int main(void){test_persistable_quest();test_renderer();return 0;}
+int main(void){losing_is_optional_dialogue();test_persistable_quest();test_renderer();return 0;}

@@ -1,6 +1,7 @@
 #include "hd_canvas.h"
 #include "hd_battle_location.h"
 #include "hd_battle_cache.h"
+#include "hd_fighter_cache.h"
 #include "story_brawl.h"
 #include "hd_poly3d.h"
 #include <assert.h>
@@ -47,7 +48,7 @@ static void stance(Story *s,unsigned pose){
  /* Intermediate shoulder stops occur halfway through a real sidestep. */
  static const uint8_t lane[]={0,0,1,2,2},clock[]={0,0x14,0,0x14,0};
  s->battle_lane=lane[pose];s->anim=clock[pose];
- assert(hd_battle_camera_side(story_brawl_x(s))==88+8*(int)pose);
+ assert(hd_battle_camera_side(story_brawl_x(s))==HD_BATTLE_SIDE-16+8*(int)pose);
 }
 static unsigned checked_walls,changed_views;
 #if !defined(DANNY_STREET_CACHE)
@@ -61,8 +62,9 @@ static void occluders(const uint8_t *scene,int screen_x,int depth){
   int near=wall.depth<depth&&(int)x>=screen_x-80&&(int)x<=screen_x+80;
   for(unsigned y=0;y<HD_H;y++){
    unsigned i=y*HD_W+x;
-   int covered=near&&y>=wall.top&&y<wall.bottom;
-   assert(frame.p[i]==(covered?scene[i]:0xf3));
+   unsigned source_y=y+HD_BATTLE_CROP;
+   int covered=near&&source_y>=wall.top&&source_y<wall.bottom;
+   assert(frame.p[i]==(covered?scene[source_y*HD_W+x]:0xf3));
    if(covered)checked_walls++;
   }
  }
@@ -82,9 +84,9 @@ static void camera_views(Story *s,const HdBattleLocation *anchor,unsigned seed){
   assert(hd_debug_battle_backdrop(frame.p,s,light+i));
   if(i<HD_BATTLE_VIEWS){
    HdBattleLocation at=*anchor;
-   int side=88+8*(int)pose-HD_BATTLE_SIDE;
-   at.x+=at.rx*side;at.y+=at.ry*side;
-   assert(at.x/256==s->x&&at.y/256==s->y);
+   int offset=((int)pose-2)*8;
+   at.x-=at.fx*offset;at.y-=at.fy*offset;
+   assert(!story_solid(at.x/256,at.y/256));
    hd_debug_battle_city(views[pose],s,&at,light);
    assert(!memcmp(frame.p,views[pose],HD_BYTES));
    if(pose!=HD_BATTLE_CENTER){
@@ -115,7 +117,7 @@ static void street_corner(void){
  /* A tight Old Quarter sidewalk, with the boundary wall on Danny's
     shoulder. Current campaign rival parcels have a wider clear apron. */
  story_world_set(0);
- Story s={0};s.x=1;s.y=1;s.facing=2;s.cult_enemy=0;s.battle=BATTLE_DODGE;
+ Story s={0};s.x=4;s.y=1;s.facing=1;s.cult_enemy=0;s.battle=BATTLE_DODGE;
  story_brawl_reset_round(&s);
  HdBattleLocation at=hd_battle_origin(&s,s.facing,0),unused;
  assert(!story_solid(s.x,s.y)&&!hd_battle_location(&s,&unused));
@@ -138,6 +140,61 @@ static void street_corner(void){
  hd_first_person_draw(frame.p,&s,100u);
  assert(!memcmp(views[0],frame.p,HD_BYTES));
 }
+static void framing(void){
+ unsigned poses=0;int low=HD_H,high=0,left=HD_W,right=0;
+ for(int x=-BRAWL_SIDE;x<=BRAWL_SIDE;x++){
+  Hd3Camera cam=hd3_street_camera();cam.x=hd_battle_camera_side(x);
+  Hd3Camera axes=hd3_yaw_axes(cam);
+  for(int z=BRAWL_FAR;z<=BRAWL_CLOSE;z+=BRAWL_CLOSE-BRAWL_FAR){
+   /* Projecting a grouped Q14 joint must match projecting the same
+      offset vertex directly, including negative fractional products. */
+   Hd3YawOrigin origin=hd3_yaw_origin(axes,(Hd3){x,0,z});
+   for(int lateral=-23;lateral<=23;lateral++)for(int forward=-15;forward<=15;forward+=3){
+    Hd3Screen exact;
+    assert(hd3_project(cam,(Hd3){x+lateral,87,z+forward},&exact));
+    Hd3Screen fast=hd3_yaw_pixel(1,origin.x+lateral*axes.c-forward*axes.s,87,
+                                 origin.z+lateral*axes.s+forward*axes.c);
+    assert(exact.x==fast.x&&exact.y==fast.y);
+   }
+   if((x+BRAWL_SIDE)%4)continue;
+   for(unsigned role=0;role<4;role++)for(unsigned action=0;action<=40;action++)
+    for(int side=-1;side<=1;side+=2){
+     int rear=role==3u;
+     unsigned strike=action<8u?(rear?action:action*8u):0u;
+     unsigned kick=rear&&action>=8u&&action<18u?action-8u:0u;
+     unsigned wind=!rear&&action>=30u?action-30u:0u;
+     int recoil=action>=18u&&action<=26u?(int)action-18:0;
+     int guard=action==27u?1:action==28u?2:0;
+     memset(frame.p,255,HD_BYTES);
+     hd_arena_fighter_model(frame.p,cam,rear?x:side*(int)wind*8/10,
+       rear?z:HD_BATTLE_RIVAL_Z,role%3u,rear,strike,side,side*BRAWL_SIDE,
+       12u,guard,recoil,4,6,wind,kick);
+     int drawn=0;
+     for(int y=0;y<HD_H;y++)for(int col=0;col<HD_W;col++){
+      if(frame.p[y*HD_W+col]==255u)continue;
+      drawn++;if(low>y)low=y;if(high<y)high=y;
+      if(left>col)left=col;
+      if(right<col)right=col;
+     }
+     assert(drawn>100);poses++;
+    }
+  }
+ }
+ assert(low>=20&&high<140&&left>0&&right<HD_W-1);
+ printf("Fighter framing: %u live meshes inside x%d..%d, y%d..%d\n",poses,left,right,low,high);
+}
+static void saved_edges(void){
+ story_world_set(0);
+ for(int y=0;y<STORY_H;y++)for(int x=0;x<STORY_W;x++)for(unsigned facing=0;facing<4;facing++){
+  if(story_solid(x,y))continue;
+  Story s={0};s.x=(uint8_t)x;s.y=(uint8_t)y;s.facing=(uint8_t)facing;
+  HdBattleLocation anchor=hd_battle_saved_origin(&s);
+  for(unsigned pose=0;pose<HD_BATTLE_VIEWS;pose++){
+   HdBattleLocation at=hd_battle_pose(anchor,pose);
+   assert(!story_solid(at.x>>8,at.y>>8));
+  }
+ }
+}
 int main(void){
  unsigned places=0;
  for(unsigned seed=0;seed<STORY_WORLD_LAYOUTS;seed++){
@@ -152,11 +209,19 @@ int main(void){
     s.flags=seed&32u?STORY_ALL:0;
     HdBattleLocation at;assert(hd_battle_location(&s,&at));
     assert(at.facing==dir&&at.rival=="PVQ"[rival]);
-    assert(at.x/256==s.x&&at.y/256==s.y);
-    assert(story_tile(s.x+at.fx,s.y+at.fy)==at.rival);
+    assert(story_tile(s.x+at.rx,s.y+at.ry)==at.rival);
+    /* The visible rival must occupy the actual station in the camera basis. */
+    int wx=(s.x+at.rx)*256+128-at.x,wy=(s.y+at.ry)*256+128-at.y;
     Hd3Camera c=hd3_street_camera();Hd3 v=hd3_view(c,(Hd3){0,0,275});
-    Hd3Screen q;assert(v.x==-104&&v.z==368&&hd3_project_view(c,v,&q));
-    assert(q.x==120-104*160/368&&q.y==75+13500/368);
+    assert(v.x==wx*at.rx+wy*at.ry&&v.z==wx*at.fx+wy*at.fy);
+    Hd3Screen rival_feet,rival_head,player_feet,player_head;
+    assert(hd3_project_view(c,v,&rival_feet));
+    assert(hd3_project(c,(Hd3){0,128,275},&rival_head));
+    assert(hd3_project(c,(Hd3){0,0,BRAWL_CLOSE},&player_feet));
+    assert(hd3_project(c,(Hd3){0,111,BRAWL_CLOSE},&player_head));
+    assert(rival_feet.x-player_feet.x>=60&&player_feet.x>=65&&rival_feet.x>=150);
+    assert(player_head.y>=20&&rival_head.y>=20&&player_feet.y<140&&rival_feet.y<140);
+    assert(player_feet.y-player_head.y>=69&&rival_feet.y-rival_head.y>=74);
     camera_views(&s,&at,seed);
     found++;places++;
    }
@@ -164,6 +229,8 @@ int main(void){
   }
  }
  street_corner();
+ saved_edges();
+ framing();
  assert(checked_walls&&changed_views==places*(HD_BATTLE_VIEWS-1u));
  kicks();
  unsigned rebuilt=0,replayed=0;
