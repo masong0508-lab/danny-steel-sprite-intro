@@ -4,6 +4,8 @@
 This is a persistent source-controlled handoff, not a claim that the
 entire game or every cutscene is complete.
 
+Verified source [`12c94454`](https://github.com/masong0508-lab/danny-steel-sprite-intro/commit/12c94454fb2e9b383ce41b3f341bbb7e74260aad) is published at [`2ccd0953`](https://github.com/masong0508-lab/danny-steel-sprite-intro/commit/2ccd0953f90b6bfba1c1d8d15698999d1aef9de3). ROM SHA-256 `b27d53f00b17da761183f84d6f0b4ab531bd36026e7b180ff7626a12d25f0e3f`. [Verified release, files, checksums and workflow records](CODEX_HANDOFF.md#verified-release-on-december-3).
+
 ## December 3 — follow the fight through the street
 
 During campaign fights, the camera now tracks Danny across five shoulder positions in the actual seeded street. Moving the camera changes the near and far scenery and the wall depths used to hide each fighter. The fighters have individual costume geometry and exact native pose playback with a live polygon fallback. Danny can link a landed jab into a kick. The Park Shed hosts an optional two-round sporting encounter and a Coach Drill assignment. Press **R** at the first tactics menu to take the assignment, then land a jab and linked kick.
