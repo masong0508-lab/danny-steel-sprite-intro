@@ -622,15 +622,16 @@ int main(int argc,char **argv){
  s.battle_depth_ticks=s.battle_impact=s.anim=0;
  /* Actual map-adjacent encounters, not fabricated ring backgrounds. */
  story_new(&s,0);s.dialogue=0;s.cinema=CINE_NONE;
- stand(&s,2,7,0);press(&s,1u);assert(s.battle==BATTLE_MENU);
+ stand(&s,2,7,0);press(&s,1u);assert(s.battle==BATTLE_DODGE);
  write_frame("33_street_ratio_rat",&s,100);
- press(&s,1u);press(&s,512u);for(unsigned i=0;i<7u;i++)story_tick(&s,0);
+ press(&s,512u);for(unsigned i=0;i<7u;i++)story_tick(&s,0);
+ assert(story_brawl_is_kick(&s));
  write_frame("33a_street_kick",&s,108);
  story_new(&s,0);s.dialogue=0;s.cinema=CINE_NONE;
- stand(&s,16,7,0);press(&s,1u);assert(s.battle==BATTLE_MENU);
+ stand(&s,16,7,0);press(&s,1u);assert(s.battle==BATTLE_DODGE);
  write_frame("34_street_badge",&s,100);
  story_new(&s,0);s.dialogue=0;s.cinema=CINE_NONE;
- stand(&s,17,12,0);press(&s,1u);assert(s.battle==BATTLE_MENU);
+ stand(&s,17,12,0);press(&s,1u);assert(s.battle==BATTLE_DODGE);
  write_frame("35_street_warden",&s,100);
  s.battle=0;hd_battle_environment_release();
  /* A real, optional environmental remark from the actual game script. */
