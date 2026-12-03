@@ -1,5 +1,8 @@
 #include "hd_world_mesh.h"
+#include "hd_limb_shape.h"
+#include "hd_limb_shapes.inc"
 #include <assert.h>
+#include <limits.h>
 #include <stdio.h>
 #include <string.h>
 /* Scalar pre-change edge walk, independent of the new active-edge loop. */
@@ -23,6 +26,49 @@ static void reset(void){memset(&shot,0xa5,sizeof shot);memset(shot.p,HD_ROAD,HD_
 static void guards(void){for(unsigned i=0;i<32u;i++)assert(shot.pre[i]==0xa5&&shot.post[i]==0xa5);}
 static int abs_i(int n){return n<0?-n:n;}
 int main(void){
+ /* A Q14 multiply-accumulate drops its low 14 bits once, including on
+    negative nonintegral products. Check the entire signed input domain
+    at its limits as well as values immediately around zero and one. */
+ static const int accumulators[]={INT_MIN,INT_MIN+1,-32769,-16385,-16384,-16383,
+                                  -1,0,1,16383,16384,16385,INT_MAX-1,INT_MAX};
+ for(unsigned i=0;i<sizeof accumulators/sizeof accumulators[0];i++){
+  int64_t n=accumulators[i];
+  int expect=(int)(n>=0?n/16384:-((-n+16383)/16384));
+  assert(hd14_rescale((int)n)==expect);
+ }
+
+ /* Verify every cached axis against the source cross-section and every
+    open-addressed lookup, so the live fallback remains interchangeable. */
+ unsigned shapes=sizeof hd_limb_shapes/sizeof hd_limb_shapes[0];
+ for(unsigned i=0;i<shapes;i++){
+  const HdLimbShape *shape=&hd_limb_shapes[i];uint32_t key=shape->key;
+  HdMeshVector axis={(int)(key&255u)-128,(int)((key>>8)&255u)-128,(int)((key>>16)&255u)-128},u,v;
+  unsigned slot=hd_limb_slot(key),probes=0;
+  while(hd_limb_slots[slot]!=i+1u){
+   assert(hd_limb_slots[slot]&&++probes<HD_LIMB_SLOTS);slot=(slot+1u)&(HD_LIMB_SLOTS-1u);
+  }
+  assert(hd_mesh_basis(axis,&u,&v));
+  for(unsigned j=0;j<16u;j++){
+   HdMeshVector exact=hd_mesh_offset(u,v,hd3_ring[j&7u][0],hd3_ring[j&7u][1],(int)(key>>24)-(int)(j>>3));
+   HdLimbOffset baked=shape->offsets[j];
+   assert(baked.x==exact.x&&baked.y==exact.y&&baked.z==exact.z);
+  }
+ }
+ for(int dy=1;dy<64;dy++)for(int dx=-64;dx<=64;dx++)
+  assert(hd3_step(dx,dy)==dx*256/dy);
+ /* Jagged, flat and folded polygons occur after subpixel vertices project
+    to the same screen row. Compare native small spans with scalar edges. */
+ unsigned seed=0xf7139u;
+ for(unsigned t=0;t<1024u;t++){
+  Hd3Screen q[8];unsigned n=t&1u?4u:8u;
+  for(unsigned j=0;j<n;j++){
+   seed=seed*1664525u+1013904223u;q[j].x=(int)((seed>>24)&31u)+(int)(t%245u)-8;
+   seed=seed*1664525u+1013904223u;q[j].y=(int)((seed>>24)&31u)+(int)(t%160u)-8;
+  }
+  reset();memset(want,HD_ROAD,sizeof want);reference(want,q,n);hd3_prism_face(shot.p,q,n,HD_GOLD);
+  guards();assert(!memcmp(want,shot.p,HD_BYTES));
+ }
+ printf("Fighter geometry: %u exact ROM limb shapes and 1024 reference-equivalent native faces\n",shapes);
  unsigned rotations=0,polygons=0,props=0;
  for(unsigned z=HD3_NEAR;z<=HD3_FAR;z++){
   assert(hd_mesh_recip[z-HD3_NEAR]==(1u<<18)/z);

@@ -4,7 +4,13 @@
 This is a persistent source-controlled handoff, not a claim that the
 entire game or every cutscene is complete.
 
-## Current candidate — encounter-local street combat and Codex transition
+## December 3 — follow the fight through the street
+
+During campaign fights, the camera now tracks Danny across five shoulder positions in the actual seeded street. Moving the camera changes the near and far scenery and the wall depths used to hide each fighter. The fighters have individual costume geometry and exact native pose playback with a live polygon fallback. Danny can link a landed jab into a kick. The Park Shed hosts an optional two-round sporting encounter and a Coach Drill assignment. Press **R** at the first tactics menu to take the assignment, then land a jab and linked kick.
+
+The new continuous input recordings include Ratio Rat, Badge Lord and Lore Warden, plus a separate two-round park route. The same moving street benchmark rose from 9.955 to 29.864 displayed FPS in mGBA. All three active street bouts and the moving ring benchmark reached 29.864 FPS with a maximum complete presentation interval of two VBlanks. The [continuous Park Shed footage](screenshots/park-coach.mp4) also shows the coaching assignment. The [technical handoff](CODEX_HANDOFF.md) contains the renderer details, reference study and build procedure. See the [cartridge footage](screenshots/combat-bouts.mp4), [per-encounter measurements](screenshots/combat_cadence.txt) and [park verification](screenshots/park_spar.txt).
+
+## Earlier candidate — encounter-local street combat and Codex transition
 
 Owner direction: ordinary battles must take place at the actual encounter
 location, combining the real city pixel art, layered scenery and 3D geometry.

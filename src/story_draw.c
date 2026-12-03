@@ -282,14 +282,21 @@ static void cult_arena(const Story *s,int tick,uint8_t *p) {
     box(p,hx-2,56,4,4,31);
     if(s->battle_parry){box(p,hx-8,57,2,12,26);box(p,hx+6,57,2,12,26);}
     box(p,0,0,120,12,21);
-    text(p,3,2,s->cult_stage>=CULT_RESOLVED?"ORCHARD / AFTER":s->cult_stage?"ORCHARD / DURING":"ORCHARD / BEFORE",20,26);
+    text(p,3,2,s->cult_enemy==STORY_SPAR_PARTNER?"PARK SPARRING":
+         s->cult_stage>=CULT_RESOLVED?"ORCHARD / AFTER":s->cult_stage?"ORCHARD / DURING":"ORCHARD / BEFORE",20,26);
     for(int i=0;i<4;i++)box(p,95+i*6,3,4,5,i<s->battle_focus?18:3);
-    if(s->battle==BATTLE_MENU) {
+    if(s->battle==BATTLE_SPAR_RESULT){
+        box(p,0,70,120,10,21);
+        text(p,3,71,story_spar_result(s),20,16);
+        text(p,67,71,"A RETURN",18,12);
+    }else if(s->battle==BATTLE_MENU) {
         box(p,0,70,120,10,21);
         text(p,3,71,"FACTS  CARE  EXIT",20,25);
         int arrowx=s->battle_choice==0?3:s->battle_choice==1?31:55;
         box(p,arrowx,78,17,1,26);
         text(p,81,71,"A PICK",18,8);
+        if(s->cult_enemy==STORY_SPAR_PARTNER&&!s->battle_progress)
+            text(p,3,15,s->battle_drill?"R FREE SPAR":"R COACH DRILL",20,16);
     } else {
         box(p,0,71,120,9,21);
         text(p,3,73,"D-PAD MOVE A GUARD",20,19);
@@ -447,7 +454,7 @@ static void field_guide_120(uint8_t *p,const Story *s){
     box(p,7,53,106,1,3);
     text(p,7,57,story_action_hint(s),20,16);
     text(p,57,57,story_risk_available(s)?"B RISK":
-         story_job_board_here(s)?"B JOB BOARD":story_workshop_at(s)>=0?"B WORKSHOP":"B NOT HERE",18,15);
+         story_spar_here(s)?"B SPAR RING":story_job_board_here(s)?"B JOB BOARD":story_workshop_at(s)>=0?"B WORKSHOP":"B NOT HERE",18,15);
     text(p,7,65,story_neighborhood_revisit(s)>=0?"A ACT L VIEW R REVISIT":"A ACT  L VIEW  R NOTES",20,27);
     text(p,7,73,"LEFT RIGHT PAGE B BACK",18,26);
 }
@@ -1008,6 +1015,7 @@ void story_draw(const Story *s,int frame,uint8_t *p) {
             int revisit=story_neighborhood_revisit(s)>=0;
             const char *controls=revisit?"L VIEW R REVISIT":"L VIEW R NOTES";
             if(story_risk_available(s))controls=revisit?"B RISK R REVISIT":"B RISK L VIEW R NOTES";
+            else if(story_spar_here(s))controls="B SPAR RING";
             else if(story_job_board_here(s))controls="B JOB BOARD";
             else if(story_workshop_at(s)>=0)controls=revisit?"B JOB R REVISIT":"B JOB R NOTES";
             text(p,49,74,controls,18,26);

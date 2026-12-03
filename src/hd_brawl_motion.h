@@ -5,7 +5,7 @@ enum { BRAWL_SIDE=44, BRAWL_CLOSE=174, BRAWL_FAR=139,
        BRAWL_SIDE_TICKS=8, BRAWL_DEPTH_TICKS=6,
        BRAWL_PUNCH_Z=173, BRAWL_STRIKE_Z=165, BRAWL_HIT_RADIUS=18,
        BRAWL_IMPACT_TICKS=8, BRAWL_HIT=1, BRAWL_COUNTER=2,
-       BRAWL_BLOCK=3, BRAWL_HURT=4 };
+       BRAWL_BLOCK=3, BRAWL_HURT=4, BRAWL_LINK_HIT=5 };
 static inline int brawl_lane_x(unsigned lane){
  return ((int)(lane<3u?lane:1u)-1)*BRAWL_SIDE;
 }

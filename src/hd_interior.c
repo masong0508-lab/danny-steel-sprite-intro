@@ -154,6 +154,8 @@ void hd_interior_draw(uint8_t *p,const Story *s,unsigned frame){
   label(p,18,87,t->intro,HD_PAPER);
   label(p,18,98,t->order,HD_PAPER);
   label(p,18,109,"1-2-3 IN WORKROOM",HD_GOLD);
+  if(id==10u)label(p,18,117,story_world_facing(1u)==1u?
+      "SPAR ONE TILE SOUTH OF SHED":"SPAR ONE TILE NORTH OF SHED",HD_LAMP);
  }else if(s->page==IN_WRONG){
   label(p,18,75,"ONE STEP AT A TIME",HD_LAMP);
   label(p,18,88,"NEXT STATION:",HD_PAPER);

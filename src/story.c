@@ -409,6 +409,13 @@ int story_workshop_at(const Story *s){
   if(x==neighborhood[i].x&&y==neighborhood[i].y)return (int)i;
  return -1;
 }
+int story_spar_here(const Story *s){
+ if(!story_free_roam_available(s))return 0;
+ /* On the park side of the shed, one walkable tile past the street door. */
+ int x=2,y=13;
+ story_world_place(&x,&y);
+ return s->x==x&&s->y==y;
+}
 int story_neighborhood_at(const Story *s){
  return (s->flags&STORY_ALL)==STORY_ALL ? story_workshop_at(s) : -1;
 }
@@ -2521,16 +2528,19 @@ void story_resume(Story *s,int slot,int x,int y,int facing,int view,int flags,in
 /* Opponent attack direction is shared by the real-time combat clock
    and the projected fist animation. Preserve all encounter identities. */
 int story_attack_lane(const Story *s, int beat) {
+    if(s->cult_enemy==STORY_SPAR_PARTNER)return (beat+1)%3;
     return (beat * 2 + s->cult_enemy + (s->cult_stage >= CULT_RESOLVED ? 1 : 0)) % 3;
 }
 const char *story_enemy_name(const Story *s) {
     static const char *const pre[3] = {"RATIO RAT", "BADGE LORD", "LORE WARDEN"};
     static const char *const post[3] = {"REBRAND RAT", "EX MODERATOR", "REPLY ARCHIVE"};
+    if(s->cult_enemy==STORY_SPAR_PARTNER)return "PARK COACH";
     return s->cult_stage >= CULT_RESOLVED ? post[s->cult_enemy % 3] : pre[s->cult_enemy % 3];
 }
-static void cult_start(Story *s, unsigned enemy) {
+static void battle_start(Story *s, unsigned enemy) {
     s->battle = BATTLE_MENU;
-    s->cult_enemy = (uint8_t)(enemy % CULT_ENCOUNTERS);
+    s->battle_drill = STORY_DRILL_OFF;
+    s->cult_enemy = (uint8_t)enemy;
     s->battle_choice = 0;
     s->battle_lane = 1;
     s->battle_focus = 4;
@@ -2538,11 +2548,17 @@ static void cult_start(Story *s, unsigned enemy) {
     s->battle_timer = 0;
     story_brawl_reset_round(s);
 }
-static void cult_finish(Story *s, int result) {
+static void battle_finish(Story *s, int result) {
     s->battle = BATTLE_NONE;
     s->battle_range=s->battle_damage=s->battle_punch=0;s->anim=0;
     s->battle_depth_ticks=s->battle_impact=0;
     s->battle_parry=s->battle_parry_cd=s->battle_guard=0;
+    if(s->cult_enemy==STORY_SPAR_PARTNER){
+        s->battle_drill=STORY_DRILL_OFF;
+        s->cult_enemy=0;
+        s->prev_x=s->x;s->prev_y=s->y;
+        return;
+    }
     if (result > 0) {
         if (s->cult_stage == 0) s->cult_pre_wins |= (uint8_t)(1u << s->cult_enemy);
         else if (s->cult_stage >= CULT_RESOLVED) s->cult_post_wins |= (uint8_t)(1u << s->cult_enemy);
@@ -2551,9 +2567,18 @@ static void cult_finish(Story *s, int result) {
         s->dirty = 1;
     } else talk(s, result == 0 ? D_CULT_RUN : D_CULT_LOSE);
 }
-static void cult_tick(Story *s,uint16_t keys,uint16_t pressed){
+static void battle_tick(Story *s,uint16_t keys,uint16_t pressed){
+ if(s->battle==BATTLE_SPAR_RESULT){
+  if(pressed&(1u|2u|8u))battle_finish(s,0);
+  return;
+ }
  int result=story_brawl_step_keys(s,keys,pressed);
- if(result) cult_finish(s,result==2?0:result);
+ if(!result)return;
+ if(s->cult_enemy==STORY_SPAR_PARTNER && result!=2){
+  s->battle=BATTLE_SPAR_RESULT;
+  return;
+ }
+ battle_finish(s,result==2?0:result);
 }
 /* Optional memories are not quest gates, scores, health, or deadlines. */
 static int can_make_memory(const Story *s){
@@ -3387,9 +3412,9 @@ static void interact_station(Story *s,char c){
             else last_clinic(s);
         } else talk(s,D_CLINIC_LOCKED);
         break;
-    case 'P': cult_start(s, 0); break;
-    case 'V': cult_start(s, 1); break;
-    case 'Q': cult_start(s, 2); break;
+    case 'P': battle_start(s, 0); break;
+    case 'V': battle_start(s, 1); break;
+    case 'Q': battle_start(s, 2); break;
     case 'S':
         if(s->rescue_stage==STORY_RESCUE_LOST){
             talk(s,D_HOPE_TERMINAL);break;
@@ -3564,7 +3589,7 @@ void story_tick(Story *s, uint16_t keys) {
         return;
     }
     /* Combat takes priority over exploration, so toggling 2D/3D cannot evade a hit. */
-    if (s->battle) { cult_tick(s, keys, pressed); return; }
+    if (s->battle) { battle_tick(s, keys, pressed); return; }
     if (s->dialogue) {
         if(s->dialogue==D_RELAY){
             if(s->studio_cursor<96u)++s->studio_cursor;
@@ -4016,6 +4041,8 @@ void story_tick(Story *s, uint16_t keys) {
                 target=='C'?CINE_BORE:
                 target=='M'?CINE_MUSIC:CINE_SERVER;
             s->cinema_frame=0;
+        }else if(story_spar_here(s)){
+            battle_start(s,STORY_SPAR_PARTNER);
         }else if(story_job_board_here(s)){
             s->paused=1;s->choice=STORY_NEIGHBORHOOD_JOURNAL|STORY_STREET_BOARD;
             s->neighborhood_cursor=STORY_POTHEADS_WORKSHOP;

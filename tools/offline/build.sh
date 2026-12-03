@@ -28,6 +28,16 @@ if [ "${OPENING_CACHE:-1}" = 1 ]; then
     cache_define=-DDANNY_OPENING_CACHE
     cache_source=tools/potheads_cache_blob.S
 fi
+if [ "${FIGHTER_CACHE:-1}" = 1 ]; then
+    sh tools/build_fighter_cache.sh
+    cache_define="$cache_define -DDANNY_FIGHTER_CACHE"
+    cache_source="$cache_source tools/fighter_cache_blob.S"
+fi
+if [ "${STREET_CACHE:-1}" = 1 ]; then
+    sh tools/build_street_cache.sh
+    cache_define="$cache_define -DDANNY_STREET_CACHE"
+    cache_source="$cache_source tools/street_cache_blob.S"
+fi
 "${ARM_PREFIX}gcc" --version | head -n 1
 "${ARM_PREFIX}gcc" -mthumb -mthumb-interwork -mcpu=arm7tdmi -O2 -Wall -Wextra -std=gnu11 -ffreestanding -fno-builtin -fno-tree-loop-distribute-patterns -fomit-frame-pointer -Itools/offline/include -Isrc $cache_define src/*.c $cache_source tools/offline/memory.c tools/offline/start.S -nostdlib -Wl,-T,tools/offline/gba.ld,-Map,build/offline/danny.map -lgcc -o build/offline/danny.elf
 "${ARM_PREFIX}objcopy" -O binary build/offline/danny.elf build/offline/danny.gba
@@ -45,6 +55,12 @@ if not source_id:
         if subprocess.check_output(['git','status','--porcelain','--untracked-files=no'],text=True).strip(): source_id+=' (modified tracked files)'
     except (OSError,subprocess.CalledProcessError): source_id='unversioned source snapshot'
 files=sorted(f for folder in ('src','assets','tools/offline') for f in pathlib.Path(folder).rglob('*') if f.is_file())
+if os.environ.get('FIGHTER_CACHE','1')=='1':
+    files.extend(map(pathlib.Path,('tools/build_fighter_cache.c','tools/build_fighter_cache.sh',
+                                  'tools/fighter_cache_blob.S','build/fighter-cache.bin')))
+if os.environ.get('STREET_CACHE','1')=='1':
+    files.extend(map(pathlib.Path,('tools/build_street_cache.c','tools/build_street_cache.sh',
+                                  'tools/street_cache_blob.S','build/street-cache.bin')))
 manifest={'source_id':source_id,'compiler':subprocess.check_output([os.environ.get('ARM_PREFIX','arm-none-eabi-')+'gcc','--version'],text=True).splitlines()[0],'rom_sha256':sha(rom),'rom_bytes':len(data),'header_tail_sha256':sha(p/'header-tail.bin'),'input_sha256':{str(f):sha(f) for f in files}}
 (p/'manifest.json').write_text(json.dumps(manifest,indent=2)+'\n')
 print('ROM:',rom,'SHA-256:',manifest['rom_sha256'],'bytes:',len(data))

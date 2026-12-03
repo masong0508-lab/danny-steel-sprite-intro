@@ -1,7 +1,7 @@
 #include "hd_canvas.h"
-/* Ring remains the alternate renderer for future optional sport bouts.
-   Ordinary adjacent story encounters use the real city. */
+/* The optional sport bout has no city rival parcel. */
 void hd_battle_draw(uint8_t *p,const Story *s,unsigned frame){
- if(hd_battle_environment(p,s,frame))hd_arena_fighters_draw(p,s,frame,1);
+ if(hd_battle_stage(p,s,frame))
+  hd_arena_street_fighters_draw(p,s,frame,hd_battle_occlude,hd_battle_weather);
  else hd_arena_draw(p,s,frame);
 }

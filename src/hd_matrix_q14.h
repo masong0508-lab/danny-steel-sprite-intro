@@ -19,7 +19,14 @@ static inline int hd14_sin(unsigned angle){
  return q>=2u?-n:n;
 }
 static inline int hd14_rescale(int n){
- return n>=0?n/HD14_ONE:-((-n+HD14_ONE-1)/HD14_ONE);
+ /* Star Cruiser's signed Q14 accumulator keeps the high result after
+    the sum of products. ARM's arithmetic shift gives that floor exactly,
+    including negative fractions, in one instruction. */
+#if (-1 >> 1) == -1
+ return n>>14;
+#else
+ return n>=0?n/HD14_ONE:-1-(-(n+1)/HD14_ONE);
+#endif
 }
 static inline int hd14_dot(const int16_t a[3],Hd3 b){
  return hd14_rescale(a[0]*b.x+a[1]*b.y+a[2]*b.z);

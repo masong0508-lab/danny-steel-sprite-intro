@@ -70,7 +70,13 @@ void hd_cafe_facade(uint8_t *p,int x,int y,unsigned frame);
 void hd_ending_draw(uint8_t *p,const Story *s,unsigned frame);
 void hd_arena_draw(uint8_t *p,const Story *s,unsigned frame);
 void hd_arena_fighters_draw(uint8_t *p,const Story *s,unsigned frame,int street);
+void hd_arena_street_fighters_draw(uint8_t *p,const Story *s,unsigned frame,
+                                   void (*occlude)(uint8_t *,int,int),
+                                   void (*weather)(uint8_t *,unsigned));
 int hd_battle_environment(uint8_t *p,const Story *s,unsigned frame);
+int hd_battle_stage(uint8_t *p,const Story *s,unsigned frame);
+void hd_battle_occlude(uint8_t *p,int screen_x,int depth);
+void hd_battle_weather(uint8_t *p,unsigned frame);
 void hd_battle_environment_release(void);
 void hd_battle_draw(uint8_t *p,const Story *s,unsigned frame);
 

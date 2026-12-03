@@ -168,6 +168,10 @@ static inline uint8_t story_restore_daily_mask(uint8_t raw,unsigned life_stage){
 #define BATTLE_NONE 0
 #define BATTLE_MENU 1
 #define BATTLE_DODGE 2
+#define BATTLE_SPAR_RESULT 3
+/* Separate, transient opponent ID for the optional Park Shed match. */
+#define STORY_SPAR_PARTNER CULT_ENCOUNTERS
+enum {STORY_DRILL_OFF,STORY_DRILL_LINK,STORY_DRILL_COMPLETE};
 /* Real-time brawler: 30 VBlank opponent attack cycles, two rounds won
    by landing four strikes/counters each. No new persistent save fields. */
 #define STORY_BATTLE_BEAT 30u
@@ -177,6 +181,8 @@ static inline uint8_t story_restore_daily_mask(uint8_t raw,unsigned life_stage){
 #define STORY_BRAWL_CONTACT_TICK 8u
 #define STORY_BRAWL_OPEN_TICKS 12u
 #define STORY_BRAWL_KICK_FLAG 128u
+#define STORY_BRAWL_LINK_FLAG 64u
+#define STORY_BRAWL_LEFT_LEG_FLAG 32u
 #define STORY_BRAWL_KICK_TICKS 18u
 #define STORY_BRAWL_KICK_CONTACT 10u
 /* FACTS rewards precise counters with a longer window and quicker
@@ -217,7 +223,8 @@ typedef struct {
     union {uint8_t studio_tab, interior_room, battle_damage;};
     union {uint8_t studio_cursor, interior_pos, battle_punch;};
     uint8_t bad_mask, rescue_stage; /* companion SRAM record */
-    uint8_t risk_menu, risk_choice; /* confirmed ethical choices */
+    uint8_t risk_menu; /* confirmed ethical choices */
+    union {uint8_t risk_choice,battle_drill;}; /* exclusive transient menus */
     /* Cinematic shots are transient; saves retain story flags, not camera frames. */
     uint8_t cinema;
     uint16_t day_frame, finale_frame;
@@ -231,6 +238,11 @@ typedef struct {
     uint8_t neighborhood_cursor:4, terrain_style:4;
     uint8_t neighborhood_target;
 } Story;
+static inline const char *story_spar_result(const Story *s){
+ if(s->battle_drill==STORY_DRILL_COMPLETE)return "DRILL COMPLETE";
+ if(s->battle_drill==STORY_DRILL_LINK)return "NO LINK LANDED";
+ return s->battle_focus?"MATCH WON":"COACH WINS";
+}
 /* The transient editor bytes hold the insert clock during the opening.
    The tab stores the tick pair plus one. Odd ticks flip the tag's low bit. */
 #define STORY_OPENING_INSERT_TAG 0xa7u
@@ -385,6 +397,7 @@ unsigned story_track_selected(const Story *s);
 int story_free_roam_available(const Story *s);
 int story_job_board_here(const Story *s);
 int story_workshop_at(const Story *s);
+int story_spar_here(const Story *s);
 const char *story_workshop_name(unsigned id);
 const char *story_workshop_brief(unsigned id);
 int story_neighborhood_enabled(const Story *s);

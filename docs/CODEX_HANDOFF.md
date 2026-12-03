@@ -9,7 +9,26 @@
 - Study the owner-provided Star Cruiser Mega Drive game's rendering techniques. Adapt integer maths and algorithms to GBA ARM7TDMI/Mode 4; don't include the supplied third-party ROM, translation, art, or copied instruction streams in the public repository. Retain existing source/code and all earlier game content.
 - Improve actual displayed FPS, not just host speed or simulation rate. Target stable 30 FPS; preserve native 240x160 output, input ticks at the native video rate, saves and music. No new frame allocation without a measured budget.
 
-## Verified baseline and current evidence
+## December 3 combat build
+
+The starting source was `3ad1186539179150c1be059953007c92e0a2938f`. Its public ZIP, standalone cartridge, source stamp and captured ROM hash matched. On its 600-VBlank retreat and sidestep route the cartridge displayed 100 pages (9.955 FPS). On three additional 180-VBlank routes, each with attacks and contact, all three rivals displayed 30 pages (9.955 FPS).
+
+- The street camera follows lateral movement at five shoulder offsets. The source-built 5,533,172-byte scenery bank covers 11,520 views across the 192 layouts, three rivals, four approaches and five camera positions. Each position projects the actual encounter map, including walls, facades and local props. The painter selects sky, wet reflections and saved prop variants at entry. The live painter handles other positions. Fighter drawing uses the same camera. Wall depth is resolved behind each fighter before drawing the next, and live weather passes over the finished scene. Unplaced legacy fights use the saved tile. Only the Park Shed sport explicitly selects the ring.
+- Danny and each rival have new geometric costume details. The native renderer uses 214 recurring three-dimensional limb bases, signed edge steps and paired equal-depth projections. A source-built ROM bank stores exact masked rows for individual mesh poses. Each fighter independently falls back to its live mesh for unsupported combinations. The floor, shadows, other character, effects, HUD and input-driven animation remain live. The renderer shares the existing town backdrop and floor scratch allocation.
+- A landed **B** jab opens an eight-tick **L** follow-up. The kick must still connect. The HUD shows the opportunity and the result. In the park, **B** one tile past the Park Shed door on the park side opens a separate two-round coaching match. **R** at the first tactics menu selects the Coach Drill, an optional assignment completed by landing the linked pair. Regular jobs, story fights, endings and save layout retain their earlier behavior.
+- The private reference was inspected again. `0xadb6` reads signed sine/cosine values a quarter-turn apart. The transform at `0xae94` accumulates three signed word products before rescaling to Q14. Danny's independently implemented transform now uses one arithmetic right shift on ARM, with a portable floor fallback for negative values. Regression checks cover both signed limits, including `INT_MIN`, and all 256 yaw angles. No bytes from the reference cartridge are needed by the build.
+
+The ordinary 24,207,052-byte devkitARM cartridge had SHA-256 `b27d53f00b17da761183f84d6f0b4ab531bd36026e7b180ff7626a12d25f0e3f`. In mGBA 0.10.5 the original sidestep route advanced exactly 300 pages in 600 VBlanks. Each rival advanced 90 pages in 180 VBlanks during movement and attacks. The optional ring advanced 150 in 300 VBlanks. All five windows measured **29.864 displayed FPS** with a maximum complete interval of two VBlanks and zero dropped inputs. Two 47-frame ring contact rounds each displayed 23 pages (29.228 FPS), also with a maximum complete interval of two. These results measure the compiled cartridge in emulation. Physical hardware and untested combinations remain unmeasured.
+
+The 10,679,248-byte fighter bank includes 36,732 poses. An independent sanitizer build reproduced the bank exactly; 5,630 linked two-fighter/HUD compositions matched live rendering. Static RAM is 190,768 bytes EWRAM and 24,236 bytes IWRAM. The ring and streets remain native 240×160. The wall compositor checks depth separately at each fighter's root. Per-limb wall intersections and free rotation around both fighters are open work.
+
+Use `sh tools/test_fighter_cache.sh` for the native-mesh replay oracle, followed by `make` with devkitARM. Use `tools/campaign_probe.c` on the matching ELF/ROM pair for the `combat` and `spar` routes. [Full measurement](screenshots/combat_cadence.txt) · [Captured street fights](screenshots/combat-bouts.mp4) · [Inputs, audio and footage manifest](screenshots/combat-bouts.json) · [Park Shed route](screenshots/park_spar.txt).
+
+## Earlier street-combat handoff
+
+The following entries describe the preceding implementation and its verification at the time.
+
+### Earlier baseline and evidence
 
 - Last fully verified source: `2714c409a111a2526d7b50e4dc11f4c39f79ac24`; publisher `8960478380e52646113f3eb98200f5c5ea2de1ab`.
 - [Build](https://github.com/masong0508-lab/danny-steel-sprite-intro/actions/runs/47154735057), [capture](https://github.com/masong0508-lab/danny-steel-sprite-intro/actions/runs/47154735094), [profile](https://github.com/masong0508-lab/danny-steel-sprite-intro/actions/runs/47154735026) all succeeded. The first measured active-fight benchmark: 68 flips / 600 video frames = **6.769 FPS**, max complete gap 9 VBlanks, 600 simulated ticks, zero dropped inputs. Opening 29.764, town 14.932, stationary first person 28.968, walking first person 17.421 displayed pages/s. These rates are emulator measurements on specific routes, not hardware or all-game guarantees.
@@ -22,7 +41,7 @@ The supplied file named Star Cruiser (Japan) [T-En by Nebulous Translations v0.9
 
 Already implemented: independent quarter-sine Q14 in hd_matrix_q14.h, depth clipping and scan conversion in hd_poly3d.h, exact corrected reciprocal projection in hd_mesh_math.h / hd_mesh_recip.inc, and mesh instances in hd_world_mesh.h.
 
-## Current code changes / architecture
+### Earlier street implementation
 
 - `hd_battle_location.h`: resolve the actual adjacent P/V/Q station from the generated map (including fallback facing); camera sits 112 world units back, 104 right of the walkable encounter tile center. No movement, world flag or save changes. `hd_battle_scene.c` selects street rendering for real adjacent encounters; old hd_arena_draw remains the explicit ring/fallback renderer.
 - `hd_perspective.c`: lease the existing 38400-byte town backdrop allocation, render the actual city skyline/floor/walls/props/remaining pixel NPCs once, suppress only the current rival, restore from the cache on a hit. Rain stays live. Cache key includes camera, world/terrain revision, rival and relevant scenery state. Release on nonbattle draw and before exploration. No added full-frame RAM or new ROM bank for streets. Ring ROM bank remains for optional bouts; its 1518572-byte generated data is independent.
@@ -30,7 +49,7 @@ Already implemented: independent quarter-sine Q14 in hd_matrix_q14.h, depth clip
 - `story_brawl.h`, `story.h`, `hd_brawl_motion.h`, `hd_arena.c`: L triggers a longer-range kick using a transient high bit of the existing attack byte. 18-tick recovery cycle, contact after eight ticks; z>=162 and abs(x)<=22, same 12-tick open window, one hit on contact. B jab unchanged (12 ticks, contact after four, z>=173/radius18), A counter retains FACTS/CARE timings, START exits. Leg mesh pose follows kick timing. Existing two-round win masks and rescue/story progression preserved. Full throws, combos, distinct rival AI/styles and optional paid sport route are pending, not claimed implemented.
 - Production entry `play.c` now uses hd_battle_draw. Host gallery/preview and source-matched capture workflow updated. `tests/street_battle_test.c` checks real seeded adjacency/facing, projection, exact cache replay, release and guarded fighter poses; kick hit/range/side/closed misses. Host-only build/hit counters quantify cache work. All tests must pass; cache replaces repeated full-city paints with existing DMA/memcpy on matching poses, **not a measured FPS claim**.
 
-## Resume procedure and acceptance gates
+### Prior resume notes and acceptance gates
 
 1. Fetch remote main. Read git diff and exact-head Actions logs. Preserve concurrent publisher commits and all art, opening montage, 192 layouts, story endings, 28 workshops and earlier chapters. Do not weaken golden tests or use force pushes.
 2. Run host checks in .github/workflows/build.yml; specifically:

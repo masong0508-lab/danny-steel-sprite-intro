@@ -43,7 +43,31 @@ ARENA_ASM := tools/arena_cache_blob.S
 ARENA_DEFINE := -DDANNY_ARENA_CACHE
 endif
 
+FIGHTER_CACHE ?= 1
+ifeq ($(FIGHTER_CACHE),1)
+FIGHTER_BIN := build/fighter-cache.bin
+FIGHTER_ASM := tools/fighter_cache_blob.S
+FIGHTER_DEFINE := -DDANNY_FIGHTER_CACHE
+endif
+
+STREET_CACHE ?= 1
+ifeq ($(STREET_CACHE),1)
+STREET_BIN := build/street-cache.bin
+STREET_ASM := tools/street_cache_blob.S
+STREET_DEFINE := -DDANNY_STREET_CACHE
+endif
+
 all: $(TARGET).gba
+
+ifeq ($(STREET_CACHE),1)
+$(STREET_BIN): tools/build_street_cache.c tools/build_street_cache.sh $(HDR) $(INC) src/hd_perspective.c src/hd_canvas.c src/story.c src/studio.c src/hd_world_atlas.c src/hd_facade_art.c
+	HOST_CC="$(HOST_CC)" sh tools/build_street_cache.sh
+endif
+
+ifeq ($(FIGHTER_CACHE),1)
+$(FIGHTER_BIN): tools/build_fighter_cache.c tools/build_fighter_cache.sh $(HDR) $(INC) src/hd_arena.c src/hd_canvas.c src/story.c src/studio.c
+	HOST_CC="$(HOST_CC)" sh tools/build_fighter_cache.sh
+endif
 
 ifeq ($(ARENA_CACHE),1)
 $(ARENA_BIN): tools/build_arena_cache.c tools/build_arena_cache.sh $(HDR) $(INC) src/hd_arena.c src/hd_canvas.c src/story.c src/studio.c
@@ -61,8 +85,8 @@ $(TRAFFIC_BIN): $(MONTAGE_BIN)
 	@test -f $@ || HOST_CC="$(HOST_CC)" sh tools/build_potheads_cache.sh
 endif
 
-$(TARGET).elf: $(SRC) $(HDR) $(INC) $(ART) $(CACHE_BIN) $(CAMERA_BIN) $(MONTAGE_BIN) $(TRAFFIC_BIN) $(CACHE_ASM) $(ARENA_BIN) $(ARENA_ASM) Makefile
-	$(CC) $(CFLAGS) $(ARENA_DEFINE) $(SRC) $(CACHE_ASM) $(ARENA_ASM) $(LDFLAGS) -o $@
+$(TARGET).elf: $(SRC) $(HDR) $(INC) $(ART) $(CACHE_BIN) $(CAMERA_BIN) $(MONTAGE_BIN) $(TRAFFIC_BIN) $(CACHE_ASM) $(ARENA_BIN) $(ARENA_ASM) $(FIGHTER_BIN) $(FIGHTER_ASM) $(STREET_BIN) $(STREET_ASM) Makefile
+	$(CC) $(CFLAGS) $(ARENA_DEFINE) $(FIGHTER_DEFINE) $(STREET_DEFINE) $(SRC) $(CACHE_ASM) $(ARENA_ASM) $(FIGHTER_ASM) $(STREET_ASM) $(LDFLAGS) -o $@
 
 $(TARGET).gba: $(TARGET).elf
 	$(OBJCOPY) -O binary $< $@
@@ -70,6 +94,6 @@ $(TARGET).gba: $(TARGET).elf
 	else echo "warning: gbafix not found; ROM header not fixed"; fi
 
 clean:
-	rm -f $(TARGET).elf $(TARGET).gba $(TARGET).map build/potheads-opening-cache.bin build/potheads-camera-cache.bin build/potheads-montage-cache.bin build/potheads-traffic-cache.bin build/potheads_cache_export build/arena-cache.bin build/arena_cache_export
+	rm -f $(TARGET).elf $(TARGET).gba $(TARGET).map build/potheads-opening-cache.bin build/potheads-camera-cache.bin build/potheads-montage-cache.bin build/potheads-traffic-cache.bin build/potheads_cache_export build/arena-cache.bin build/arena_cache_export build/fighter-cache.bin build/street-cache.bin
 
 .PHONY: all clean

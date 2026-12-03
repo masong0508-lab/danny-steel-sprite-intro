@@ -433,4 +433,6 @@ The shared Q14 polygon path now also projects town furniture at existing map anc
 
 ### Location-based street combat (candidate)
 
-Ordinary adjacent story encounters use the actual seeded town backdrop and shared polygon fighters. D-pad moves, A counters, B punches, L kicks and START exits. The ring renderer is retained for future optional match/job content. See [Codex handoff](docs/CODEX_HANDOFF.md) for current verification and performance limits.
+Street fights take place where you meet Ratio Rat, Badge Lord or Lore Warden. The shoulder camera follows your sidestep past walls and foreground scenery. Use the D-pad to approach, retreat or sidestep. Press **B** to jab, **L** to kick and **A** to counter. Tap **L** within eight game ticks of landing a jab to link the kick. Watch for **TWO HITS** when both strikes land.
+
+For a sporting match, stand one tile past the **Park Shed** door on the park side and press **B** to check in. Choose a tactic for a two-round match, or press **R** at the first tactics menu to take the **Coach Drill**. The assignment ends when a jab and its linked kick both land. **START** leaves either activity. The bout is optional and preserves campaign progress. [Street fight footage](docs/screenshots/combat-bouts.mp4) · [Park Shed footage](docs/screenshots/park-coach.mp4) · [Performance measurements](docs/screenshots/combat_cadence.txt)

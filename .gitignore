@@ -16,3 +16,11 @@
 /build/arena-cache.bin
 /build/arena-cache.bin.tmp
 /build/arena_cache_export
+
+# Native 3D pose bank and its temporary host tools.
+/build/fighter-cache.bin
+/build/fighter-export.*
+/build/fighter-bank.*
+/build/street-cache.bin
+/build/street-export.*
+/build/street-bank.*

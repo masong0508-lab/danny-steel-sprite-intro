@@ -67,7 +67,29 @@ static void verify_lines_ellipses(void){
  }
  puts("22000 exact line and ellipse raster matches, all octants, crop and alignment guards");
 }
+/* The full-glyph write must match the independently scaled, clipped path
+   right up to the native canvas edge. */
+static void verify_native_glyphs(void){
+ static const char letters[]="ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789";
+ static const int positions[][2]={{0,0},{23,9},{HD_W-5,HD_H-7},{HD_W-4,HD_H-4},{-2,-1}};
+ static uint8_t large[HD_BYTES];
+ for(unsigned n=0;n<sizeof letters-1u;n++){
+  char glyph[2]={letters[n],0};
+  memset(large,0,sizeof large);
+  hd_text(large,0,0,glyph,HD_PAPER,2,0);
+  for(unsigned t=0;t<sizeof positions/sizeof positions[0];t++){
+   int x=positions[t][0],y=positions[t][1];
+   memset(expected,0xc3,sizeof expected);memset(actual,0xc3,sizeof actual);
+   for(int j=0;j<7;j++)for(int i=0;i<5;i++){
+    if(large[2*j*HD_W+2*i])byte_pixel(expected+64,x+i,y+j,HD_PAPER);
+   }
+   hd_text(actual+64,x,y,glyph,HD_PAPER,1,0);
+   assert(!memcmp(expected,actual,sizeof actual));
+  }
+ }
+}
 int main(void){
+ verify_native_glyphs();
  verify_lines_ellipses();
  const int xs[]={-17,-3,-1,0,1,2,3,4,7,237,238,239,240};
  const int ys[]={-7,-1,0,1,158,159,160};

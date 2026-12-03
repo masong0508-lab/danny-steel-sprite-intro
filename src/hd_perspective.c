@@ -16,9 +16,11 @@
 #include "hd_projection.h"
 #include "hd_world_mesh.h"
 #include "hd_battle_location.h"
+#include "story_brawl.h"
 #include "hd_stone_rain.h"
 #include "hd_background_cache.h"
 #include "hd_floor_revisit.h"
+#include "hd_street_bank.h"
 #include "city_furniture.h"
 #include "hd_landscape.h"
 #include "hd_land_ray_table.h"
@@ -548,7 +550,11 @@ static HD_CANVAS_CODE __attribute__((noinline)) void floor_render(uint8_t *p,con
        unsigned ink;
        if(kind==3u){
         int wy=along_x?fixed:v;
-        ink=((wy+((int)tick*2))&63)<4?HD_GLASS_LIT:light?HD_REFLECT:HD_GLASS;
+#if defined(HD_BUILD_STREET_BANK)
+       ink=64u+64u*light+((unsigned)wy&63u);
+#else
+       ink=((wy+((int)tick*2))&63)<4?HD_GLASS_LIT:light?HD_REFLECT:HD_GLASS;
+#endif
        }else ink=light?HD_LEAF:HD_LEAF_DARK;
        floor_store(row,x,begin,end,step,ink);
        x+=step;q+=dq;
@@ -820,9 +826,9 @@ static HD_CANVAS_CODE __attribute__((noinline)) void cast_walls(uint8_t *p,int c
  wall_cache_valid=slot==WALL_RAYS;
  wall_cam_x=cx;wall_cam_y=cy;wall_cam_fx=fx;wall_cam_fy=fy;
 }
-static void actor(uint8_t *p,int sx,int ground,int h,char kind,unsigned tick,const Story *s){
+static void actor(uint8_t *p,int sx,int ground,int h,char kind,unsigned tick,const Story *s,unsigned facing){
  if(h<8)return;
- if(!legacy_scenery&&hd_world_mesh_draw(p,sx,ground,h,kind,s->facing))return;
+ if(!legacy_scenery&&hd_world_mesh_draw(p,sx,ground,h,kind,facing))return;
  if(kind=='j'){
   int w=h/9+2;
   hd_ellipse(p,sx,ground,w+2,2,HD_WET);
@@ -912,10 +918,7 @@ static void actor(uint8_t *p,int sx,int ground,int h,char kind,unsigned tick,con
   }
  }
 }
-typedef struct {
- int16_t sx,ground,height,depth;
- uint8_t kind;
-} SceneBillboard;
+typedef HdBattleBillboard SceneBillboard;
 /* Exactly the interactive/nonwall actors in story.c's 24x18 map, in the
    original row-major order. Kept in cartridge ROM, not a dynamic pool.
    The old painter rescanned all 432 tiles for these 13 static entries on
@@ -982,7 +985,22 @@ static void restore_occluding_wall(uint8_t *p,int sx,int h,int depth){
   x=end;
  }
 }
-static void render_billboards(uint8_t *p,int cx,int cy,
+static void draw_billboard(uint8_t *p,const SceneBillboard *item,unsigned tick,
+                           const Story *s,unsigned facing){
+  if(item->kind=='F' && hd_mara_absent(s)){
+   int x=item->sx,y=item->ground,h=item->height;
+   int w=h*4/11;if(w<5)w=5;
+   int top=y-h/3;
+   hd_ellipse(p,x,y+1,w/2+2,2,HD_SHADOW);
+   hd_rect(p,x-w/2,top,w,h/7+2,HD_BARK);
+   hd_rect(p,x-w/2,top,w,1,HD_COPPER);
+   hd_rect(p,x-w/2+1,top+2,2,y-top-2,HD_BARK);
+   hd_rect(p,x+w/2-2,top+2,2,y-top-2,HD_BARK);
+   hd_rect(p,x,top-h/10,w/3+1,h/10+1,HD_INK);
+   hd_pixel(p,x+1,top-h/10,HD_GOLD);
+  }else actor(p,item->sx,item->ground,item->height,(char)item->kind,tick,s,facing);
+}
+static unsigned render_billboards(uint8_t *p,int cx,int cy,
                               int fx,int fy,int rx,int ry,unsigned tick,const Story *s,char hidden){
  unsigned count=0;
  unsigned original=(unsigned)(sizeof scene_anchors/sizeof scene_anchors[0]);
@@ -1016,22 +1034,13 @@ static void render_billboards(uint8_t *p,int cx,int cy,
   }
   visible[j]=item;
  }
+ unsigned facing=fx>0?0u:fy>0?1u:fx<0?2u:3u;
  for(unsigned i=0;i<count;i++){
   const SceneBillboard *item=&visible[i];
-  if(item->kind=='F' && hd_mara_absent(s)){
-   int x=item->sx,y=item->ground,h=item->height;
-   int w=h*4/11;if(w<5)w=5;
-   int top=y-h/3;
-   hd_ellipse(p,x,y+1,w/2+2,2,HD_SHADOW);
-   hd_rect(p,x-w/2,top,w,h/7+2,HD_BARK);
-   hd_rect(p,x-w/2,top,w,1,HD_COPPER);
-   hd_rect(p,x-w/2+1,top+2,2,y-top-2,HD_BARK);
-   hd_rect(p,x+w/2-2,top+2,2,y-top-2,HD_BARK);
-   hd_rect(p,x,top-h/10,w/3+1,h/10+1,HD_INK);
-   hd_pixel(p,x+1,top-h/10,HD_GOLD);
-  }else actor(p,item->sx,item->ground,item->height,(char)item->kind,tick,s);
+  draw_billboard(p,item,tick,s,facing);
   restore_occluding_wall(p,item->sx,item->height,item->depth);
  }
+ return count;
 }
 /* Conservative dry-view proof: inspect every tile intersected by each
    full projected floor row, even if a wall would hide that tile. A view
@@ -1359,52 +1368,222 @@ static void city_land_horizon(uint8_t *p,const Story *s,int cx,int cy,int fx,int
   }
  }
 }
-/* Encounter snapshot leases the existing exploration allocation.
-   Ordinary exploration must never interpret its metadata as a sky key. */
+/* During a fight, the current backdrop and the four exploration floor
+   snapshots have exclusive owners. Revoke their town keys on release. */
+static const Story *battle_story;
 void hd_battle_environment_release(void){
- if(background.valid==2u){background.valid=background.checked=0;wall_cache_valid=0;}
+ if(background.valid==2u){
+  background.valid=background.checked=0;
+  wall_cache_valid=0;
+  hd_floor_revisit_reset();
+  battle_story=0;
+ }
 }
 #if !defined(__arm__)
 static unsigned battle_room_builds,battle_room_hits;
 unsigned hd_debug_battle_room_builds(void){return battle_room_builds;}
 unsigned hd_debug_battle_room_hits(void){return battle_room_hits;}
 #endif
-int hd_battle_environment(uint8_t *p,const Story *s,unsigned tick){
+static unsigned battle_city(uint8_t *p,const Story *s,const HdBattleLocation *at,
+                            int cx,int cy,unsigned tick){
+ wall_cache_valid=0;
+ set_sky(p,tick,(int)at->facing,cx,cy);
+ city_land_horizon(p,s,cx,cy,at->fx,at->fy,at->rx,at->ry);
+ cast_walls(p,cx,cy,at->fx,at->fy,at->rx,at->ry);
+ floor_render(p,s,cx,cy,at->fx,at->fy,at->rx,at->ry,tick);
+ return render_billboards(p,cx,cy,at->fx,at->fy,at->rx,at->ry,tick,s,at->rival);
+}
+#if !defined(__arm__)
+/* Raw city-camera oracle for the host. Bypass all fight pose/cache state. */
+void hd_debug_battle_city(uint8_t *p,const Story *s,const HdBattleLocation *at,
+                          unsigned tick){
+ (void)battle_city(p,s,at,at->x,at->y,tick);
+}
+HdBattleWall hd_debug_city_wall(unsigned x){
+ if(!wall_type[x])return (HdBattleWall){.depth=UINT16_MAX};
+ unsigned bottom=79u+wall_half_height[wall_depth[x]>>5];
+ return (HdBattleWall){wall_depth[x],wall_top[x],(uint8_t)(bottom<140u?bottom:140u)};
+}
+unsigned hd_debug_battle_patch_bytes(unsigned pose){return 4u*floor_revisit.battle.words[pose];}
+#endif
+static void battle_paint_view(uint8_t *p,const Story *s,const HdBattleLocation *at,
+                              unsigned pose){
+ HdBattleViews *views=&floor_revisit.battle;
+ int side=((int)pose-HD_BATTLE_CENTER)*8;
+ int cx=at->x+at->rx*side,cy=at->y+at->ry*side;
+ unsigned count=battle_city(p,s,at,cx,cy,views->entry_tick);
+ /* Grid centres are 256 apart. Only Danny's own tile at depth 112
+    can project a prop in front of either fighter (maximum depth 368).
+    Its neighbours across the street are beyond the screen bounds. */
+ views->near[pose].kind=0;
+ for(unsigned i=0;i<count;i++)
+  if(visible[i].depth==HD_BATTLE_BACK)views->near[pose]=visible[i];
+ unsigned nearest=UINT16_MAX;
+ for(unsigned i=0;i<WALL_RAYS;i++){
+  unsigned x=i?ray_end[i-1u]:0u;
+  HdBattleWall wall={.depth=UINT16_MAX};
+  if(wall_type[x]){
+   wall.depth=wall_depth[x];wall.top=wall_top[x];
+   if(wall.depth<nearest)nearest=wall.depth;
+   unsigned bottom=79u+wall_half_height[wall.depth>>5];
+   wall.bottom=(uint8_t)(bottom<140u?bottom:140u);
+  }
+  views->walls[pose][i]=wall;
+ }
+ views->nearest_wall[pose]=(uint16_t)nearest;
+#if !defined(__arm__)
+ ++battle_room_builds;
+#endif
+}
+#if defined(DANNY_STREET_CACHE)
+static int street_bank_view(uint8_t *p,const Story *s,const HdBattleLocation *at,unsigned pose){
+ if(!at->rival||s->x>=32u)return 0;
+ unsigned index=hd_street_index(story_world_seed(),s->cult_enemy,at->facing,pose);
+ if(!hd_street_bank[index])return 0;
+ const uint32_t *view=street_data(hd_street_bank[index]);
+ HdBattleViews *views=&floor_revisit.battle;
+ int side=((int)pose-HD_BATTLE_CENTER)*8;
+ set_sky(p,views->entry_tick,(int)at->facing,at->x+at->rx*side,at->y+at->ry*side);
+ street_spans(p,street_data(view[0]));
+ const uint32_t *water=street_data(view[1]);
+ for(unsigned n=*water++;n;n--){
+  uint32_t item=*water++;
+  if((((item>>16)+views->entry_tick*2u)&63u)<4u)p[item&65535u]=HD_GLASS_LIT;
+ }
+ memcpy(views->walls[pose],street_data(view[2]),sizeof views->walls[pose]);
+ views->nearest_wall[pose]=(uint16_t)view[3];
+ views->near[pose].kind=0;
+ unsigned count=view[4];view+=5;
+ for(unsigned i=0;i<count;i++){
+  const uint32_t *layer=street_data(view[i]);
+  unsigned kind=layer[0];
+  if(kind=='i'&&!story_city_tour_visible(s))continue;
+  street_spans(p,street_data(layer[1+street_variant(s,kind)]));
+ }
+ return 1;
+}
+#endif
+static int battle_environment(uint8_t *p,const Story *s,unsigned tick,int hud){
  HdBattleLocation at;
- if(!hd_battle_location(s,&at)){hd_battle_environment_release();return 0;}
+ if(s->cult_enemy==STORY_SPAR_PARTNER){hd_battle_environment_release();return 0;}
+ /* Unplaced/legacy battle states still use their saved map location. */
+ if(!hd_battle_location(s,&at))at=hd_battle_origin(s,s->facing,0);
+ HdBattleViews *views=&floor_revisit.battle;
  unsigned key=(unsigned)s->cult_enemy|((unsigned)s->slot<<2)|
-   ((unsigned)s->terrain_style<<3)|((unsigned)hd_mara_absent(s)<<7)|
-   ((unsigned)story_city_tour_visible(s)<<8)|((unsigned)s->art_steps<<9)|
-   ((unsigned)s->song_steps<<12)|((unsigned)s->project_style<<15);
+   ((unsigned)s->terrain_style<<3)|((unsigned)hd_mara_absent(s)<<11)|
+   ((unsigned)story_city_tour_visible(s)<<12)|((unsigned)s->art_steps<<13)|
+   ((unsigned)s->song_steps<<16)|((unsigned)s->project_style<<19);
  unsigned world=story_world_revision(),brush=story_brush_revision(s->slot);
- if(background.valid==2u&&wall_cache_valid&&wall_cam_x==at.x&&wall_cam_y==at.y&&
-    wall_cam_fx==at.fx&&wall_cam_fy==at.fy&&background.sky_key==key&&
-    background.checked==world&&background.wet==brush){
-  hd_background_copy(p,background.pixels);
+ int fresh=background.valid!=2u||views->x!=at.x||views->y!=at.y||
+           views->fx!=at.fx||views->fy!=at.fy||background.sky_key!=key||
+           background.checked!=world||background.wet!=brush;
+ unsigned pose=(unsigned)((hd_battle_camera_side(story_brawl_x(s))-HD_BATTLE_SIDE)/8+HD_BATTLE_CENTER);
+ if(fresh){
+  views->x=at.x;views->y=at.y;views->fx=at.fx;views->fy=at.fy;
+  views->entry_tick=tick;
+  memset(views->words,0,sizeof views->words);
+  background.sky_key=key;background.checked=world;background.wet=brush;
+  background.valid=2u;
+ }
+ battle_story=s;
+#if defined(DANNY_STREET_CACHE)
+ if(fresh||views->active!=pose){
+  if(street_bank_view(p,s,&at,pose)){
+   views->active=pose;
+   hd_background_copy(background.pixels,p);
+   return 1;
+  }
+ }
+#endif
+ if(fresh){
+  battle_paint_view(p,s,&at,HD_BATTLE_CENTER);
+  hd_background_copy(background.pixels,p);
+  views->active=HD_BATTLE_CENTER;
+ }
+ if(pose!=views->active){
+  if(views->active!=HD_BATTLE_CENTER){
+   if(views->words[views->active])
+    hd_battle_apply(background.pixels,hd_battle_delta(views,views->active));
+   else{
+    /* A future denser art set can always recover the exact centre. */
+    battle_paint_view(p,s,&at,HD_BATTLE_CENTER);
+    hd_background_copy(background.pixels,p);
+   }
+  }
+  views->active=pose;
+  if(pose!=HD_BATTLE_CENTER){
+   uint32_t *patch=hd_battle_delta(views,pose);
+   if(views->words[pose])hd_battle_apply(background.pixels,patch);
+   else{
+    battle_paint_view(p,s,&at,pose);
+    views->words[pose]=hd_battle_pack(patch,background.pixels,p,HD_BYTES/4u);
+    hd_background_copy(background.pixels,p);
+    return 1;
+   }
+  }
+ }
+ if(!fresh||pose!=HD_BATTLE_CENTER){
+  /* The final HUD completely owns both outer strips. Standalone world
+     captures request the full canvas, including those same rows. */
+  if(hud)hd_render_copy(p+25*HD_W,(const uint8_t *)background.pixels+25*HD_W,111*HD_W);
+  else hd_background_copy(p,background.pixels);
 #if !defined(__arm__)
   ++battle_room_hits;
 #endif
- }else{
-  /* Real seeded skyline, materials, facades, wall occlusion, pixel
-     actors and furniture meshes. Hide only the selected rival. */
-  background.valid=0;wall_cache_valid=0;
-  set_sky(p,tick,(int)at.facing,at.x,at.y);
-  city_land_horizon(p,s,at.x,at.y,at.fx,at.fy,at.rx,at.ry);
-  cast_walls(p,at.x,at.y,at.fx,at.fy,at.rx,at.ry);
-  floor_render(p,s,at.x,at.y,at.fx,at.fy,at.rx,at.ry,tick);
-  render_billboards(p,at.x,at.y,at.fx,at.fy,at.rx,at.ry,tick,s,at.rival);
-  hd_background_copy(background.pixels,p);
-  background.sky_key=key;background.checked=world;background.wet=brush;
-  background.valid=2u;
-#if !defined(__arm__)
-  ++battle_room_builds;
-#endif
  }
- /* Rain stays live. Static light/cloud and noncombat actor phases
-    are held at entry for the first fixed-camera implementation. */
+ return 1;
+}
+int hd_battle_environment(uint8_t *p,const Story *s,unsigned tick){
+ if(!battle_environment(p,s,tick,0))return 0;
  hd_rain_draw(p,tick);
  return 1;
 }
+#if !defined(__arm__)
+int hd_debug_battle_backdrop(uint8_t *p,const Story *s,unsigned tick){return battle_environment(p,s,tick,0);}
+#endif
+int hd_battle_stage(uint8_t *p,const Story *s,unsigned tick){return battle_environment(p,s,tick,1);}
+/* Restore only solid wall pixels closer than this fighter. The native
+   ray depths and variable roof/ground edges belong to its active pose.
+   Joining adjacent equal-height spans avoids repainting each texture. */
+static void battle_restore_walls(uint8_t *p,int left,int right,int depth){
+ const HdBattleViews *views=&floor_revisit.battle;
+ const HdBattleWall *walls=views->walls[views->active];
+ const uint8_t *scene=(const uint8_t *)background.pixels;
+ for(unsigned ray=0;ray<WALL_RAYS;){
+  int x=ray?ray_end[ray-1u]:0;
+  HdBattleWall wall=walls[ray++];
+  if(x>=right)break;
+  if(wall.depth>=depth)continue;
+  while(ray<WALL_RAYS&&walls[ray].depth<depth&&walls[ray].top==wall.top&&
+        walls[ray].bottom==wall.bottom)ray++;
+  int end=ray_end[ray-1u];
+  if(x<left)x=left;
+  if(end>right)end=right;
+  if(x>=end)continue;
+  for(int y=wall.top;y<wall.bottom;y++){
+   int offset=y*HD_W+x;
+   memcpy(p+offset,scene+offset,(unsigned)(end-x));
+  }
+ }
+}
+void hd_battle_occlude(uint8_t *p,int screen_x,int depth){
+ if(background.valid!=2u)return;
+ const HdBattleViews *views=&floor_revisit.battle;
+ /* At the closest admissible depth every supported hand, foot and
+    shadow fits this 160-pixel interval around the ground projection. */
+ int left=screen_x-80,right=screen_x+81;
+ if(left<0)left=0;
+ if(right>HD_W)right=HD_W;
+ if(views->nearest_wall[views->active]<depth)battle_restore_walls(p,left,right,depth);
+ const SceneBillboard *item=&views->near[views->active];
+ if(item->kind&&item->depth<depth){
+  unsigned facing=views->fx>0?0u:views->fy>0?1u:views->fx<0?2u:3u;
+  draw_billboard(p,item,views->entry_tick,battle_story,facing);
+  int radius=hd_billboard_radius(item->height);
+  battle_restore_walls(p,item->sx-radius,item->sx+radius+1,item->depth);
+ }
+}
+void hd_battle_weather(uint8_t *p,unsigned tick){hd_rain_draw(p,tick);}
 void hd_first_person_draw(uint8_t *p,const Story *s,unsigned tick){
  hd_battle_environment_release();
  static unsigned prior_world;

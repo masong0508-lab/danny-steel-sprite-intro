@@ -190,7 +190,20 @@ void hd_text(uint8_t *p,int x,int y,const char *s,unsigned ink,int scale,int tra
  for(int ch=0;s[ch]&&ch<55;ch++){
   char c=s[ch];if(c>='a'&&c<='z')c=(char)(c-32);
   unsigned n=c>='A'&&c<='Z'?(unsigned)(c-'A'):c>='0'&&c<='9'?(unsigned)(26+c-'0'):36u;
-  if(n<36u){
+  if(n<36u&&scale==1&&(unsigned)x<=HD_W-5u&&(unsigned)y<=HD_H-7u){
+   /* Most combat HUD glyphs are fully on screen. Clip the whole glyph
+      once, then write just its five native columns. */
+   uint8_t *dst=p+y*HD_W+x;
+   for(unsigned j=0;j<7u;j++){
+    unsigned bits=alphabet[n][j];
+    if(bits&16u)dst[0]=(uint8_t)ink;
+    if(bits&8u)dst[1]=(uint8_t)ink;
+    if(bits&4u)dst[2]=(uint8_t)ink;
+    if(bits&2u)dst[3]=(uint8_t)ink;
+    if(bits&1u)dst[4]=(uint8_t)ink;
+    if(j<6u)dst+=HD_W;
+   }
+  }else if(n<36u){
    for(int j=0;j<7;j++)for(int i=0;i<5;i++)
     if(alphabet[n][j]&(16u>>i)){
      if(scale==1)canvas_pixel(p,x+i,y+j,ink);
