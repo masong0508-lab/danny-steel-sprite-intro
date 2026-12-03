@@ -1,0 +1,141 @@
+{
+  "source_commit": "12c94454fb2e9b383ce41b3f341bbb7e74260aad",
+  "rom_sha256": "b27d53f00b17da761183f84d6f0b4ab531bd36026e7b180ff7626a12d25f0e3f",
+  "elf_sha256": "bb29cd3ffd0edb08946ff689ba523e928c4aae20a5da45ac9fe3dd353aba323b",
+  "emulator": "mGBA 0.10.2",
+  "verified_elf_rom_bytes": 24206864,
+  "native_size": [
+    240,
+    160
+  ],
+  "video_hz": "262144/4389",
+  "frames": 540,
+  "duration_seconds": 9.041061401367188,
+  "audio_source": "stereo mGBA output from the same frames",
+  "audio_samples_per_channel": 433975,
+  "audio_sample_rate_hz": 48000,
+  "film": "combat-bouts.mp4",
+  "film_sha256": "e61b3a49e4b412ed7850b3723bb9d43969a2e234b39778ee68629694c689fc86",
+  "cadence_log_sha256": "58f9f1d0234f990772ebf081a676db9382299423ff625eb53f3e29c0b19ab572",
+  "capture_inputs_sha256": "164c0f186fe60adfdf7c6e7bdd75bb301e19a824dffb5235a563f7b5ccb19a95",
+  "frame_observations_sha256": "2c181503dcbd2bd600de06b043478f87f2b6e6476ab8ce1fcfc4dc9f504ca5be",
+  "cuts": "Each rival is one uninterrupted sequence. Travel and menu transitions occur between sequences.",
+  "retreat_comparison": {
+    "native_frames": 600,
+    "flips": 300,
+    "max_complete_flip_gap": 2
+  },
+  "encounters": [
+    {
+      "rival": "Ratio Rat",
+      "first_film_frame": 0,
+      "first_emulator_frame": 3668,
+      "last_emulator_frame": 3847,
+      "native_frames": 180,
+      "flips": 90,
+      "displayed_pages_per_second": 29.863750284802915,
+      "max_complete_flip_gap": 2,
+      "simulated_ticks": 180,
+      "contacts": [
+        {
+          "attack": "jab",
+          "film_frame": 64
+        },
+        {
+          "attack": "kick",
+          "film_frame": 98
+        },
+        {
+          "attack": "jab",
+          "film_frame": 124
+        }
+      ],
+      "stills": {
+        "jab": {
+          "file": "cartridge-combat-1-jab.png",
+          "film_frame": 67,
+          "sha256": "1f730556553c8b7ac8d9da14cf6a4bee56eebb01bda39248836abd0773b8067f"
+        },
+        "kick": {
+          "file": "cartridge-combat-1-kick.png",
+          "film_frame": 101,
+          "sha256": "b07266aeecc4bba7e00a95f7dc86d4a0cf90b81d100555327cee945025d19445"
+        }
+      }
+    },
+    {
+      "rival": "Badge Lord",
+      "first_film_frame": 180,
+      "first_emulator_frame": 4459,
+      "last_emulator_frame": 4638,
+      "native_frames": 180,
+      "flips": 90,
+      "displayed_pages_per_second": 29.863750284802915,
+      "max_complete_flip_gap": 2,
+      "simulated_ticks": 180,
+      "contacts": [
+        {
+          "attack": "jab",
+          "film_frame": 244
+        },
+        {
+          "attack": "linked kick",
+          "film_frame": 258
+        },
+        {
+          "attack": "jab",
+          "film_frame": 304
+        }
+      ],
+      "stills": {
+        "jab": {
+          "file": "cartridge-combat-2-jab.png",
+          "film_frame": 246,
+          "sha256": "c368459a358d11a0b6fd577b4943af93cda6488f4dd797ec122b51f5a2c7d502"
+        },
+        "kick": {
+          "file": "cartridge-combat-2-kick.png",
+          "film_frame": 260,
+          "sha256": "e717bb1e9753436671ca3d6abe800ae441036faefed667ce82f562807e29c9c0"
+        }
+      }
+    },
+    {
+      "rival": "Lore Warden",
+      "first_film_frame": 360,
+      "first_emulator_frame": 4980,
+      "last_emulator_frame": 5159,
+      "native_frames": 180,
+      "flips": 90,
+      "displayed_pages_per_second": 29.863750284802915,
+      "max_complete_flip_gap": 2,
+      "simulated_ticks": 180,
+      "contacts": [
+        {
+          "attack": "jab",
+          "film_frame": 424
+        },
+        {
+          "attack": "kick",
+          "film_frame": 458
+        },
+        {
+          "attack": "jab",
+          "film_frame": 484
+        }
+      ],
+      "stills": {
+        "jab": {
+          "file": "cartridge-combat-3-jab.png",
+          "film_frame": 426,
+          "sha256": "8383b1bbbe214b9cbe73c1c731468a03472884c40d4bab97dd5bd3331be8cce2"
+        },
+        "kick": {
+          "file": "cartridge-combat-3-kick.png",
+          "film_frame": 460,
+          "sha256": "2d1670d15bd5690df068117c4cc696ef83c4558e46989306d202b9c2b78298fc"
+        }
+      }
+    }
+  ]
+}

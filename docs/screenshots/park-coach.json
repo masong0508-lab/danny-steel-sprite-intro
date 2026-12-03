@@ -1,0 +1,34 @@
+{
+  "source_commit": "12c94454fb2e9b383ce41b3f341bbb7e74260aad",
+  "rom_sha256": "b27d53f00b17da761183f84d6f0b4ab531bd36026e7b180ff7626a12d25f0e3f",
+  "elf_sha256": "bb29cd3ffd0edb08946ff689ba523e928c4aae20a5da45ac9fe3dd353aba323b",
+  "emulator": "mGBA 0.10.2",
+  "verified_elf_rom_bytes": 24206864,
+  "native_size": [
+    240,
+    160
+  ],
+  "video_hz": "262144/4389",
+  "frames": 1079,
+  "duration_seconds": 18.065380096435547,
+  "audio_source": "stereo mGBA output from the same frames",
+  "audio_samples_per_channel": 867141,
+  "audio_sample_rate_hz": 48000,
+  "film": "park-coach.mp4",
+  "film_sha256": "26ee88fb8aa6ea2a6baef3c0803f335584b39fcc03457c25127392e1c43d2ff5",
+  "cadence_log_sha256": "39bbf951ecb48ea3539afe149a8c1e79b0fe3749277676421e428e2014b212f5",
+  "capture_inputs_sha256": "a597c2658dc4cbc4a8bf2bcffd52c28b2bc8c77ff75d0a3392605c21fd992f96",
+  "frame_observations_sha256": "498e6346de97843b72e47ae804220c22ab518f41286526059dfb0c35ec79101f",
+  "first_emulator_frame": 3089,
+  "last_emulator_frame": 4167,
+  "cuts": "One uninterrupted visit from outdoor check-in through the spar and coach drill.",
+  "markers": {
+    "spar-check-in": 0,
+    "spar-menu": 71,
+    "spar-bout": 510,
+    "spar-result": 662,
+    "spar-return": 839,
+    "spar-drill": 893,
+    "spar-drill-complete": 1051
+  }
+}
