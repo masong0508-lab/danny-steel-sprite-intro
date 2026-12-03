@@ -21,11 +21,12 @@ static void write_frame(const char *name,const Story *s,unsigned t){
  char filename[700];
  snprintf(filename,sizeof(filename),"%s/%s.ppm",outdir,name);
  memset(canvas,0,sizeof canvas);
+ if(!s->battle)hd_battle_environment_release();
  if(s->paused && (s->choice & STORY_CHECK_PAGE_ACTIVE)){
   story_draw(s,(int)t,canvas);
   hd_upscale_inplace(canvas);
  }else if(s->battle){
-  hd_arena_draw(canvas,s,t);
+  hd_battle_draw(canvas,s,t);
  }else if(s->life_stage==STORY_LIFE_FINALE ||
     (s->ended && (s->ending==STORY_END_GOOD ||
                   s->ending==STORY_END_NEUTRAL ||
@@ -619,6 +620,19 @@ int main(int argc,char **argv){
  write_frame("32h_orchard_player_recoil",&s,334);
  s.battle=0;s.battle_range=s.battle_damage=s.battle_punch=0;
  s.battle_depth_ticks=s.battle_impact=s.anim=0;
+ /* Actual map-adjacent encounters, not fabricated ring backgrounds. */
+ story_new(&s,0);s.dialogue=0;s.cinema=CINE_NONE;
+ stand(&s,2,7,0);press(&s,1u);assert(s.battle==BATTLE_MENU);
+ write_frame("33_street_ratio_rat",&s,100);
+ press(&s,1u);press(&s,512u);for(unsigned i=0;i<7u;i++)story_tick(&s,0);
+ write_frame("33a_street_kick",&s,108);
+ story_new(&s,0);s.dialogue=0;s.cinema=CINE_NONE;
+ stand(&s,16,7,0);press(&s,1u);assert(s.battle==BATTLE_MENU);
+ write_frame("34_street_badge",&s,100);
+ story_new(&s,0);s.dialogue=0;s.cinema=CINE_NONE;
+ stand(&s,17,12,0);press(&s,1u);assert(s.battle==BATTLE_MENU);
+ write_frame("35_street_warden",&s,100);
+ s.battle=0;hd_battle_environment_release();
  /* A real, optional environmental remark from the actual game script. */
  story_new(&s,0);s.dialogue=0;s.cinema=CINE_NONE;
  stand(&s,20,11,1);press(&s,1u);

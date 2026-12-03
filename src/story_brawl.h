@@ -19,6 +19,8 @@ static inline int story_brawl_x(const Story *s){
 static inline int story_brawl_z(const Story *s){
  return brawl_depth(s->battle_range,s->battle_depth_ticks);
 }
+static inline unsigned story_brawl_attack_ticks(const Story *s){return s->battle_punch&127u;}
+static inline int story_brawl_is_kick(const Story *s){return !!(s->battle_punch&STORY_BRAWL_KICK_FLAG);}
 static inline void story_brawl_reset_round(Story *s){
  s->battle_timer=0;s->battle_lane=1;s->battle_range=0;s->anim=0;
  s->battle_depth_ticks=s->battle_impact=0;
@@ -28,7 +30,7 @@ static inline void story_brawl_reset_round(Story *s){
 }
 /* Return 1 = duel victory, -1 = lost focus, 2 = safe exit, 0 = ongoing. */
 static inline int story_brawl_step_keys(Story *s,uint16_t keys,uint16_t pressed){
- enum { A=1,B=2,START=8,RIGHT=16,LEFT=32,UP=64,DOWN=128 };
+ enum { A=1,B=2,START=8,RIGHT=16,LEFT=32,UP=64,DOWN=128,L=512 };
  if(s->battle==BATTLE_MENU){
   if(pressed&LEFT)s->battle_choice=(uint8_t)((s->battle_choice+2u)%3u);
   if(pressed&RIGHT)s->battle_choice=(uint8_t)((s->battle_choice+1u)%3u);
@@ -58,18 +60,21 @@ static inline int story_brawl_step_keys(Story *s,uint16_t keys,uint16_t pressed)
  }
  if(s->battle_parry)--s->battle_parry;
  if(s->battle_parry_cd)--s->battle_parry_cd;
- if(s->battle_punch)--s->battle_punch;
+ if(story_brawl_attack_ticks(s)>1u)--s->battle_punch;
+ else s->battle_punch=0;
  if((pressed&A)&&!s->battle_parry_cd){
   s->battle_parry=(uint8_t)(s->battle_choice==0u?STORY_FACTS_PARRY_TICKS:STORY_CARE_PARRY_TICKS);
   s->battle_parry_cd=(uint8_t)(s->battle_choice==0u?STORY_FACTS_PARRY_COOLDOWN:STORY_CARE_PARRY_COOLDOWN);
   s->battle_punch=0;
- }else if((pressed&B)&&!s->battle_punch&&!s->battle_parry){
-  s->battle_punch=STORY_BRAWL_PUNCH_TICKS;
+ }else if((pressed&(B|L))&&!s->battle_punch&&!s->battle_parry){
+  s->battle_punch=(uint8_t)((pressed&L)?STORY_BRAWL_KICK_FLAG|STORY_BRAWL_KICK_TICKS:STORY_BRAWL_PUNCH_TICKS);
  }
  /* Contact occurs once at full extension. A closed or distant target
     cannot be hit by repeatedly pressing the attack button. */
- if(s->battle_punch==STORY_BRAWL_CONTACT_TICK&&
-    brawl_punch_reaches(story_brawl_x(s),story_brawl_z(s))&&
+ int kick=story_brawl_is_kick(s);
+ if(story_brawl_attack_ticks(s)==(kick?STORY_BRAWL_KICK_CONTACT:STORY_BRAWL_CONTACT_TICK)&&
+    (kick?brawl_kick_reaches(story_brawl_x(s),story_brawl_z(s)):
+          brawl_punch_reaches(story_brawl_x(s),story_brawl_z(s)))&&
     story_brawl_open(s)&&s->battle_damage<STORY_BRAWL_HP){
   ++s->battle_damage;
   s->battle_impact=(uint8_t)brawl_impact(BRAWL_HIT);

@@ -4,7 +4,26 @@
 This is a persistent source-controlled handoff, not a claim that the
 entire game or every cutscene is complete.
 
-## Current candidate — shoulder camera and exact arena-room ROM bank
+## Current candidate — encounter-local street combat and Codex transition
+
+Owner direction: ordinary battles must take place at the actual encounter
+location, combining the real city pixel art, layered scenery and 3D geometry.
+The fighting style should evolve toward gritty Virtua Fighter / King of
+Fighters-like action; the boxing ring is only for possible optional sport,
+job or mission content. Preserve all routes, art and saves.
+
+Read [CODEX_HANDOFF.md](CODEX_HANDOFF.md) first for the concise requirements,
+verified metrics, Star Cruiser evidence, implementation details, exact test
+commands, release gates and next steps. The new candidate uses a location-
+bound fixed street camera, shared city painter and exclusive backdrop-cache
+lease, with live rain and polygon fighters. L adds a separate timed kick.
+No additional persistent RAM or save fields; existing ring and ROM cache
+are retained. The first street iteration does not yet implement moving
+parallax, per-fighter world occlusion, unrestricted movement, throws or
+an optional paid sport/job mission. Fresh integrated verification and FPS
+measurement remain required.
+
+## Previous pass — shoulder camera and exact arena-room ROM bank
 
 Base `8960478380e52646113f3eb98200f5c5ea2de1ab`, publishing source `2714c40`. All three previous workflows
 passed. The first moving combat cartridge measurement was **6.769 displayed
@@ -28,9 +47,9 @@ The exact cached-room path uses the existing synchronous DMA3 copy; no
 additional framebuffer or visible resolution reduction. Unsupported camera
 poses fall back to live polygon room drawing. The offline exporter and
 build dependencies are checked in; host CI compares the bank with the live
-painter over every reachable transition (189 checks). Both the ARM build
-and emulator capture must be rerun. Expected speed improvement is not
-a measured result yet. The previous source and ROM remain available.
+painter over every reachable transition (189 checks). The ARM build and profiler passed for c97c8e8, and its host preview passed;
+the capture workflow was cancelled. The speed improvement remains unmeasured.
+The previous fully verified source and ROM remain available.
 
 ## Verified previous pass — oriented fighter limbs and exact mesh reciprocals
 

@@ -176,6 +176,9 @@ static inline uint8_t story_restore_daily_mask(uint8_t raw,unsigned life_stage){
 #define STORY_BRAWL_PUNCH_TICKS 12u
 #define STORY_BRAWL_CONTACT_TICK 8u
 #define STORY_BRAWL_OPEN_TICKS 12u
+#define STORY_BRAWL_KICK_FLAG 128u
+#define STORY_BRAWL_KICK_TICKS 18u
+#define STORY_BRAWL_KICK_CONTACT 10u
 /* FACTS rewards precise counters with a longer window and quicker
    recharge; CARE offers one free guarded strike, but its parry is tighter.
    Both modes retain the full 30-tick telegraph and four-focus limit. */

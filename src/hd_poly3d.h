@@ -3,6 +3,7 @@
 #include "hd_projection.h"
 #include "hd_matrix_q14.h"
 #include "hd_mesh_math.h"
+#include "hd_battle_location.h"
 /* Camera-space depth clipping and bounded convex scanline painting.
    No heap, second framebuffer, or per-pixel depth allocation. */
 #define HD3_NEAR 64
@@ -15,11 +16,14 @@ typedef struct {int x,y;} Hd3Screen;
 /* Zero initialization retains the original combat projection. An anchor
    camera projects a local mesh at the city renderer's existing ground
    point and apparent height; its depth pivot is 256 model units. */
-typedef struct {int x;int16_t c,s,sx,sy;uint16_t scale;} Hd3Camera;
+typedef struct {int x;int16_t c,s,sx,sy;uint16_t scale;int16_t street_depth;} Hd3Camera;
 #include "hd_poly3d_scale.inc"
 #include "hd_mesh_recip.inc"
 static inline Hd3Camera hd3_camera(int x,unsigned yaw){
  return (Hd3Camera){.x=x,.c=(int16_t)hd14_sin(yaw+64u),.s=(int16_t)hd14_sin(yaw)};
+}
+static inline Hd3Camera hd3_street_camera(void){
+ Hd3Camera c=hd3_camera(HD_BATTLE_SIDE,0);c.street_depth=HD_BATTLE_DEPTH_BIAS;return c;
 }
 static inline Hd3Camera hd3_anchor(int sx,int sy,unsigned scale,unsigned yaw){
  Hd3Camera c=hd3_camera(0,yaw);c.sx=(int16_t)sx;c.sy=(int16_t)sy;c.scale=(uint16_t)scale;return c;
@@ -27,11 +31,16 @@ static inline Hd3Camera hd3_anchor(int sx,int sy,unsigned scale,unsigned yaw){
 static inline Hd3 hd3_view(Hd3Camera c,Hd3 v){
  int pivot=c.scale?256:0;v.x-=c.x;v.z-=pivot;
  if(c.c||c.s)v=hd14_rotate_y(v,c.c,c.s);
- v.z+=pivot;return v;
+ v.z+=pivot+c.street_depth;return v;
 }
 static inline int hd3_project_view(Hd3Camera c,Hd3 v,Hd3Screen *out){
  if(v.z<HD3_NEAR||v.z>HD3_FAR||v.x<-2048||v.x>2048||v.y<-2048||v.y>2048)return 0;
- if(c.scale){
+ if(c.street_depth){
+  int nx=v.x*HD_BATTLE_FOCAL,ny=HD_BATTLE_GROUND_PRODUCT-v.y*HD_BATTLE_FOCAL;
+  unsigned inv=hd_mesh_recip[v.z-HD3_NEAR];
+  out->x=120+(hd_mesh_abs(nx)<262144u?hd_mesh_divide(nx,(unsigned)v.z,inv):nx/v.z);
+  out->y=HD_BATTLE_HORIZON+(hd_mesh_abs(ny)<262144u?hd_mesh_divide(ny,(unsigned)v.z,inv):ny/v.z);
+ }else if(c.scale){
   /* Existing anchored town meshes use scale <=115. Q18 division is
      exact after one correction for |numerator| < 262144; retain the
      general signed divide for other anchor-camera clients. */

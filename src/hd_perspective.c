@@ -15,6 +15,7 @@
 #include "hd_floor_material.inc"
 #include "hd_projection.h"
 #include "hd_world_mesh.h"
+#include "hd_battle_location.h"
 #include "hd_stone_rain.h"
 #include "hd_background_cache.h"
 #include "hd_floor_revisit.h"
@@ -982,7 +983,7 @@ static void restore_occluding_wall(uint8_t *p,int sx,int h,int depth){
  }
 }
 static void render_billboards(uint8_t *p,int cx,int cy,
-                              int fx,int fy,int rx,int ry,unsigned tick,const Story *s){
+                              int fx,int fy,int rx,int ry,unsigned tick,const Story *s,char hidden){
  unsigned count=0;
  unsigned original=(unsigned)(sizeof scene_anchors/sizeof scene_anchors[0]);
  unsigned extras=legacy_scenery?0u:(unsigned)(sizeof city_furniture/sizeof city_furniture[0]);
@@ -993,6 +994,7 @@ static void render_billboards(uint8_t *p,int cx,int cy,
   }else{
    const CityFurniture *a=&city_furniture[i-original];x=a->x;y=a->y;kind=(char)a->kind;
   }
+  if(kind==hidden)continue;
   if(kind=='i'&&!story_city_tour_visible(s))continue;
   story_world_place(&x,&y);
   int dx=x*256+128-cx,dy=y*256+128-cy;
@@ -1357,7 +1359,54 @@ static void city_land_horizon(uint8_t *p,const Story *s,int cx,int cy,int fx,int
   }
  }
 }
+/* Encounter snapshot leases the existing exploration allocation.
+   Ordinary exploration must never interpret its metadata as a sky key. */
+void hd_battle_environment_release(void){
+ if(background.valid==2u){background.valid=background.checked=0;wall_cache_valid=0;}
+}
+#if !defined(__arm__)
+static unsigned battle_room_builds,battle_room_hits;
+unsigned hd_debug_battle_room_builds(void){return battle_room_builds;}
+unsigned hd_debug_battle_room_hits(void){return battle_room_hits;}
+#endif
+int hd_battle_environment(uint8_t *p,const Story *s,unsigned tick){
+ HdBattleLocation at;
+ if(!hd_battle_location(s,&at)){hd_battle_environment_release();return 0;}
+ unsigned key=(unsigned)s->cult_enemy|((unsigned)s->slot<<2)|
+   ((unsigned)s->terrain_style<<3)|((unsigned)hd_mara_absent(s)<<7)|
+   ((unsigned)story_city_tour_visible(s)<<8)|((unsigned)s->art_steps<<9)|
+   ((unsigned)s->song_steps<<12)|((unsigned)s->project_style<<15);
+ unsigned world=story_world_revision(),brush=story_brush_revision(s->slot);
+ if(background.valid==2u&&wall_cache_valid&&wall_cam_x==at.x&&wall_cam_y==at.y&&
+    wall_cam_fx==at.fx&&wall_cam_fy==at.fy&&background.sky_key==key&&
+    background.checked==world&&background.wet==brush){
+  hd_background_copy(p,background.pixels);
+#if !defined(__arm__)
+  ++battle_room_hits;
+#endif
+ }else{
+  /* Real seeded skyline, materials, facades, wall occlusion, pixel
+     actors and furniture meshes. Hide only the selected rival. */
+  background.valid=0;wall_cache_valid=0;
+  set_sky(p,tick,(int)at.facing,at.x,at.y);
+  city_land_horizon(p,s,at.x,at.y,at.fx,at.fy,at.rx,at.ry);
+  cast_walls(p,at.x,at.y,at.fx,at.fy,at.rx,at.ry);
+  floor_render(p,s,at.x,at.y,at.fx,at.fy,at.rx,at.ry,tick);
+  render_billboards(p,at.x,at.y,at.fx,at.fy,at.rx,at.ry,tick,s,at.rival);
+  hd_background_copy(background.pixels,p);
+  background.sky_key=key;background.checked=world;background.wet=brush;
+  background.valid=2u;
+#if !defined(__arm__)
+  ++battle_room_builds;
+#endif
+ }
+ /* Rain stays live. Static light/cloud and noncombat actor phases
+    are held at entry for the first fixed-camera implementation. */
+ hd_rain_draw(p,tick);
+ return 1;
+}
 void hd_first_person_draw(uint8_t *p,const Story *s,unsigned tick){
+ hd_battle_environment_release();
  static unsigned prior_world;
  unsigned world=story_world_revision();
  if(prior_world!=world){
@@ -1463,7 +1512,7 @@ void hd_first_person_draw(uint8_t *p,const Story *s,unsigned tick){
  profile_now=gba_profile_clock();
  profile_floor=profile_now-profile_last;profile_last=profile_now;
 #endif
- render_billboards(p,camx,camy,fx,fy,rx,ry,tick,s);
+ render_billboards(p,camx,camy,fx,fy,rx,ry,tick,s,0);
 #if defined(GBA_PROFILE_RENDER) && defined(__arm__)
  profile_now=gba_profile_clock();
  profile_billboards=profile_now-profile_last;profile_last=profile_now;

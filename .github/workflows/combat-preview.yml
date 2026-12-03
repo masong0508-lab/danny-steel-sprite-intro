@@ -5,6 +5,8 @@ on:
     paths:
       - "src/hd_arena.c"
       - "src/hd_arena*.h"
+      - "src/hd_battle*"
+      - "src/hd_perspective.c"
       - "src/hd_poly3d.h"
       - "src/story_brawl.h"
       - "tools/combat_preview.c"
@@ -21,7 +23,7 @@ jobs:
       - name: Compile actual host game renderer and combat state
         run: |
           set -euo pipefail
-          gcc -std=c11 -O2 -Wall -Wextra -Werror -Isrc tools/combat_preview.c src/story.c src/studio.c src/hd_canvas.c src/hd_arena.c -o /tmp/danny-combat-preview
+          gcc -std=c11 -O2 -Wall -Wextra -Werror -Isrc tools/combat_preview.c src/story.c src/studio.c src/hd_canvas.c src/hd_arena.c src/hd_battle_scene.c src/hd_perspective.c src/hd_world_atlas.c src/hd_facade_art.c src/story_draw.c src/cinema.c -o /tmp/danny-combat-preview
           command -v ffmpeg >/dev/null || (sudo apt-get update -qq && sudo apt-get install -y ffmpeg)
           mkdir -p preview
           /tmp/danny-combat-preview | ffmpeg -hide_banner -loglevel error -f rawvideo -pix_fmt rgb24 -video_size 240x160 -framerate 30 -i - -vf scale=720:480:flags=neighbor -c:v libx264 -crf 17 -pix_fmt yuv420p -movflags +faststart preview/Danny-Steele-3D-combat-host-preview.mp4

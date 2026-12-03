@@ -158,6 +158,8 @@ jobs:
           sh tools/build_arena_cache.sh
           gcc -std=c11 -O2 -Wall -Wextra -Werror -DDANNY_ARENA_CACHE -Isrc tools/arena_cache_blob.S src/hd_arena.c src/hd_canvas.c src/story.c src/studio.c tests/arena_cache_test.c -o /tmp/danny_arena_cache
           /tmp/danny_arena_cache
+          gcc -std=c11 -O2 -Wall -Wextra -Werror -Isrc src/story.c src/studio.c src/hd_canvas.c src/hd_arena.c src/hd_battle_scene.c src/hd_perspective.c src/hd_world_atlas.c src/hd_facade_art.c tests/street_battle_test.c -o /tmp/danny_street_battle
+          /tmp/danny_street_battle
       - name: Validate native perspective, six-tab studio, story scenes and pixel safety
         run: |
           gcc -std=c11 -O2 -Wall -Wextra -Werror -Isrc \

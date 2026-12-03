@@ -51,7 +51,8 @@ void hd_arena_background_draw(uint8_t *p,unsigned rival,int x){
  ring_floor(p,hd3_camera(arena_camera_x(x),arena_camera_yaw(x)),rival%3u);
 }
 static void shadow(uint8_t *p,Hd3Camera c,int x,int z,int width){
- Hd3Screen q;if(hd3_project(c,(Hd3){x,1,z},&q))hd_ellipse(p,q.x,q.y,width*HD3_FOCAL/z,3,HD_INK);
+ Hd3Screen q;Hd3 v=hd3_view(c,(Hd3){x,1,z});
+ if(hd3_project_view(c,v,&q))hd_ellipse(p,q.x,q.y,width*(c.street_depth?HD_BATTLE_FOCAL:HD3_FOCAL)/v.z,3,HD_INK);
 }
 static void segment(uint8_t *p,Hd3Camera c,Hd3 a,Hd3 b,int w,unsigned main,unsigned dark,unsigned light){
  hd3_limb(p,c,a,b,w,w-1,main,dark,light);
@@ -62,7 +63,7 @@ static void glove(uint8_t *p,Hd3Camera c,Hd3 hand,unsigned color){
 }
 static void fighter(uint8_t *p,Hd3Camera c,int x,int z,unsigned kind,int rear,
                     unsigned strike,int attack_side,int target_x,unsigned tick,int guard,
-                    int recoil,int gait_x,int gait_z,unsigned windup){
+                    int recoil,int gait_x,int gait_z,unsigned windup,unsigned kick){
  unsigned coat=rear?HD_RED:kind==0u?HD_STONE:kind==1u?HD_GLASS:HD_LEAF_DARK;
  unsigned dark=rear?HD_RED_SHADE:kind==0u?HD_STONE_DARK:kind==1u?HD_ROAD_COOL:HD_SHADOW;
  unsigned light=rear?HD_BRICK_LIT:kind==0u?HD_STONE_LIT:kind==1u?HD_GLASS_LIT:HD_LEAF;
@@ -72,10 +73,13 @@ static void fighter(uint8_t *p,Hd3Camera c,int x,int z,unsigned kind,int rear,
  int chest=rear?81:93,hip=rear?43:49;
  shadow(p,c,x,z,30);
  for(int side=-1;side<=1;side+=2){
-  int foot=x+side*(13+gait_x),foot_z=z+side*gait_z;
-  hd3_solid(p,c,(Hd3){foot,1,foot_z-3},(Hd3){foot,8,foot_z-2},9,12,8,10,HD_INK,HD_SHADOW,HD_STONE_DARK);
-  Hd3 knee={x+side*(12+gait_x/2),hip/2,(foot_z+z)/2+(rear?5:-5)};
-  Hd3 ankle={foot,8,foot_z},pelvis={x+side*10,hip,z};
+  int foot=x+side*(13+gait_x),foot_z=z+side*gait_z,foot_y=8;
+  if(kick&&side==attack_side){
+   foot_z+=(rear?1:-1)*(int)kick;foot_y+=(int)kick*3/4;
+  }
+  hd3_solid(p,c,(Hd3){foot,foot_y-7,foot_z-3},(Hd3){foot,foot_y,foot_z-2},9,12,8,10,HD_INK,HD_SHADOW,HD_STONE_DARK);
+  Hd3 knee={x+side*(12+gait_x/2),hip/2+(foot_y-8)/2,(foot_z+z)/2+(rear?5:-5)};
+  Hd3 ankle={foot,foot_y,foot_z},pelvis={x+side*10,hip,z};
   segment(p,c,ankle,knee,7,HD_ROAD_COOL,HD_INK,HD_STONE_DARK);
   segment(p,c,knee,pelvis,9,HD_ROAD_COOL,HD_INK,HD_STONE_DARK);
  }
@@ -149,13 +153,14 @@ static void hud(uint8_t *p,const Story *s){
   hd_text(p,6,30,"A START",HD_PAPER,1,0);
   hd_text(p,6,40,s->battle_choice==0u?"FAST COUNTER":s->battle_choice==1u?"ONE GUARD":"SAFE EXIT",HD_STONE_LIT,1,0);
  }else{
-  hd_text(p,5,140,"D-PAD MOVE",HD_PAPER,1,0);hd_text(p,104,140,"A COUNTER",HD_GOLD,1,0);hd_text(p,184,140,"B HIT",HD_PAPER,1,0);
+  hd_text(p,5,140,"D-PAD MOVE",HD_PAPER,1,0);hd_text(p,66,140,"A COUNTER",HD_GOLD,1,0);
+  hd_text(p,132,140,"B HIT",HD_PAPER,1,0);hd_text(p,178,140,"L KICK",HD_PAPER,1,0);
   hd_text(p,5,151,"UP IN / DOWN OUT",HD_STONE_LIT,1,0);hd_text(p,150,151,"START EXIT",HD_STONE_LIT,1,0);
   static const char *const tells[]={"LEFT JAB","STRAIGHT","RIGHT JAB"};
   const char *msg=story_brawl_open(s)?(story_brawl_z(s)<BRAWL_PUNCH_Z?"STEP IN":
     !brawl_overlap(story_brawl_x(s),0,BRAWL_HIT_RADIUS)?"CENTER":"OPEN"):tells[story_brawl_target(s)%3u];
   unsigned event=brawl_impact_kind(s->battle_impact);
-  if(event==BRAWL_HIT)msg="HIT";
+  if(event==BRAWL_HIT)msg=story_brawl_is_kick(s)?"KICK HIT":"HIT";
   else if(event==BRAWL_COUNTER)msg="COUNTER HIT";
   else if(event==BRAWL_BLOCK)msg="BLOCKED";
   else if(event==BRAWL_HURT)msg="HIT TAKEN";
@@ -168,16 +173,10 @@ static void hud(uint8_t *p,const Story *s){
   hd_text(p,166,30,s->battle_parry?"COUNTER":s->battle_parry_cd?"RECOVER":s->battle_guard?"GUARD UP":"READY",HD_PAPER,1,0);
  }
 }
-void hd_arena_draw(uint8_t *p,const Story *s,unsigned frame){
+void hd_arena_fighters_draw(uint8_t *p,const Story *s,unsigned frame,int street){
  unsigned rival=s->cult_enemy%3u,phase=story_brawl_phase(s);
  int x=story_brawl_x(s),z=story_brawl_z(s);
- /* Mild camera pan now rotates the complete room and both fighters. */
- Hd3Camera cam=hd3_camera(arena_camera_x(x),arena_camera_yaw(x));
-#if defined(DANNY_ARENA_CACHE)
- if(!hd_arena_cached_room(p,rival,x))ring_floor(p,cam,rival);
-#else
- ring_floor(p,cam,rival);
-#endif
+ Hd3Camera cam=street?hd3_street_camera():hd3_camera(arena_camera_x(x),arena_camera_yaw(x));
  unsigned windup=s->battle==BATTLE_DODGE?arena_windup(phase):0u;
  unsigned strike=s->battle==BATTLE_DODGE?arena_extension(phase):0u;
  int side=story_brawl_target(s)==0u?-1:1;
@@ -185,8 +184,11 @@ void hd_arena_draw(uint8_t *p,const Story *s,unsigned frame){
  unsigned event=brawl_impact_kind(s->battle_impact),remaining=brawl_impact_left(s->battle_impact);
  int enemy_recoil=(event==BRAWL_HIT||event==BRAWL_COUNTER)?(int)remaining:0;
  int player_recoil=event==BRAWL_HURT?(int)remaining:event==BRAWL_BLOCK?(int)remaining/2:0;
- fighter(p,cam,enemy_x,275,rival,0,strike,side,brawl_lane_x(story_brawl_target(s)),frame,0,enemy_recoil,0,0,windup);
- unsigned punch=s->battle_punch>12u?12u:s->battle_punch;
+ fighter(p,cam,enemy_x,275,rival,0,strike,side,brawl_lane_x(story_brawl_target(s)),frame,0,enemy_recoil,0,0,windup,0);
+ unsigned attack=story_brawl_attack_ticks(s);
+ int is_kick=story_brawl_is_kick(s);
+ unsigned punch=is_kick?0u:attack>12u?12u:attack;
+ unsigned kick=is_kick?(attack>10u?(18u-attack)*9u:attack*7u):0u;
  unsigned reach=punch?((punch>8u?(12u-punch)*12u:punch*6u)):0u;
  unsigned lat=s->anim&15u,dep=s->battle_depth_ticks;
  int gx=lat<=BRAWL_SIDE_TICKS?(int)(lat<4u?lat:8u-lat):0;
@@ -195,8 +197,20 @@ void hd_arena_draw(uint8_t *p,const Story *s,unsigned frame){
  /* Damage increments on contact; do not swap the active fist halfway
     through the same punch. A counter gets its own short extension. */
  unsigned hand_index=s->battle_damage;
- if(punch&&event==BRAWL_HIT&&hand_index)--hand_index;
+ if(attack&&event==BRAWL_HIT&&hand_index)--hand_index;
  if(event==BRAWL_COUNTER){reach=remaining*6u;if(hand_index)--hand_index;}
- fighter(p,cam,x,z,0,1,reach,(hand_index&1u)?-1:1,0,frame,s->battle_parry!=0u,player_recoil,gx,gz,0u);
+ fighter(p,cam,x,z,0,1,reach,(hand_index&1u)?-1:1,0,frame,s->battle_parry!=0u,player_recoil,gx,gz,0u,kick);
  hud(p,s);
+}
+
+/* Preserve the alternate arena renderer and its existing ROM bank. */
+void hd_arena_draw(uint8_t *p,const Story *s,unsigned frame){
+ unsigned rival=s->cult_enemy%3u;int x=story_brawl_x(s);
+ Hd3Camera cam=hd3_camera(arena_camera_x(x),arena_camera_yaw(x));
+#if defined(DANNY_ARENA_CACHE)
+ if(!hd_arena_cached_room(p,rival,x))ring_floor(p,cam,rival);
+#else
+ ring_floor(p,cam,rival);
+#endif
+ hd_arena_fighters_draw(p,s,frame,0);
 }

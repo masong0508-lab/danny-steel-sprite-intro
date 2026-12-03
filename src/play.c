@@ -185,6 +185,7 @@ static void write_save(void){
     game.dirty=0;
 }
 static void draw_hidden(int page){
+    if(!game.battle)hd_battle_environment_release();
     /* The opening's dialogue overlay never touches the film except for
        its fixed top matte. Revoke the persistent canvas on every other
        draw, including world, pause menus, studio, combat and endings. */
@@ -210,7 +211,7 @@ static void draw_hidden(int page){
     }else if(game.battle){
         /* Native projected brawler: the same Story clock drives the
            actual articulated fighter poses, reach, counters and rounds. */
-        hd_arena_draw((u8*)hd_shared_frame,&game,(unsigned)clock_ticks);
+        hd_battle_draw((u8*)hd_shared_frame,&game,(unsigned)clock_ticks);
     }else if(game.activity==STORY_ACT_INTERIOR){
         hd_interior_draw((u8*)hd_shared_frame,&game,(unsigned)clock_ticks);
     }else if(game.activity==STORY_ACT_STUDIO){

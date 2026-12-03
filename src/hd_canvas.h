@@ -69,4 +69,8 @@ int hd_special_supports(unsigned scene);
 void hd_cafe_facade(uint8_t *p,int x,int y,unsigned frame);
 void hd_ending_draw(uint8_t *p,const Story *s,unsigned frame);
 void hd_arena_draw(uint8_t *p,const Story *s,unsigned frame);
+void hd_arena_fighters_draw(uint8_t *p,const Story *s,unsigned frame,int street);
+int hd_battle_environment(uint8_t *p,const Story *s,unsigned frame);
+void hd_battle_environment_release(void);
+void hd_battle_draw(uint8_t *p,const Story *s,unsigned frame);
 

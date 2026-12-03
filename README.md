@@ -430,3 +430,7 @@ uses a shared native 240×160 indexed frame with no extra save data.
 See [development handoff](docs/DEVELOPMENT_HANDOFF.md) for verification.
 
 The shared Q14 polygon path now also projects town furniture at existing map anchors. It uses independently generated trigonometry, camera-depth clipping and active-edge scan conversion; the raycast town remains authoritative for terrain, travel and collisions.
+
+### Location-based street combat (candidate)
+
+Ordinary adjacent story encounters use the actual seeded town backdrop and shared polygon fighters. D-pad moves, A counters, B punches, L kicks and START exits. The ring renderer is retained for future optional match/job content. See [Codex handoff](docs/CODEX_HANDOFF.md) for current verification and performance limits.

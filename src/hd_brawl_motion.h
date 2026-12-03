@@ -24,6 +24,9 @@ static inline int brawl_overlap(int a,int b,int radius){
 static inline int brawl_punch_reaches(int x,int z){
  return z>=BRAWL_PUNCH_Z&&brawl_overlap(x,0,BRAWL_HIT_RADIUS);
 }
+static inline int brawl_kick_reaches(int x,int z){
+ return z>=162&&brawl_overlap(x,0,22);
+}
 static inline int brawl_strike_reaches(int x,int z,unsigned lane){
  return z>=BRAWL_STRIKE_Z&&brawl_overlap(x,brawl_lane_x(lane),BRAWL_HIT_RADIUS);
 }

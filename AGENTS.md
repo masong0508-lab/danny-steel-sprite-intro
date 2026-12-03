@@ -28,3 +28,7 @@ source stamp and capture hashes agree.
 Update the handoff with implemented behavior, exact source/build identity,
 verification, measured limits and the next concrete task. Preserve earlier
 milestone records as history, with the current state clearly identified.
+
+## Current 3D fighting direction
+
+Read `docs/CODEX_HANDOFF.md` first. Use the actual encounter's seeded world scenery for ordinary fights; ring only for explicit optional sport/job content. Preserve the source-only native renderer and verify actual GBA combat cadence, not a host preview's nominal rate. Do not publish the supplied Star Cruiser ROM or private reference footage.
