@@ -4,7 +4,11 @@
 This is a persistent source-controlled handoff, not a claim that the
 entire game or every cutscene is complete.
 
-## Current candidate — shared Q14 mesh pipeline
+## Current candidate — interpolated combat sidesteps
+
+Starting at verified main publisher 77c3b243d58a46eadb440b1b08005a36ac735927. All three previous workflows passed for d02e788. Add eight-VBlank interpolated lateral movement and proportional camera yaw, reusing the transient animation byte. Keep the existing target-stance hit rules for compatibility; this is visual interpolation, not continuous physical collision. Movement inputs during the short transition are ignored. Reset the animation state at round and fight boundaries. Add a real story_tick/render regression for all intermediate positions. No original assets, campaign paths, or save fields change. New CI is required before shipping.
+
+## Verified previous pass — shared Q14 mesh pipeline
 
 Base: `335d3ac359b912be2305545627e82abcff12687a`, verified brawler release source
 `1c086b8885b9f40258cdd67ad202523ad5b0262b`. All four main workflows passed.

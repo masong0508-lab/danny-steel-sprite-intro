@@ -55,6 +55,12 @@ static void hit_case(unsigned range,unsigned lane,unsigned timer,unsigned want){
 }
 int main(void){
  projection();
+ /* A sidestep must traverse the intermediate positions, then settle. */
+ { Story m={0};m.battle=BATTLE_DODGE;m.battle_focus=4;m.battle_lane=1;
+   story_tick(&m,16u);assert(m.battle_lane==2&&story_brawl_x(&m)==0);
+   for(int i=1;i<=8;i++){story_tick(&m,0);assert(story_brawl_x(&m)==44-44*(8-i)/8);render(&m,(unsigned)i);}
+   assert(story_brawl_x(&m)==44);
+ }
  hit_case(0,1,0,1); /* centered and in reach, open */
  hit_case(1,1,0,0); /* out of reach */
  hit_case(0,0,0,0); /* sidestepped */

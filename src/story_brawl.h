@@ -12,8 +12,14 @@ static inline unsigned story_brawl_target(const Story *s){
 static inline int story_brawl_open(const Story *s){
  return story_brawl_phase(s)<STORY_BRAWL_OPEN_TICKS;
 }
+static inline int story_brawl_x(const Story *s){
+ int target=((int)s->battle_lane-1)*44;
+ int from=((int)(s->anim>>4)-1)*44;
+ unsigned n=s->anim&15u;
+ return n&&n<=8u?target+(from-target)*(int)n/8:target;
+}
 static inline void story_brawl_reset_round(Story *s){
- s->battle_timer=0;s->battle_lane=1;s->battle_range=0;
+ s->battle_timer=0;s->battle_lane=1;s->battle_range=0;s->anim=0;
  s->battle_damage=0;s->battle_punch=0;
  s->battle_guard=(uint8_t)(s->battle_choice==1u);
  s->battle_parry=s->battle_parry_cd=0;
@@ -32,8 +38,13 @@ static inline int story_brawl_step(Story *s,uint16_t pressed){
   return 0;
  }
  if(pressed&START)return 2;
- if((pressed&LEFT)&&s->battle_lane>0)--s->battle_lane;
- if((pressed&RIGHT)&&s->battle_lane<2)++s->battle_lane;
+ unsigned old_lane=s->battle_lane;
+ if(s->anim&15u)--s->anim;
+ if(!(s->anim&15u)){
+  if((pressed&LEFT)&&s->battle_lane>0)--s->battle_lane;
+  else if((pressed&RIGHT)&&s->battle_lane<2)++s->battle_lane;
+  if(old_lane!=s->battle_lane)s->anim=(uint8_t)((old_lane<<4)|8u);
+ }
  if(pressed&UP)s->battle_range=0;
  else if(pressed&DOWN)s->battle_range=1;
  if(s->battle_parry)--s->battle_parry;

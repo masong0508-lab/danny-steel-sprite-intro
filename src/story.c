@@ -2540,7 +2540,7 @@ static void cult_start(Story *s, unsigned enemy) {
 }
 static void cult_finish(Story *s, int result) {
     s->battle = BATTLE_NONE;
-    s->battle_range=s->battle_damage=s->battle_punch=0;
+    s->battle_range=s->battle_damage=s->battle_punch=0;s->anim=0;
     s->battle_parry=s->battle_parry_cd=s->battle_guard=0;
     if (result > 0) {
         if (s->cult_stage == 0) s->cult_pre_wins |= (uint8_t)(1u << s->cult_enemy);
@@ -3458,7 +3458,7 @@ void story_tick(Story *s, uint16_t keys) {
     s->old_keys=(uint16_t)(keys|(blocked<<6));
     keys=(uint16_t)(keys&~blocked);
     if(!konami_root(s))konami_step=0;
-    if (s->anim) --s->anim;
+    if (s->anim&&!s->battle) --s->anim;
     /* The fourth violation after a SUCCESSFUL rescue retains its original
        immediate-bad-ending consequence. A failed rescue now has a playable,
        two-day unanswered-phone epilogue with no assumed death. */

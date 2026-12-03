@@ -141,10 +141,9 @@ static void hud(uint8_t *p,const Story *s){
 }
 void hd_arena_draw(uint8_t *p,const Story *s,unsigned frame){
  unsigned rival=s->cult_enemy%3u,phase=story_brawl_phase(s);
- int lane=s->battle_lane<3u?s->battle_lane:1;
- int x=(lane-1)*44,z=s->battle_range?139:174;
+ int x=story_brawl_x(s),z=s->battle_range?139:174;
  /* Mild camera pan now rotates the complete room and both fighters. */
- Hd3Camera cam=hd3_camera(x/4+16,x<0?254u:x>0?2u:0u);
+ Hd3Camera cam=hd3_camera(x/4+16,(unsigned)(x/22));
  ring_floor(p,cam,rival);
  unsigned strike=s->battle==BATTLE_DODGE&&phase>=22u?(phase-22u)*8u:0u;
  int side=story_brawl_target(s)==0u?-1:1;
