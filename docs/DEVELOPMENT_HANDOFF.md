@@ -1,12 +1,63 @@
 # Danny Steele — active development handoff
 
-**Updated:** 2026-12-02 (America/Chicago). Read this file first when resuming in a new chat.
+**Updated:** 2026-12-03 (America/Chicago). Read this file first when resuming in a new chat.
 This is a persistent source-controlled handoff, not a claim that the
 entire game or every cutscene is complete.
 
-## Current candidate — interpolated combat sidesteps
+## Current candidate — shared combat position, recoil and world instances
 
-Starting at verified main publisher 77c3b243d58a46eadb440b1b08005a36ac735927. All three previous workflows passed for d02e788. Add eight-VBlank interpolated lateral movement and proportional camera yaw, reusing the transient animation byte. Keep the existing target-stance hit rules for compatibility; this is visual interpolation, not continuous physical collision. Movement inputs during the short transition are ignored. Reset the animation state at round and fight boundaries. Add a real story_tick/render regression for all intermediate positions. No original assets, campaign paths, or save fields change. New CI is required before shipping.
+Start from main publisher `06fe5efb2a82156b990f0300c1dfd56646c1cdbd`. The previous sidestep source
+`8e28432b373d9d6bac480185fffc03e7474b3396` passed
+[build](https://github.com/masong0508-lab/danny-steel-sprite-intro/actions/runs/47116433129),
+[capture](https://github.com/masong0508-lab/danny-steel-sprite-intro/actions/runs/47116433046),
+[ARM profiler](https://github.com/masong0508-lab/danny-steel-sprite-intro/actions/runs/47116433031) and
+[rotoscope](https://github.com/masong0508-lab/danny-steel-sprite-intro/actions/runs/47116433173).
+Downloaded Actions archive 15724488127 SHA-256
+`224c05dc132f59fff414388fd3f9e76f81fa704fa4e2e15ea82d1ac24d9f2eeb`.
+The ROM (6,430,636 bytes) has SHA-256
+`947df9331df6cd1b3ec47541241881d262fe552edd51c6c4b79ea009f0d745f3`,
+matching the emulator film and packaged ROM. Both ZIP CRCs and GBA
+header checksum pass. Playable ZIP (1,805,938 bytes) SHA-256
+`82ee9319b383de17e8dc41502d6941a37cc4389fcb62373310046243a98209fd`.
+Ordinary cadence remains 29.764 opening, 14.932 town, 28.968 standing,
+17.421 walking. These are not a measurement of combat.
+
+The new combat source uses shared interpolated x/z positions for both
+the mesh root and contact checks. Eight-tick lateral and six-tick depth
+transitions retain the three stance destinations and two depth limits.
+Held direction repeats at the next completed step; strike buttons
+remain edge-triggered. Incoming jabs check the actual interpolated
+position at contact, so beginning a late sidestep or retreat no longer
+teleports a hit box. Punches require centered, close contact, within
+the existing open window. The radius/depth bounds are authored simple
+contact volumes, not triangle collision or free-roaming physics.
+Eight-tick impact states distinguish a landed hit, counter, guard
+absorption and received hit. Recoil shifts torso/head/arms while feet
+remain rooted, and stride spacing changes during steps. The HUD gives
+actual result feedback. Aliases of page/choice are reset at both
+combat boundaries, no extra save data or Story bytes. FACTS/CARE
+timing, rounds, rewards, encounters and exits remain unchanged.
+
+Share the town furniture's ROM model tables and depth-sorted part
+painter with the arena by introducing world-coordinate mesh instances.
+The existing town wrapper retains unit scale, original origin, camera
+and shadow. A scaled bench and information board are placed behind
+the ring in its own camera coordinates. No new art bank or framebuffer.
+The arena's initial background fill now omits 49 opaque HUD rows
+(11,760 commanded pixel stores); no measured FPS claim. Added five
+gallery poses for midstep and impact states. The exact checked-in
+pure movement helper passed 3,402 contact comparisons and four
+impact clocks under local GCC ASan/UBSan. Integrated tests exercise
+late moves, held input, contact and full guarded renders; new 96
+instance views and three unit-instance comparisons extend the old
+mesh tests. Full cartridge CI and actual battle cadence still need
+verification. The previous release remains the supported ROM.
+No new Star Cruiser code extraction, original assets or footage
+changes in this pass.
+
+## Verified previous pass — interpolated combat sidesteps
+
+Starting at verified main publisher 77c3b243d58a46eadb440b1b08005a36ac735927. All three previous workflows passed for d02e788. Add eight-VBlank interpolated lateral movement and proportional camera yaw, reusing the transient animation byte. Keep the existing target-stance hit rules for compatibility; this is visual interpolation, not continuous physical collision. Movement inputs during the short transition are ignored. Reset the animation state at round and fight boundaries. Add a real story_tick/render regression for all intermediate positions. No original assets, campaign paths, or save fields change. All four workflows passed; matching ROM identity recorded above.
 
 ## Verified previous pass — shared Q14 mesh pipeline
 

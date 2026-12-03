@@ -2541,6 +2541,7 @@ static void cult_start(Story *s, unsigned enemy) {
 static void cult_finish(Story *s, int result) {
     s->battle = BATTLE_NONE;
     s->battle_range=s->battle_damage=s->battle_punch=0;s->anim=0;
+    s->battle_depth_ticks=s->battle_impact=0;
     s->battle_parry=s->battle_parry_cd=s->battle_guard=0;
     if (result > 0) {
         if (s->cult_stage == 0) s->cult_pre_wins |= (uint8_t)(1u << s->cult_enemy);
@@ -2550,8 +2551,8 @@ static void cult_finish(Story *s, int result) {
         s->dirty = 1;
     } else talk(s, result == 0 ? D_CULT_RUN : D_CULT_LOSE);
 }
-static void cult_tick(Story *s,uint16_t pressed){
- int result=story_brawl_step(s,pressed);
+static void cult_tick(Story *s,uint16_t keys,uint16_t pressed){
+ int result=story_brawl_step_keys(s,keys,pressed);
  if(result) cult_finish(s,result==2?0:result);
 }
 /* Optional memories are not quest gates, scores, health, or deadlines. */
@@ -3563,7 +3564,7 @@ void story_tick(Story *s, uint16_t keys) {
         return;
     }
     /* Combat takes priority over exploration, so toggling 2D/3D cannot evade a hit. */
-    if (s->battle) { cult_tick(s, pressed); return; }
+    if (s->battle) { cult_tick(s, keys, pressed); return; }
     if (s->dialogue) {
         if(s->dialogue==D_RELAY){
             if(s->studio_cursor<96u)++s->studio_cursor;

@@ -1,5 +1,6 @@
 #pragma once
 #include "story.h"
+#include "hd_brawl_motion.h"
 /* The original lane function now tells which side the rival's fist is
    aimed at, not a projectile. Every update is one real VBlank. The
    two spare editor bytes and exploration cooldown are exclusive here. */
@@ -13,19 +14,20 @@ static inline int story_brawl_open(const Story *s){
  return story_brawl_phase(s)<STORY_BRAWL_OPEN_TICKS;
 }
 static inline int story_brawl_x(const Story *s){
- int target=((int)s->battle_lane-1)*44;
- int from=((int)(s->anim>>4)-1)*44;
- unsigned n=s->anim&15u;
- return n&&n<=8u?target+(from-target)*(int)n/8:target;
+ return brawl_lateral(s->battle_lane,s->anim);
+}
+static inline int story_brawl_z(const Story *s){
+ return brawl_depth(s->battle_range,s->battle_depth_ticks);
 }
 static inline void story_brawl_reset_round(Story *s){
  s->battle_timer=0;s->battle_lane=1;s->battle_range=0;s->anim=0;
+ s->battle_depth_ticks=s->battle_impact=0;
  s->battle_damage=0;s->battle_punch=0;
  s->battle_guard=(uint8_t)(s->battle_choice==1u);
  s->battle_parry=s->battle_parry_cd=0;
 }
 /* Return 1 = duel victory, -1 = lost focus, 2 = safe exit, 0 = ongoing. */
-static inline int story_brawl_step(Story *s,uint16_t pressed){
+static inline int story_brawl_step_keys(Story *s,uint16_t keys,uint16_t pressed){
  enum { A=1,B=2,START=8,RIGHT=16,LEFT=32,UP=64,DOWN=128 };
  if(s->battle==BATTLE_MENU){
   if(pressed&LEFT)s->battle_choice=(uint8_t)((s->battle_choice+2u)%3u);
@@ -38,15 +40,22 @@ static inline int story_brawl_step(Story *s,uint16_t pressed){
   return 0;
  }
  if(pressed&START)return 2;
+ s->battle_impact=(uint8_t)brawl_impact_advance(s->battle_impact);
  unsigned old_lane=s->battle_lane;
  if(s->anim&15u)--s->anim;
  if(!(s->anim&15u)){
-  if((pressed&LEFT)&&s->battle_lane>0)--s->battle_lane;
-  else if((pressed&RIGHT)&&s->battle_lane<2)++s->battle_lane;
-  if(old_lane!=s->battle_lane)s->anim=(uint8_t)((old_lane<<4)|8u);
+  s->anim=0;
+  if((keys&LEFT)&&s->battle_lane>0)--s->battle_lane;
+  else if((keys&RIGHT)&&s->battle_lane<2)++s->battle_lane;
+  if(old_lane!=s->battle_lane)s->anim=(uint8_t)((old_lane<<4)|BRAWL_SIDE_TICKS);
  }
- if(pressed&UP)s->battle_range=0;
- else if(pressed&DOWN)s->battle_range=1;
+ if(s->battle_depth_ticks)--s->battle_depth_ticks;
+ if(!s->battle_depth_ticks){
+  unsigned old_range=s->battle_range;
+  if(keys&UP)s->battle_range=0;
+  else if(keys&DOWN)s->battle_range=1;
+  if(old_range!=s->battle_range)s->battle_depth_ticks=BRAWL_DEPTH_TICKS;
+ }
  if(s->battle_parry)--s->battle_parry;
  if(s->battle_parry_cd)--s->battle_parry_cd;
  if(s->battle_punch)--s->battle_punch;
@@ -59,20 +68,28 @@ static inline int story_brawl_step(Story *s,uint16_t pressed){
  }
  /* Contact occurs once at full extension. A closed or distant target
     cannot be hit by repeatedly pressing the attack button. */
- if(s->battle_punch==STORY_BRAWL_CONTACT_TICK&&!s->battle_range&&s->battle_lane==1u&&
-    story_brawl_open(s)&&s->battle_damage<STORY_BRAWL_HP)
+ if(s->battle_punch==STORY_BRAWL_CONTACT_TICK&&
+    brawl_punch_reaches(story_brawl_x(s),story_brawl_z(s))&&
+    story_brawl_open(s)&&s->battle_damage<STORY_BRAWL_HP){
   ++s->battle_damage;
+  s->battle_impact=(uint8_t)brawl_impact(BRAWL_HIT);
+ }
  if(s->battle_damage>=STORY_BRAWL_HP)goto round_won;
  ++s->battle_timer;
  if(s->battle_timer%STORY_BATTLE_BEAT==0){
   unsigned beat=s->battle_timer/STORY_BATTLE_BEAT-1u;
-  if(!s->battle_range&&s->battle_lane==(unsigned)story_attack_lane(s,(int)beat)){
+  if(brawl_strike_reaches(story_brawl_x(s),story_brawl_z(s),
+                          (unsigned)story_attack_lane(s,(int)beat))){
    if(s->battle_parry){
     /* A successful close-range parry is a counter, not mere survival. */
     ++s->battle_damage;
+    s->battle_impact=(uint8_t)brawl_impact(BRAWL_COUNTER);
     if(s->battle_choice==0u&&s->battle_focus<4u)++s->battle_focus;
-   }else if(s->battle_guard)s->battle_guard=0;
-   else if(s->battle_focus)--s->battle_focus;
+   }else if(s->battle_guard){
+    s->battle_guard=0;s->battle_impact=(uint8_t)brawl_impact(BRAWL_BLOCK);
+   }else if(s->battle_focus){
+    --s->battle_focus;s->battle_impact=(uint8_t)brawl_impact(BRAWL_HURT);
+   }
   }
  }
  if(!s->battle_focus)return -1;
@@ -84,4 +101,8 @@ static inline int story_brawl_step(Story *s,uint16_t pressed){
  s->battle=BATTLE_MENU;s->battle_choice=0;
  story_brawl_reset_round(s);
  return 0;
+}
+/* Retain the pressed-only entry point for small host clients. */
+static inline int story_brawl_step(Story *s,uint16_t pressed){
+ return story_brawl_step_keys(s,pressed,pressed);
 }

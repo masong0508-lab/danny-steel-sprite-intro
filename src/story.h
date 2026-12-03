@@ -193,7 +193,9 @@ typedef struct {
        together to retain the existing sub-64-byte state budget. The SRAM
        codec serializes fields explicitly, never the struct layout. */
     uint8_t facing:2, view:1, ended:1, slot:1, choosing:1, paused:1, quit:1;
-    uint8_t dialogue, page, choice;
+    uint8_t dialogue;
+    union {uint8_t page, battle_impact;}; /* combat is exclusive of dialogue */
+    union {uint8_t choice, battle_depth_ticks;};
     union {uint8_t cooldown, battle_range;}; /* 0=in reach, 1=retreat */
     uint8_t prev_x, prev_y, anim, dirty;
     /* A separate, OPTIONAL quest: persisted independently of Danny's main story. */

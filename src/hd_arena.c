@@ -1,12 +1,13 @@
 #include "hd_canvas.h"
-#include "hd_poly3d.h"
+#include "hd_world_mesh.h"
 #include "story_brawl.h"
 
 /* Original, solid 3D meshes. The previous arena art remains archived in
    hd_arena_art.c; no Genesis program, model, bitmap or palette is copied. */
 static void ring_floor(uint8_t *p,Hd3Camera c,unsigned rival){
  static const uint8_t wall[3]={HD_BRICK_DARK,HD_ROAD_COOL,HD_STONE_DARK};
- hd_rect(p,0,0,HD_W,HD_H,HD_ROAD);
+ /* Opaque HUD owns rows 0..24 and 136..159. */
+ hd_rect(p,0,25,HD_W,111,HD_ROAD);
  /* Ground perspective (Mode-7-style inverse-depth bands). Exact horizon
     and camera height are shared by the projected world-space props. */
  for(int y=70;y<136;y++){
@@ -22,6 +23,10 @@ static void ring_floor(uint8_t *p,Hd3Camera c,unsigned rival){
   hd3_line(p,c,(Hd3){x,0,500},(Hd3){x,0,102},HD_ROAD_LIGHT);
  }
  for(int z=140;z<=480;z+=40)hd3_line(p,c,(Hd3){-220,0,z},(Hd3){220,0,z},HD_ROAD_LIGHT);
+ /* The same town bench and information-board meshes now live in
+    arena world coordinates. Paint behind the ring and its rails. */
+ (void)hd_world_mesh_instance(p,c,'u',-155,432,128u);
+ (void)hd_world_mesh_instance(p,c,'i',156,440,128u);
  /* Solid platform, raised edge, rails and corner posts. All their
     points are in the same world coordinates as the fighters. */
  hd3_quad(p,c,(Hd3){-106,2,380},(Hd3){106,2,380},(Hd3){106,2,105},(Hd3){-106,2,105},HD_WET);
@@ -52,18 +57,19 @@ static void glove(uint8_t *p,Hd3Camera c,Hd3 hand,unsigned color){
  hd3_solid(p,c,a,b,8,8,8,8,color,HD_BRICK_DARK,HD_COPPER);
 }
 static void fighter(uint8_t *p,Hd3Camera c,int x,int z,unsigned kind,int rear,
-                    unsigned strike,int attack_side,int target_x,unsigned tick,int guard){
+                    unsigned strike,int attack_side,int target_x,unsigned tick,int guard,
+                    int recoil,int gait_x,int gait_z){
  unsigned coat=rear?HD_RED:kind==0u?HD_STONE:kind==1u?HD_GLASS:HD_LEAF_DARK;
  unsigned dark=rear?HD_RED_SHADE:kind==0u?HD_STONE_DARK:kind==1u?HD_ROAD_COOL:HD_SHADOW;
  unsigned light=rear?HD_BRICK_LIT:kind==0u?HD_STONE_LIT:kind==1u?HD_GLASS_LIT:HD_LEAF;
  int bob=(int)((tick/12u)&1u),lean=(int)strike/6;
- int torso_z=z+(rear?lean:-lean),head_y=(rear?111:128)+bob;
+ int torso_z=z+(rear?lean-recoil:recoil-lean),head_y=(rear?111:128)+bob-recoil/4;
  int chest=rear?81:93,hip=rear?43:49;
  shadow(p,c,x,z,30);
  for(int side=-1;side<=1;side+=2){
-  int foot=x+side*13;
-  hd3_solid(p,c,(Hd3){foot,1,z-3},(Hd3){foot,8,z-2},9,12,8,10,HD_INK,HD_SHADOW,HD_STONE_DARK);
-  segment(p,c,(Hd3){foot,8,z},(Hd3){x+side*10,hip,z},8,HD_ROAD_COOL,HD_INK,HD_STONE_DARK);
+  int foot=x+side*(13+gait_x),foot_z=z+side*gait_z;
+  hd3_solid(p,c,(Hd3){foot,1,foot_z-3},(Hd3){foot,8,foot_z-2},9,12,8,10,HD_INK,HD_SHADOW,HD_STONE_DARK);
+  segment(p,c,(Hd3){foot,8,foot_z},(Hd3){x+side*10,hip,z},8,HD_ROAD_COOL,HD_INK,HD_STONE_DARK);
  }
  /* Player's far-side arms are drawn before the back; the opponent's
     near-side arms afterwards. Segment endpoints share elbows/wrists. */
@@ -133,7 +139,13 @@ static void hud(uint8_t *p,const Story *s){
   hd_text(p,5,140,"D-PAD MOVE",HD_PAPER,1,0);hd_text(p,104,140,"A COUNTER",HD_GOLD,1,0);hd_text(p,184,140,"B HIT",HD_PAPER,1,0);
   hd_text(p,5,151,"UP IN / DOWN OUT",HD_STONE_LIT,1,0);hd_text(p,150,151,"START EXIT",HD_STONE_LIT,1,0);
   static const char *const tells[]={"LEFT JAB","STRAIGHT","RIGHT JAB"};
-  const char *msg=story_brawl_open(s)?(s->battle_range?"STEP IN":s->battle_lane!=1u?"CENTER":"OPEN"):tells[story_brawl_target(s)%3u];
+  const char *msg=story_brawl_open(s)?(story_brawl_z(s)<BRAWL_PUNCH_Z?"STEP IN":
+    !brawl_overlap(story_brawl_x(s),0,BRAWL_HIT_RADIUS)?"CENTER":"OPEN"):tells[story_brawl_target(s)%3u];
+  unsigned event=brawl_impact_kind(s->battle_impact);
+  if(event==BRAWL_HIT)msg="HIT";
+  else if(event==BRAWL_COUNTER)msg="COUNTER HIT";
+  else if(event==BRAWL_BLOCK)msg="BLOCKED";
+  else if(event==BRAWL_HURT)msg="HIT TAKEN";
   hd_rect(p,4,28,75,11,HD_INK);hd_text(p,7,30,msg,story_brawl_open(s)?HD_GOLD:HD_LAMP,1,0);
   hd_rect(p,163,28,73,11,HD_INK);
   hd_text(p,166,30,s->battle_parry?"COUNTER":s->battle_parry_cd?"RECOVER":s->battle_guard?"GUARD UP":"READY",HD_PAPER,1,0);
@@ -141,16 +153,23 @@ static void hud(uint8_t *p,const Story *s){
 }
 void hd_arena_draw(uint8_t *p,const Story *s,unsigned frame){
  unsigned rival=s->cult_enemy%3u,phase=story_brawl_phase(s);
- int x=story_brawl_x(s),z=s->battle_range?139:174;
+ int x=story_brawl_x(s),z=story_brawl_z(s);
  /* Mild camera pan now rotates the complete room and both fighters. */
  Hd3Camera cam=hd3_camera(x/4+16,(unsigned)(x/22));
  ring_floor(p,cam,rival);
  unsigned strike=s->battle==BATTLE_DODGE&&phase>=22u?(phase-22u)*8u:0u;
  int side=story_brawl_target(s)==0u?-1:1;
  int enemy_x=s->battle==BATTLE_DODGE&&phase>=12u?((int)story_brawl_target(s)-1)*8:0;
- fighter(p,cam,enemy_x,275,rival,0,strike,side,((int)story_brawl_target(s)-1)*44,frame,0);
+ unsigned event=brawl_impact_kind(s->battle_impact),remaining=brawl_impact_left(s->battle_impact);
+ int enemy_recoil=(event==BRAWL_HIT||event==BRAWL_COUNTER)?(int)remaining:0;
+ int player_recoil=event==BRAWL_HURT?(int)remaining:event==BRAWL_BLOCK?(int)remaining/2:0;
+ fighter(p,cam,enemy_x,275,rival,0,strike,side,brawl_lane_x(story_brawl_target(s)),frame,0,enemy_recoil,0,0);
  unsigned punch=s->battle_punch>12u?12u:s->battle_punch;
  unsigned reach=punch?((punch>8u?(12u-punch)*12u:punch*6u)):0u;
- fighter(p,cam,x,z,0,1,reach,(s->battle_damage&1u)?-1:1,0,frame,s->battle_parry!=0u);
+ unsigned lat=s->anim&15u,dep=s->battle_depth_ticks;
+ int gx=lat<=BRAWL_SIDE_TICKS?(int)(lat<4u?lat:8u-lat):0;
+ int gz=dep<=BRAWL_DEPTH_TICKS?(int)(dep<3u?dep:6u-dep)*2:0;
+ if(s->battle_range)gz=-gz;
+ fighter(p,cam,x,z,0,1,reach,(s->battle_damage&1u)?-1:1,0,frame,s->battle_parry!=0u,player_recoil,gx,gz);
  hud(p,s);
 }

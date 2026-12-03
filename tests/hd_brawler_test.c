@@ -50,6 +50,7 @@ static void hit_case(unsigned range,unsigned lane,unsigned timer,unsigned want){
  assert(s.battle_punch==STORY_BRAWL_PUNCH_TICKS);
  for(unsigned i=0;i<STORY_BRAWL_PUNCH_TICKS-STORY_BRAWL_CONTACT_TICK;i++)story_tick(&s,0u);
  assert(s.battle_damage==want);
+ assert(brawl_impact_kind(s.battle_impact)==(want?BRAWL_HIT:0u));
  for(unsigned i=0;i<3u;i++)story_tick(&s,0u);
  assert(s.battle_damage==want);
 }
@@ -60,6 +61,30 @@ int main(void){
    story_tick(&m,16u);assert(m.battle_lane==2&&story_brawl_x(&m)==0);
    for(int i=1;i<=8;i++){story_tick(&m,0);assert(story_brawl_x(&m)==44-44*(8-i)/8);render(&m,(unsigned)i);}
    assert(story_brawl_x(&m)==44);
+ }
+ /* A last-frame sidestep/retreat does not teleport the hit box. */
+ {
+  Story m={0};m.battle=BATTLE_DODGE;m.battle_focus=4;m.battle_lane=0;
+  m.battle_timer=STORY_BATTLE_BEAT-1u;story_tick(&m,16u);
+  assert(m.battle_lane==1&&story_brawl_x(&m)==-44&&m.battle_focus==3);
+  assert(brawl_impact_kind(m.battle_impact)==BRAWL_HURT);
+  for(unsigned i=0;i<8u;i++){render(&m,i);story_tick(&m,0u);}
+  assert(!m.battle_impact&&story_brawl_x(&m)==0);
+  m=(Story){0};m.battle=BATTLE_DODGE;m.battle_focus=4;m.battle_lane=0;
+  m.battle_timer=STORY_BATTLE_BEAT-1u;story_tick(&m,128u);
+  assert(m.battle_range==1&&story_brawl_z(&m)==174&&m.battle_focus==3);
+  for(unsigned i=1;i<=6u;i++){
+   story_tick(&m,0u);assert(story_brawl_z(&m)==139+35*(6-(int)i)/6);
+   render(&m,i);
+  }
+  /* Coming into the struck area late cannot damage a distant pose. */
+  m=(Story){0};m.battle=BATTLE_DODGE;m.battle_focus=4;m.battle_lane=1;
+  m.battle_timer=STORY_BATTLE_BEAT-1u;story_tick(&m,32u);
+  assert(m.battle_lane==0&&story_brawl_x(&m)==0&&m.battle_focus==4);
+  /* Holding D-pad travels across both sidesteps without repeated taps. */
+  m=(Story){0};m.battle=BATTLE_DODGE;m.battle_focus=4;m.battle_lane=0;
+  for(unsigned i=0;i<=16u;i++)story_tick(&m,16u);
+  assert(m.battle_lane==2&&story_brawl_x(&m)==44);
  }
  hit_case(0,1,0,1); /* centered and in reach, open */
  hit_case(1,1,0,0); /* out of reach */

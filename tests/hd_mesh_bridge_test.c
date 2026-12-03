@@ -53,6 +53,35 @@ int main(void){
   unsigned pixels=0;for(int y=0;y<HD_H;y++)for(int x=0;x<HD_W;x++)if(shot.p[y*HD_W+x]!=HD_ROAD){assert(x>=120-radius&&x<=120+radius&&y<=127);pixels++;}
   assert(pixels>0);props++;
  }
+ unsigned instances=0;
+ for(unsigned yaw=0;yaw<256u;yaw+=32u)for(unsigned k=0;k<3u;k++)
+  for(unsigned scale=64;scale<=256u;scale+=64u){
+   reset();Hd3Camera c=hd3_camera(0,yaw);
+   assert(hd_world_mesh_instance(shot.p,c,"jui"[k],0,260,scale));guards();
+   for(unsigned i=0;i<HD_BYTES;i++)assert(shot.p[i]>=32u&&shot.p[i]<64u);
+   instances++;
+  }
+ assert(instances==96u);
+ reset();assert(!hd_world_mesh_instance(shot.p,hd3_camera(0,0),'?',0,256,128u));guards();
+ /* Unit instance must match the previous sorted anchored part sequence. */
+ for(unsigned k=0;k<3u;k++){
+  unsigned n;const HdMeshPart *p=hd_world_mesh_model("jui"[k],&n);
+  Hd3Camera c=hd3_anchor(120,125,80,8);
+  reset();memset(want,HD_ROAD,sizeof want);
+  unsigned order[6];int depth[6];
+  for(unsigned i=0;i<n;i++){
+   int z=hd3_view(c,(Hd3){p[i].x,0,p[i].z}).z;
+   unsigned j=i;while(j&&depth[j-1u]<z){order[j]=order[j-1u];depth[j]=depth[j-1u];j--;}
+   order[j]=i;depth[j]=z;
+  }
+  for(unsigned j=0;j<n;j++){
+   const HdMeshPart *m=&p[order[j]];
+   hd3_solid(want,c,(Hd3){m->x,m->low,m->z},(Hd3){m->x,m->high,m->z},m->w,m->d,m->w,m->d,m->main,m->dark,m->light);
+  }
+  assert(hd_world_mesh_instance(shot.p,c,"jui"[k],0,256,256u));
+  guards();assert(!memcmp(want,shot.p,HD_BYTES));
+ }
+ printf("World instances: %u guarded transformed meshes; exact old anchored part order retained\n",instances);
  printf("Q14: %u exact generic/fast transforms; %u scanline-equivalent polygons; %u guarded mesh prop views; near/far clipping passed\n",rotations,polygons,props);
  return 0;
 }

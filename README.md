@@ -420,8 +420,10 @@ The basic studio now offers Song, Notes, Mixer and Live before the four-take unl
 ### Native 3D Mirror Orchard brawler
 
 The new battle prototype uses solid projected geometry rather than the old
-projectile-lane presentation. Left/right sidestep; Up enters reach; Down
-retreats; B punches during OPEN while centered and close; A times a counter.
+projectile-lane presentation. Hold left/right to sidestep, Up to approach and Down to retreat.
+Movement and contact use the same interpolated world coordinates. B punches
+during OPEN while centered and close; A times a counter. Actual impacts
+produce short recoil and feedback.
 FACTS retains its longer counter window, CARE its one-hit guard. Four hits
 win a round, two rounds win the encounter. START exits safely. The GBA
 uses a shared native 240×160 indexed frame with no extra save data.

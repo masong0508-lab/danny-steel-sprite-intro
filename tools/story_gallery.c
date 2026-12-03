@@ -4,6 +4,7 @@
  * Top-level title/menu frames come from a separate headless mGBA run.
  */
 #include "story.h"
+#include "story_brawl.h"
 #include "story_checks.h"
 #include "story_draw.h"
 #include "studio.h"
@@ -580,6 +581,7 @@ int main(int argc,char **argv){
     dodge beat. These captures derive from transient story battle state,
     never from a separate concept-art mockup. */
  s.battle=BATTLE_MENU;s.ended=0;s.dialogue=0;s.life_stage=STORY_LIFE_NONE;
+ s.battle_depth_ticks=s.battle_impact=s.anim=0;
  s.cinema=CINE_NONE;s.activity=0;s.battle_focus=4;
  s.cult_stage=0;s.cult_enemy=0;s.battle_choice=0;
  s.battle_lane=1;s.battle_timer=0;s.battle_progress=0;
@@ -600,7 +602,18 @@ int main(int argc,char **argv){
  write_frame("32b_orchard_projected_jab",&s,329);
  s.battle_range=1;
  write_frame("32c_orchard_projected_retreat",&s,329);
+ s.battle_depth_ticks=3;s.battle_impact=0;s.battle_range=1;
+ write_frame("32d_orchard_retreat_midstep",&s,330);
+ s.battle_range=0;s.battle_depth_ticks=0;s.battle_lane=1;s.anim=(2u<<4)|4u;
+ write_frame("32e_orchard_lateral_midstep",&s,331);
+ s.anim=0;s.battle_damage=1;s.battle_timer=6;s.battle_impact=(uint8_t)brawl_impact(BRAWL_HIT);
+ write_frame("32f_orchard_rival_recoil",&s,332);
+ s.battle_impact=(uint8_t)brawl_impact(BRAWL_COUNTER);
+ write_frame("32g_orchard_counter_contact",&s,333);
+ s.battle_impact=(uint8_t)brawl_impact(BRAWL_HURT);s.battle_focus=2;
+ write_frame("32h_orchard_player_recoil",&s,334);
  s.battle=0;s.battle_range=s.battle_damage=s.battle_punch=0;
+ s.battle_depth_ticks=s.battle_impact=s.anim=0;
  /* A real, optional environmental remark from the actual game script. */
  story_new(&s,0);s.dialogue=0;s.cinema=CINE_NONE;
  stand(&s,20,11,1);press(&s,1u);
