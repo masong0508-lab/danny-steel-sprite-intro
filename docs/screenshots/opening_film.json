@@ -1,18 +1,18 @@
 {
-  "source_commit": "8e28432b373d9d6bac480185fffc03e7474b3396",
-  "source_rom_sha256": "947df9331df6cd1b3ec47541241881d262fe552edd51c6c4b79ea009f0d745f3",
-  "source_elf_sha256": "728370f2366e2acbbd19f1d89529d4cd402f7a09d63785db2d4b6dc79ea57c14",
+  "source_commit": "a917d58515feca24ed69db7234dc49d9b8126f84",
+  "source_rom_sha256": "7fd7053eed2fdddf9af59459287e61a20336b28e4e3b3219275fe93ac963130a",
+  "source_elf_sha256": "af10b1f14f666416a19977c0cd46ed9fe49275aeed3a29097fc26ecbb7af1488",
   "arm_build_toolchain": {
     "file": "arm_build_toolchain.txt",
-    "sha256": "b5485242c3055634b3e637a47611e1351212fdf6fed52d63ac3cb0c0ba0d996d",
-    "record": "Source commit: 8e28432b373d9d6bac480185fffc03e7474b3396\nDocker image reference: devkitpro/devkitarm\nImage ID: sha256:5850ea3193e95244827a1e38cf464a0e730d1b9cc7c276888ceed984cbe38912\nRepoDigests: [\"devkitpro/devkitarm@sha256:116afba8df8453961de2936ffab20dd441edf4d682856c1ec8b0e53d7ed0bbf5\"]\n\nARM compiler: /opt/devkitpro/devkitARM/bin/arm-none-eabi-gcc\narm-none-eabi-gcc (devkitARM) 16.1.0\nCopyright (C) 2026 Free Software Foundation, Inc.\nThis is free software; see the source for copying conditions.  There is NO\nwarranty; not even for MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.\n\n"
+    "sha256": "8bc8b8390096bce1404f911244f19395da3c7359dab9f112d3a9a802fc2e0d3a",
+    "record": "Source commit: a917d58515feca24ed69db7234dc49d9b8126f84\nDocker image reference: devkitpro/devkitarm\nImage ID: sha256:5850ea3193e95244827a1e38cf464a0e730d1b9cc7c276888ceed984cbe38912\nRepoDigests: [\"devkitpro/devkitarm@sha256:116afba8df8453961de2936ffab20dd441edf4d682856c1ec8b0e53d7ed0bbf5\"]\n\nARM compiler: /opt/devkitpro/devkitARM/bin/arm-none-eabi-gcc\narm-none-eabi-gcc (devkitARM) 16.1.0\nCopyright (C) 2026 Free Software Foundation, Inc.\nThis is free software; see the source for copying conditions.  There is NO\nwarranty; not even for MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.\n\n"
   },
   "capture": {
     "source": "mGBA completed GBA video scanout",
     "emulator_version": "0.10.2",
-    "rom_crc32": "e60fbfa1",
-    "elf_crc32": "19751ffa",
-    "elf_rom_bytes_verified": 6430448,
+    "rom_crc32": "98b07d56",
+    "elf_crc32": "8c0108de",
+    "elf_rom_bytes_verified": 6432160,
     "elf_match_excludes_gbafix_header_bytes": [
       4,
       191
