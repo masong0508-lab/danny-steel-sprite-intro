@@ -1,0 +1,10 @@
+Source commit: 2714c409a111a2526d7b50e4dc11f4c39f79ac24
+mGBA 0.10.2, ROM CRC32 552f7652, ELF CRC32 c0b6f5b2, 6436244 matching load bytes, 59.727500570 Hz
+menu: video 2773, day 1:0, scene 0, page 0, flags 00
+retreated: video 2834, day 1:0, scene 0, page 0, flags 00
+left: video 2882, day 1:0, scene 0, page 0, flags 00
+right: video 2930, day 1:0, scene 0, page 0, flags 00
+Active 3D combat (retreated, held lateral movement): 600 video frames, 68 displayed pages, 6.769 page changes/s, longest complete gap 9, 67 gaps over two, 600 simulated ticks, x=-44..44
+moving-end: video 3434, day 1:0, scene 0, page 0, flags 00
+exit: video 3525, day 1:0, scene 9, page 0, flags 00
+PASS active combat presentation probe; ordinary inputs, no game-memory writes, zero dropped samples or emulator errors
