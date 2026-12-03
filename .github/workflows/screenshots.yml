@@ -233,6 +233,20 @@ jobs:
           done
           mkdir -p docs/screenshots/lending
           cp "$campaign_capture/lending/"*.csv docs/screenshots/lending/
+      - name: Measure moving 3D combat through ordinary cartridge controls
+        run: |
+          set -euo pipefail
+          combat_capture="$(mktemp -d)"
+          trap 'rm -rf "$combat_capture"' EXIT
+          {
+            printf 'Source commit: %s\n' "$GITHUB_SHA"
+            /tmp/danny_campaign_probe danny_steel_title.gba danny_steel_title.elf "$combat_capture/fight" combat
+          } | tee docs/screenshots/combat_cadence.txt
+          for shot in "$combat_capture/fight/"*.png; do
+            cp "$shot" "docs/screenshots/cartridge-combat-${shot##*/}"
+          done
+          mkdir -p docs/screenshots/combat
+          cp "$combat_capture/fight/"*.csv docs/screenshots/combat/
       - name: Verify dimensions and save contact sheet
         run: |
           identify -format '%f %wx%h\n' docs/screenshots/*.png

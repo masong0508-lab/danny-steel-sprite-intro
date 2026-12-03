@@ -608,6 +608,11 @@ int main(int argc,char **argv){
  write_frame("32e_orchard_lateral_midstep",&s,331);
  s.anim=0;s.battle_damage=1;s.battle_timer=6;s.battle_impact=(uint8_t)brawl_impact(BRAWL_HIT);
  write_frame("32f_orchard_rival_recoil",&s,332);
+ s.battle_punch=8;
+ write_frame("32fa_orchard_punch_contact",&s,332);
+ s.battle_punch=4;
+ write_frame("32fb_orchard_punch_recover",&s,336);
+ s.battle_punch=0;
  s.battle_impact=(uint8_t)brawl_impact(BRAWL_COUNTER);
  write_frame("32g_orchard_counter_contact",&s,333);
  s.battle_impact=(uint8_t)brawl_impact(BRAWL_HURT);s.battle_focus=2;

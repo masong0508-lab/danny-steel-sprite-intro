@@ -3,13 +3,14 @@
  * ROM patches or emulated memory writes. The host map supplies directions.
  * Build: cc -std=c11 -O2 -Wall -Wextra -Werror -Isrc tools/campaign_probe.c
  *        src/story.c src/studio.c -lmgba -o /tmp/campaign_probe
- * Run:   /tmp/campaign_probe ROM MATCHING_ELF NEW_DIRECTORY notes|outside|workshops|lending
+ * Run:   /tmp/campaign_probe ROM MATCHING_ELF NEW_DIRECTORY notes|outside|workshops|lending|combat
  * Every route starts at cartridge boot with a fresh, in-memory SRAM.
  * All PNGs are native 240x160 scanouts. clinic-entry-000..143 are
  * consecutive frames spanning the exterior-to-consultation cut.
  */
 #define _XOPEN_SOURCE 700
 #include "story.h"
+#include "story_brawl.h"
 #include "interior_tasks.h"
 #include "interior_save.h"
 #include "studio.h"
@@ -684,6 +685,68 @@ static void lending(Run *r) {
            r->seed,r->moves,finished.slot,finished.relay_state,finished.interior_done);
 }
 
+/* Measure actual cartridge scanout while the player moves inside the
+   active 3D fight. Reach the rival through the ordinary seeded street
+   route, retreat out of contact range to keep the sampling window safe,
+   and verify both lateral extremes. No game state is ever written. */
+static int combat_mode4(uint32_t d){
+    return (d&7u)==4u && (d&0x400u) && !(d&0x80u);
+}
+static void combat_cadence(Run *r){
+    walk(r,3,7,'P');tap(r,A);
+    Story menu=state(r);
+    require(r,menu.battle==BATTLE_MENU&&menu.cult_enemy==0,"ordinary Ratio Rat encounter menu");
+    picture(r,"menu");
+    press(r,A,1u,0u);
+    input(r,DOWN);frames(r,60u);
+    Story ready=state(r);
+    require(r,ready.battle==BATTLE_DODGE&&ready.battle_range&&
+             !ready.battle_depth_ticks&&story_brawl_z(&ready)==BRAWL_FAR,
+             "real active fight, settled retreat");
+    picture(r,"retreated");
+    enum { WINDOW=600 };
+    Sample start=sample(r->core,&r->symbols),prior=start;
+    unsigned flips=0,valid=0,longest=0,last_flip=0,over_two=0;
+    int min_x=story_brawl_x(&start.game),max_x=min_x;
+    for(unsigned i=1;i<=WINDOW;i++){
+        if((i-1u)%48u==0)
+            input(r,DOWN|(((i-1u)/48u)&1u?RIGHT:LEFT));
+        frames(r,1u);
+        Sample now=sample(r->core,&r->symbols);
+        require(r,now.game.battle==BATTLE_DODGE&&now.game.battle_range&&
+                 !now.game.battle_depth_ticks&&now.game.battle_focus==ready.battle_focus&&
+                 now.game.battle_progress==ready.battle_progress&&
+                 now.game.battle_damage==ready.battle_damage,
+                 "safe moving fight does not earn a victory or take a hit");
+        if(combat_mode4(now.display))valid++;
+        if(combat_mode4(now.display)&&combat_mode4(prior.display)&&
+           ((now.display^prior.display)&0x10u)){
+            if(flips){unsigned gap=i-last_flip;if(gap>longest)longest=gap;if(gap>2u)over_two++;}
+            last_flip=i;flips++;
+        }
+        int x=story_brawl_x(&now.game);
+        if(x<min_x)min_x=x;
+        if(x>max_x)max_x=x;
+        prior=now;
+        if(i==48u)picture(r,"left");
+        if(i==96u)picture(r,"right");
+    }
+    input(r,0);
+    require(r,valid==WINDOW&&flips>0&&prior.video-start.video==WINDOW&&
+             min_x<=-40&&max_x>=40&&prior.ticks>start.ticks,
+             "complete moving-brawler cadence window and both sidesteps");
+    printf("Active 3D combat (retreated, held lateral movement): %u video frames, %u displayed pages, %.3f page changes/s, longest complete gap %u, %u gaps over two, %u simulated ticks, x=%d..%d\n",
+           WINDOW,flips,flips/(WINDOW*r->seconds_per_frame),longest,over_two,
+           prior.ticks-start.ticks,min_x,max_x);
+    picture(r,"moving-end");
+    press(r,START,1u,90u);
+    Story exited=state(r);
+    require(r,!exited.battle&&exited.dialogue&&
+             exited.cult_pre_wins==menu.cult_pre_wins&&exited.flags==menu.flags,
+             "safe exit from the actual fight without awarding a win");
+    picture(r,"exit");
+    puts("PASS active combat presentation probe; ordinary inputs, no game-memory writes, zero dropped samples or emulator errors");
+}
 static void campaign(Run *r, int mode) {
     int workshop_run=mode==1, lending_run=mode==2;
     frames(r,1650u);
@@ -692,6 +755,7 @@ static void campaign(Run *r, int mode) {
     require(r,r->seed<STORY_WORLD_LAYOUTS && state(r).cinema==CINE_OPEN,"fresh New Game");
     story_world_set(r->seed);
     tap(r,B); require(r,!state(r).dialogue,"B skips opening");
+    if(mode==3){combat_cadence(r);return;}
     if (workshop_run) {
         /* Some layouts keep all workshop doors in place. Use New Game on
          * the probe's fresh in-memory slot until the laundry actually moves.
@@ -831,8 +895,9 @@ static void campaign(Run *r, int mode) {
 }
 int main(int argc, char **argv) {
     if (argc!=5 || (strcmp(argv[4],"notes") && strcmp(argv[4],"outside") &&
-                   strcmp(argv[4],"workshops") && strcmp(argv[4],"lending"))) {
-        fprintf(stderr,"usage: %s ROM MATCHING_ELF NEW_DIRECTORY notes|outside|workshops|lending\n",argv[0]); return 2;
+                   strcmp(argv[4],"workshops") && strcmp(argv[4],"lending") &&
+                   strcmp(argv[4],"combat"))) {
+        fprintf(stderr,"usage: %s ROM MATCHING_ELF NEW_DIRECTORY notes|outside|workshops|lending|combat\n",argv[0]); return 2;
     }
     Run r={.directory=argv[3],.outside=!strcmp(argv[4],"outside")};
     uint32_t elf_crc=0,rom_crc=0; size_t matched=0;
@@ -860,7 +925,8 @@ int main(int argc, char **argv) {
     r.seconds_per_frame=(double)r.core->frameCycles(r.core)/r.core->frequency(r.core);
     printf("mGBA %s, ROM CRC32 %08x, ELF CRC32 %08x, %zu matching load bytes, %.9f Hz\n",
            projectVersion,rom_crc,elf_crc,matched,1/r.seconds_per_frame);
-    campaign(&r,!strcmp(argv[4],"workshops")?1:!strcmp(argv[4],"lending")?2:0);
+    campaign(&r,!strcmp(argv[4],"workshops")?1:!strcmp(argv[4],"lending")?2:
+                  !strcmp(argv[4],"combat")?3:0);
     int error=ferror(r.timeline) || ferror(r.inputs);
     if (fclose(r.timeline)) error=1;
     if (fclose(r.inputs)) error=1;

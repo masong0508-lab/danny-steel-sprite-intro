@@ -4,7 +4,60 @@
 This is a persistent source-controlled handoff, not a claim that the
 entire game or every cutscene is complete.
 
-## Current candidate — shared combat position, recoil and world instances
+## Current candidate — oriented fighter limbs and exact mesh reciprocals
+
+Base publisher `e0062138dbe3357c5e3d7cf68f44ba30398c2b69`, verified source
+`a917d58515feca24ed69db7234dc49d9b8126f84`. All four prior workflows
+passed ([build](https://github.com/masong0508-lab/danny-steel-sprite-intro/actions/runs/47118864768),
+[capture](https://github.com/masong0508-lab/danny-steel-sprite-intro/actions/runs/47118864744),
+[profiler](https://github.com/masong0508-lab/danny-steel-sprite-intro/actions/runs/47118864772),
+[rotoscope](https://github.com/masong0508-lab/danny-steel-sprite-intro/actions/runs/47118864903)).
+Actions archive 15730015325 SHA-256
+`55838f59ac3df66e458fa634e6bc8889f4ec762b05c5f7f408bccb3e8b0ea325`.
+The verified ROM is 6,432,348 bytes, SHA-256
+`7fd7053eed2fdddf9af59459287e61a20336b28e4e3b3219275fe93ac963130a`,
+CRC32 98b07d56, matching capture and the package member. Both ZIP CRCs
+and the cartridge header checksum pass. The playable ZIP is 1,806,287
+bytes, SHA-256
+`1b81d9bc9ab8e7219c568e6a847dcbfcb26f60787b3ff0d2183c86e28b9b7c5e`.
+The full opening capture recorded zero dropped inputs.
+
+This pass fixes the horizontal-section geometry used for slanted
+fighter limbs. Each limb now has a bounded Q8 perpendicular frame
+derived from its own axis, two tapered octagonal cross-sections, and
+closed end caps. The original solid furniture/body renderer retains
+its geometry, face order and culling. Both solid types share one
+projected prism painter and the existing near/far clipping path.
+Legs have distinct knee joints and tapered calves/thighs. Punches
+retain the same fist when damage increments at contact; a counter
+gets its own short extension. Two gallery views cover contact and
+withdrawal. The simulation, contact volumes, rewards, controls, story,
+rotoscope content and save bytes remain unchanged. No new framebuffer
+or persistent RAM allocation.
+
+For the anchored overworld mesh projection, add a 449-word Q18
+reciprocal table (898 ROM bytes) and one exact correction. This
+replaces two signed divides per projected vertex for scales <=115,
+with the general division fallback retained. Since |numerator| <=
+2048*115 < 2^18, the floor-reciprocal estimate differs by at most one.
+The standalone helper passed 211,497,858 exact signed division
+comparisons and 35,936 limb-axis checks under local GCC ASan/UBSan.
+The checked-in integrated tests also verify every reciprocal entry,
+all town scales, 496 projected limb poses and the existing renderer
+and campaign gates. Actual GBA performance, stack use and full game
+visual quality still require fresh CI. The existing read-only mGBA campaign
+probe now has a combat route: ordinary controls walk to Ratio Rat, enter
+the fight, retreat and traverse both lateral extremes in a 600-video-frame
+window. It verifies mode-4 presentation, active combat state, unchanged
+focus/damage/progress during the safe sample, zero dropped inputs, and
+safe exit without a win. Report page changes/s and complete frame gaps
+separately from exploration. This is a moving combat benchmark at safe
+range, not a punch-heavy benchmark or real hardware result. The new route
+has not yet run on the cartridge. Publish its source-matched log, input
+trace and actual scanouts with the existing capture workflow. No new
+Star Cruiser ROM extraction or raw code/assets in this pass.
+
+## Verified previous pass — shared combat position, recoil and world instances
 
 Start from main publisher `06fe5efb2a82156b990f0300c1dfd56646c1cdbd`. The previous sidestep source
 `8e28432b373d9d6bac480185fffc03e7474b3396` passed
@@ -50,8 +103,9 @@ pure movement helper passed 3,402 contact comparisons and four
 impact clocks under local GCC ASan/UBSan. Integrated tests exercise
 late moves, held input, contact and full guarded renders; new 96
 instance views and three unit-instance comparisons extend the old
-mesh tests. Full cartridge CI and actual battle cadence still need
-verification. The previous release remains the supported ROM.
+mesh tests. All four source workflows passed and the cartridge
+identity was independently checked as recorded above. Actual combat
+cadence still needs a dedicated measurement.
 No new Star Cruiser code extraction, original assets or footage
 changes in this pass.
 

@@ -24,6 +24,31 @@ static void guards(void){for(unsigned i=0;i<32u;i++)assert(shot.pre[i]==0xa5&&sh
 static int abs_i(int n){return n<0?-n:n;}
 int main(void){
  unsigned rotations=0,polygons=0,props=0;
+ for(unsigned z=HD3_NEAR;z<=HD3_FAR;z++){
+  assert(hd_mesh_recip[z-HD3_NEAR]==(1u<<18)/z);
+  for(unsigned scale=8;scale<=115;scale++){
+   Hd3Camera c=hd3_anchor(120,125,scale,0);
+   for(int x=-2048;x<=2048;x+=257){
+    Hd3Screen q;Hd3 v={x,-x,(int)z};
+    assert(hd3_project_view(c,v,&q));
+    assert(q.x==120+x*(int)scale/(int)z&&q.y==125+x*(int)scale/(int)z);
+   }
+  }
+ }
+ /* Horizontal, vertical, diagonal and camera-clipped limb segments.
+    Every nonzero segment must actually cover pixels at native size. */
+ unsigned limbs=0;
+ for(int dx=-32;dx<=32;dx+=16)for(int dy=-32;dy<=32;dy+=16)for(int dz=-32;dz<=32;dz+=16){
+  if(!dx&&!dy&&!dz)continue;
+  for(unsigned yaw=0;yaw<8u;yaw+=2u){
+   reset();hd3_limb(shot.p,hd3_camera(0,yaw),(Hd3){0,100,200},(Hd3){dx,100+dy,200+dz},9,7,HD_RED,HD_RED_SHADE,HD_BRICK_LIT);
+   guards();unsigned count=0;
+   for(unsigned i=0;i<HD_BYTES;i++){assert(shot.p[i]>=32u&&shot.p[i]<64u);count+=shot.p[i]!=HD_ROAD;}
+   assert(count>0);limbs++;
+  }
+ }
+ assert(limbs==496u);
+ printf("Oriented limb geometry: %u native clipped/palette-safe poses\n",limbs);
  for(unsigned angle=0;angle<256u;angle++){
   int c=hd14_sin(angle+64u),s=hd14_sin(angle);
   Hd14Matrix m=hd14_yaw(angle),identity=hd14_compose(m,hd14_yaw(256u-angle));

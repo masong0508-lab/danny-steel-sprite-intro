@@ -50,7 +50,7 @@ static void shadow(uint8_t *p,Hd3Camera c,int x,int z,int width){
  Hd3Screen q;if(hd3_project(c,(Hd3){x,1,z},&q))hd_ellipse(p,q.x,q.y,width*HD3_FOCAL/z,3,HD_INK);
 }
 static void segment(uint8_t *p,Hd3Camera c,Hd3 a,Hd3 b,int w,unsigned main,unsigned dark,unsigned light){
- hd3_solid(p,c,a,b,w,w,w-1,w-1,main,dark,light);
+ hd3_limb(p,c,a,b,w,w-1,main,dark,light);
 }
 static void glove(uint8_t *p,Hd3Camera c,Hd3 hand,unsigned color){
  Hd3 a={hand.x,hand.y-6,hand.z},b={hand.x,hand.y+6,hand.z};
@@ -69,7 +69,10 @@ static void fighter(uint8_t *p,Hd3Camera c,int x,int z,unsigned kind,int rear,
  for(int side=-1;side<=1;side+=2){
   int foot=x+side*(13+gait_x),foot_z=z+side*gait_z;
   hd3_solid(p,c,(Hd3){foot,1,foot_z-3},(Hd3){foot,8,foot_z-2},9,12,8,10,HD_INK,HD_SHADOW,HD_STONE_DARK);
-  segment(p,c,(Hd3){foot,8,foot_z},(Hd3){x+side*10,hip,z},8,HD_ROAD_COOL,HD_INK,HD_STONE_DARK);
+  Hd3 knee={x+side*(12+gait_x/2),hip/2,(foot_z+z)/2+(rear?5:-5)};
+  Hd3 ankle={foot,8,foot_z},pelvis={x+side*10,hip,z};
+  segment(p,c,ankle,knee,7,HD_ROAD_COOL,HD_INK,HD_STONE_DARK);
+  segment(p,c,knee,pelvis,9,HD_ROAD_COOL,HD_INK,HD_STONE_DARK);
  }
  /* Player's far-side arms are drawn before the back; the opponent's
     near-side arms afterwards. Segment endpoints share elbows/wrists. */
@@ -170,6 +173,11 @@ void hd_arena_draw(uint8_t *p,const Story *s,unsigned frame){
  int gx=lat<=BRAWL_SIDE_TICKS?(int)(lat<4u?lat:8u-lat):0;
  int gz=dep<=BRAWL_DEPTH_TICKS?(int)(dep<3u?dep:6u-dep)*2:0;
  if(s->battle_range)gz=-gz;
- fighter(p,cam,x,z,0,1,reach,(s->battle_damage&1u)?-1:1,0,frame,s->battle_parry!=0u,player_recoil,gx,gz);
+ /* Damage increments on contact; do not swap the active fist halfway
+    through the same punch. A counter gets its own short extension. */
+ unsigned hand_index=s->battle_damage;
+ if(punch&&event==BRAWL_HIT&&hand_index)--hand_index;
+ if(event==BRAWL_COUNTER){reach=remaining*6u;if(hand_index)--hand_index;}
+ fighter(p,cam,x,z,0,1,reach,(hand_index&1u)?-1:1,0,frame,s->battle_parry!=0u,player_recoil,gx,gz);
  hud(p,s);
 }

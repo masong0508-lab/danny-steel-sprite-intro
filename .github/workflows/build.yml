@@ -153,6 +153,8 @@ jobs:
           /tmp/danny_brawl_motion
           gcc -std=c11 -O2 -Wall -Wextra -Werror -Isrc src/hd_canvas.c tests/hd_mesh_bridge_test.c -o /tmp/danny_mesh_bridge
           /tmp/danny_mesh_bridge
+          gcc -std=c11 -O2 -Wall -Wextra -Werror -Isrc tests/mesh_math_test.c -o /tmp/danny_mesh_math
+          /tmp/danny_mesh_math
       - name: Validate native perspective, six-tab studio, story scenes and pixel safety
         run: |
           gcc -std=c11 -O2 -Wall -Wextra -Werror -Isrc \

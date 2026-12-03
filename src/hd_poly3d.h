@@ -2,6 +2,7 @@
 #include "hd_canvas.h"
 #include "hd_projection.h"
 #include "hd_matrix_q14.h"
+#include "hd_mesh_math.h"
 /* Camera-space depth clipping and bounded convex scanline painting.
    No heap, second framebuffer, or per-pixel depth allocation. */
 #define HD3_NEAR 64
@@ -16,6 +17,7 @@ typedef struct {int x,y;} Hd3Screen;
    point and apparent height; its depth pivot is 256 model units. */
 typedef struct {int x;int16_t c,s,sx,sy;uint16_t scale;} Hd3Camera;
 #include "hd_poly3d_scale.inc"
+#include "hd_mesh_recip.inc"
 static inline Hd3Camera hd3_camera(int x,unsigned yaw){
  return (Hd3Camera){.x=x,.c=(int16_t)hd14_sin(yaw+64u),.s=(int16_t)hd14_sin(yaw)};
 }
@@ -29,7 +31,17 @@ static inline Hd3 hd3_view(Hd3Camera c,Hd3 v){
 }
 static inline int hd3_project_view(Hd3Camera c,Hd3 v,Hd3Screen *out){
  if(v.z<HD3_NEAR||v.z>HD3_FAR||v.x<-2048||v.x>2048||v.y<-2048||v.y>2048)return 0;
- if(c.scale){out->x=c.sx+v.x*(int)c.scale/v.z;out->y=c.sy-v.y*(int)c.scale/v.z;}
+ if(c.scale){
+  /* Existing anchored town meshes use scale <=115. Q18 division is
+     exact after one correction for |numerator| < 262144; retain the
+     general signed divide for other anchor-camera clients. */
+  int nx=v.x*(int)c.scale,ny=v.y*(int)c.scale;
+  if(c.scale<=115u){
+   unsigned inv=hd_mesh_recip[v.z-HD3_NEAR];
+   out->x=c.sx+hd_mesh_divide(nx,(unsigned)v.z,inv);
+   out->y=c.sy-hd_mesh_divide(ny,(unsigned)v.z,inv);
+  }else{out->x=c.sx+nx/v.z;out->y=c.sy-ny/v.z;}
+ }
  else{
   int k=hd3_scale[v.z-HD3_NEAR];
   out->x=120+v.x*k/4096;out->y=HD3_HORIZON+(HD3_EYE-v.y)*k/4096;
@@ -113,27 +125,56 @@ static inline void hd3_quad(uint8_t *p,Hd3Camera c,Hd3 a,Hd3 b,Hd3 d,Hd3 e,unsig
  for(unsigned i=0;i<4u;i++)if(!hd3_project_view(c,v[i],q+i)){hd3_face_view(p,c,v,4u,ink,0);return;}
  hd3_screen_poly(p,q,4u,ink);
 }
-/* Transform all 16 vertices once. Cache projected vertices on the common
-   in-frustum path; only boundary-crossing faces need polygon clipping. */
+/* Paint a bevelled prism with two eight-vertex rings. Horizontal solids
+   keep their original side/top culling. Oriented limbs also close their
+   lower cap; their faces use full signed area for edge-on degeneracies. */
+static const int8_t hd3_ring[8][2]={{-1,-2},{1,-2},{2,-1},{2,1},{1,2},{-1,2},{-2,1},{-2,-1}};
+static inline int hd3_polygon_facing(const Hd3Screen *q,unsigned n){
+ int area=0;
+ for(unsigned i=0;i<n;i++){unsigned j=(i+1u)%n;area+=q[i].x*q[j].y-q[j].x*q[i].y;}
+ return area<0;
+}
+static __attribute__((noinline,unused)) void hd3_prism(uint8_t *p,Hd3Camera c,const Hd3 v[16],
+                           unsigned main,unsigned dark,unsigned light,int closed){
+ Hd3 face[8];Hd3Screen projected[16],q[8];int inside=1;
+ for(unsigned k=0;k<16u;k++)if(!hd3_project_view(c,v[k],projected+k))inside=0;
+ for(unsigned i=0;i<(closed?10u:9u);i++){
+  unsigned ids[8],n=i>=8u?8u:4u,ink=i==0u?main:i<4u?dark:i==9u?dark:light;
+  if(i==8u){for(unsigned k=0;k<8u;k++)ids[k]=k+8u;}
+  else if(i==9u){for(unsigned k=0;k<8u;k++)ids[k]=7u-k;}
+  else{unsigned j=(i+1u)&7u;ids[0]=i;ids[1]=j;ids[2]=j+8u;ids[3]=i+8u;}
+  if(inside){
+   for(unsigned k=0;k<n;k++)q[k]=projected[ids[k]];
+   if(closed?hd3_polygon_facing(q,n):hd3_facing(q))hd3_screen_poly(p,q,n,ink);
+  }else{for(unsigned k=0;k<n;k++)face[k]=v[ids[k]];hd3_face_view(p,c,face,n,ink,1);}
+ }
+}
+/* Original horizontal solid remains the same geometry and face order. */
 static __attribute__((noinline,unused)) void hd3_solid(uint8_t *p,Hd3Camera c,Hd3 a,Hd3 b,int aw,int ad,int bw,int bd,
                       unsigned main,unsigned dark,unsigned light){
- static const int8_t ring[8][2]={{-1,-2},{1,-2},{2,-1},{2,1},{1,2},{-1,2},{-2,1},{-2,-1}};
- Hd3 v[16],face[8];Hd3Screen projected[16],q[8];int inside=1;
+ Hd3 v[16];
  if(a.y>b.y){Hd3 t=a;a=b;b=t;int k=aw;aw=bw;bw=k;k=ad;ad=bd;bd=k;}
  if(a.y==b.y)b.y++;
  for(unsigned i=0;i<8u;i++){
-  Hd3 x={a.x+ring[i][0]*aw/2,a.y,a.z+ring[i][1]*ad/2};
-  Hd3 y={b.x+ring[i][0]*bw/2,b.y,b.z+ring[i][1]*bd/2};
+  Hd3 x={a.x+hd3_ring[i][0]*aw/2,a.y,a.z+hd3_ring[i][1]*ad/2};
+  Hd3 y={b.x+hd3_ring[i][0]*bw/2,b.y,b.z+hd3_ring[i][1]*bd/2};
   v[i]=hd3_view(c,x);v[i+8u]=hd3_view(c,y);
-  if(!hd3_project_view(c,v[i],projected+i)||!hd3_project_view(c,v[i+8u],projected+i+8u))inside=0;
  }
- for(unsigned i=0;i<9u;i++){
-  unsigned ids[8],n=i==8u?8u:4u,ink=i==0u?main:i<4u?dark:light;
-  if(i==8u){for(unsigned k=0;k<8u;k++)ids[k]=k+8u;}
-  else{unsigned j=(i+1u)&7u;ids[0]=i;ids[1]=j;ids[2]=j+8u;ids[3]=i+8u;}
-  if(inside){for(unsigned k=0;k<n;k++)q[k]=projected[ids[k]];if(hd3_facing(q))hd3_screen_poly(p,q,n,ink);}
-  else{for(unsigned k=0;k<n;k++)face[k]=v[ids[k]];hd3_face_view(p,c,face,n,ink,1);}
+ hd3_prism(p,c,v,main,dark,light,0);
+}
+/* Real transverse rings avoid the collapsed silhouette of horizontal
+   fists/forearms. Share the endpoints of adjacent segments. */
+static __attribute__((noinline,unused)) void hd3_limb(uint8_t *p,Hd3Camera c,Hd3 a,Hd3 b,int aw,int bw,
+                     unsigned main,unsigned dark,unsigned light){
+ HdMeshVector u,w,delta={b.x-a.x,b.y-a.y,b.z-a.z};Hd3 v[16];
+ if(aw<1||aw>32||bw<1||bw>32||!hd_mesh_basis(delta,&u,&w))return;
+ for(unsigned i=0;i<8u;i++){
+  HdMeshVector lo=hd_mesh_offset(u,w,hd3_ring[i][0],hd3_ring[i][1],aw);
+  HdMeshVector hi=hd_mesh_offset(u,w,hd3_ring[i][0],hd3_ring[i][1],bw);
+  v[i]=hd3_view(c,(Hd3){a.x+lo.x,a.y+lo.y,a.z+lo.z});
+  v[i+8u]=hd3_view(c,(Hd3){b.x+hi.x,b.y+hi.y,b.z+hi.z});
  }
+ hd3_prism(p,c,v,main,dark,light,1);
 }
 static inline void hd3_line(uint8_t *p,Hd3Camera c,Hd3 a,Hd3 b,unsigned ink){
  a=hd3_view(c,a);b=hd3_view(c,b);
