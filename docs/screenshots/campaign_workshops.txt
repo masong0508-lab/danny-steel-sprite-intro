@@ -1,5 +1,5 @@
-Source commit: d02e788b8187397db78eceb1ae13c64118299d33
-mGBA 0.10.2, ROM CRC32 a48d2c82, ELF CRC32 ab7c0d25, 6430208 matching load bytes, 59.727500570 Hz
+Source commit: 8e28432b373d9d6bac480185fffc03e7474b3396
+mGBA 0.10.2, ROM CRC32 e60fbfa1, ELF CRC32 19751ffa, 6430448 matching load bytes, 59.727500570 Hz
 job-board: video 2744, day 1:0, scene 0, page 0, flags 00
 first-job-room: video 3068, day 1:0, scene 0, page 0, flags 00
 first-job-result: video 3996, day 1:0, scene 0, page 4, flags 00
@@ -7,4 +7,4 @@ workshop-room: video 6102, day 1:0, scene 0, page 0, flags 07
 workshop-result: video 6972, day 1:0, scene 0, page 4, flags 07
 return-menu: video 7194, day 1:0, scene 0, page 0, flags 07
 resumed-slot: video 7575, day 1:0, scene 0, page 0, flags 07
-PASS workshop LAUNDRY, world 189, source (2,2), door (21,2), slot 0, mask 0201; opening staff job and 3 laundry rounds twice, SRAM CRC, reload, zero dropped input or emulator errors
+PASS workshop LAUNDRY, world 1, source (2,2), door (21,2), slot 0, mask 0201; opening staff job and 3 laundry rounds twice, SRAM CRC, reload, zero dropped input or emulator errors
