@@ -1,0 +1,38 @@
+{
+  "before": {
+    "source_commit": "12c94454fb2e9b383ce41b3f341bbb7e74260aad",
+    "rom_sha256": "b27d53f00b17da761183f84d6f0b4ab531bd36026e7b180ff7626a12d25f0e3f",
+    "film_sha256": "e61b3a49e4b412ed7850b3723bb9d43969a2e234b39778ee68629694c689fc86",
+    "emulator": "mGBA 0.10.2",
+    "first_source_frame": 180,
+    "visible_linked_kick": 260
+  },
+  "after": {
+    "source_commit": "04dac245ffc33a39cf27c6b68755f04ed5889c9a",
+    "rom_sha256": "fd3777d9d20d00f16f1803bd39180500915ae335d4881bee1d559be1a934aa78",
+    "film_sha256": "970a72459ee8e5e05094a64aa1f697aaee5b4ef553049b616c38fc90ed25e66d",
+    "emulator": "mGBA 0.10.2",
+    "first_source_frame": 181,
+    "visible_linked_kick": 261
+  },
+  "comparison_film": "badge-before-after.mp4",
+  "sha256": "6bc84b019dc4a9a8762454c00a8a5609a17743cc8473092aa493c0b95745e8cc",
+  "video_hz": "262144/4389",
+  "audio": false,
+  "real_time_frames": 179,
+  "real_time_contact_frame": 80,
+  "replay_speed": "1/4",
+  "replay_source_frames": [
+    48,
+    107
+  ],
+  "total_frames": 419,
+  "identical_controller_samples": 180,
+  "world_seed": 152,
+  "tile": [
+    17,
+    8
+  ],
+  "facing": 3,
+  "alignment": "First visible rival health-bar change from Badge Lord's linked kick."
+}

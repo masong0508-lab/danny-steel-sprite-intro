@@ -1,9 +1,9 @@
 {
-  "source_commit": "12c94454fb2e9b383ce41b3f341bbb7e74260aad",
-  "rom_sha256": "b27d53f00b17da761183f84d6f0b4ab531bd36026e7b180ff7626a12d25f0e3f",
-  "elf_sha256": "bb29cd3ffd0edb08946ff689ba523e928c4aae20a5da45ac9fe3dd353aba323b",
+  "source_commit": "04dac245ffc33a39cf27c6b68755f04ed5889c9a",
+  "rom_sha256": "fd3777d9d20d00f16f1803bd39180500915ae335d4881bee1d559be1a934aa78",
+  "elf_sha256": "b693e9364b8efb57c548f7ccf9694d300b9232d0f4327da85db1df76d4a9768a",
   "emulator": "mGBA 0.10.2",
-  "verified_elf_rom_bytes": 24206864,
+  "verified_elf_rom_bytes": 26475024,
   "native_size": [
     240,
     160
@@ -12,13 +12,13 @@
   "frames": 540,
   "duration_seconds": 9.041061401367188,
   "audio_source": "stereo mGBA output from the same frames",
-  "audio_samples_per_channel": 433975,
+  "audio_samples_per_channel": 433968,
   "audio_sample_rate_hz": 48000,
   "film": "combat-bouts.mp4",
-  "film_sha256": "e61b3a49e4b412ed7850b3723bb9d43969a2e234b39778ee68629694c689fc86",
-  "cadence_log_sha256": "58f9f1d0234f990772ebf081a676db9382299423ff625eb53f3e29c0b19ab572",
-  "capture_inputs_sha256": "164c0f186fe60adfdf7c6e7bdd75bb301e19a824dffb5235a563f7b5ccb19a95",
-  "frame_observations_sha256": "2c181503dcbd2bd600de06b043478f87f2b6e6476ab8ce1fcfc4dc9f504ca5be",
+  "film_sha256": "970a72459ee8e5e05094a64aa1f697aaee5b4ef553049b616c38fc90ed25e66d",
+  "cadence_log_sha256": "27104139d6fed6efc8cea76968b144f9debdcb0409c83f6cbe9d06366d62140c",
+  "capture_inputs_sha256": "437ab0193a5fb6c776dbbe405dcbdeffd44b15109cff2b012dd1d2be015f2476",
+  "frame_observations_sha256": "d20121feb1d4983b5e650ed1b7001cf6aa5c52ef5206c5f9cebbf22e295c80aa",
   "cuts": "Each rival is one uninterrupted sequence. Travel and menu transitions occur between sequences.",
   "retreat_comparison": {
     "native_frames": 600,
@@ -28,9 +28,15 @@
   "encounters": [
     {
       "rival": "Ratio Rat",
+      "world_seed": 152,
+      "tile": [
+        3,
+        8
+      ],
+      "facing": 3,
       "first_film_frame": 0,
-      "first_emulator_frame": 3668,
-      "last_emulator_frame": 3847,
+      "first_emulator_frame": 85363,
+      "last_emulator_frame": 85542,
       "native_frames": 180,
       "flips": 90,
       "displayed_pages_per_second": 29.863750284802915,
@@ -53,21 +59,27 @@
       "stills": {
         "jab": {
           "file": "cartridge-combat-1-jab.png",
-          "film_frame": 67,
-          "sha256": "1f730556553c8b7ac8d9da14cf6a4bee56eebb01bda39248836abd0773b8067f"
+          "film_frame": 66,
+          "sha256": "30b4a5d5b005871f6903fa034a1ffafdab1053e2c15226daa4a9a056f35921f6"
         },
         "kick": {
           "file": "cartridge-combat-1-kick.png",
-          "film_frame": 101,
-          "sha256": "b07266aeecc4bba7e00a95f7dc86d4a0cf90b81d100555327cee945025d19445"
+          "film_frame": 100,
+          "sha256": "e147e973144f355cab8c47e1a5408514b95d898993760fa25b741e0775ec3410"
         }
       }
     },
     {
       "rival": "Badge Lord",
+      "world_seed": 152,
+      "tile": [
+        17,
+        8
+      ],
+      "facing": 3,
       "first_film_frame": 180,
-      "first_emulator_frame": 4459,
-      "last_emulator_frame": 4638,
+      "first_emulator_frame": 86100,
+      "last_emulator_frame": 86279,
       "native_frames": 180,
       "flips": 90,
       "displayed_pages_per_second": 29.863750284802915,
@@ -90,21 +102,27 @@
       "stills": {
         "jab": {
           "file": "cartridge-combat-2-jab.png",
-          "film_frame": 246,
-          "sha256": "c368459a358d11a0b6fd577b4943af93cda6488f4dd797ec122b51f5a2c7d502"
+          "film_frame": 247,
+          "sha256": "2f220f07a82708b27ea9effa066b699cc6c0610dd5bbacc44cf9e23fb164699c"
         },
         "kick": {
           "file": "cartridge-combat-2-kick.png",
-          "film_frame": 260,
-          "sha256": "e717bb1e9753436671ca3d6abe800ae441036faefed667ce82f562807e29c9c0"
+          "film_frame": 261,
+          "sha256": "d37aeb64d7b6f107dd0aeda26ce5c05c60a3c1e07c715d8fd6d22ed32e79fb65"
         }
       }
     },
     {
       "rival": "Lore Warden",
+      "world_seed": 152,
+      "tile": [
+        18,
+        11
+      ],
+      "facing": 1,
       "first_film_frame": 360,
-      "first_emulator_frame": 4980,
-      "last_emulator_frame": 5159,
+      "first_emulator_frame": 86567,
+      "last_emulator_frame": 86746,
       "native_frames": 180,
       "flips": 90,
       "displayed_pages_per_second": 29.863750284802915,
@@ -127,13 +145,13 @@
       "stills": {
         "jab": {
           "file": "cartridge-combat-3-jab.png",
-          "film_frame": 426,
-          "sha256": "8383b1bbbe214b9cbe73c1c731468a03472884c40d4bab97dd5bd3331be8cce2"
+          "film_frame": 427,
+          "sha256": "6ad3507512c2aca831ec7b09b9f1aea4f46fe4037304a9455a7ed90bec8067b9"
         },
         "kick": {
           "file": "cartridge-combat-3-kick.png",
-          "film_frame": 460,
-          "sha256": "2d1670d15bd5690df068117c4cc696ef83c4558e46989306d202b9c2b78298fc"
+          "film_frame": 461,
+          "sha256": "97718efb81519a65c8943d71442f22fd9ec803fba8f24ef6881b5b433a316641"
         }
       }
     }

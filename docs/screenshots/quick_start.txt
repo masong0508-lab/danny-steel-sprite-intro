@@ -1,0 +1,12 @@
+Source commit: 04dac245ffc33a39cf27c6b68755f04ed5889c9a
+mGBA 0.10.2, ROM CRC32 39b31038, ELF CRC32 748d884b, 26475024 matching load bytes, 59.727500570 Hz
+quick-approach: video 2369, day 1:0, scene 0, page 0, flags 00
+quick-start: video 2415, day 1:0, scene 0, page 0, flags 00
+quick-stance: video 2454, day 1:0, scene 0, page 0, flags 00
+quick-deflect: video 2490, day 1:0, scene 0, page 104, flags 00
+quick-link: video 2522, day 1:0, scene 0, page 88, flags 00
+quick-round-two: video 2552, day 1:0, scene 0, page 88, flags 00
+quick-finish: video 2612, day 1:0, scene 0, page 88, flags 00
+quick-result: video 2648, day 1:0, scene 0, page 0, flags 00
+quick-conversation: video 2710, day 1:0, scene 9, page 0, flags 00
+PASS street quick-start, Badge Lord world 89 at 6,8: one A entered active control with entry latency 2 VBlank intervals; live CARE stance, sidestep, guarded jab, two rounds, linked kick, winning impact observed for 8 frames, no tactics interruption, dropped inputs or emulator errors

@@ -1,4 +1,4 @@
-Source commit: 12c94454fb2e9b383ce41b3f341bbb7e74260aad
+Source commit: 04dac245ffc33a39cf27c6b68755f04ed5889c9a
 Docker image reference: devkitpro/devkitarm
 Image ID: sha256:5850ea3193e95244827a1e38cf464a0e730d1b9cc7c276888ceed984cbe38912
 RepoDigests: ["devkitpro/devkitarm@sha256:116afba8df8453961de2936ffab20dd441edf4d682856c1ec8b0e53d7ed0bbf5"]

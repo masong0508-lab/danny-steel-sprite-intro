@@ -1,10 +1,10 @@
-Source commit: 12c94454fb2e9b383ce41b3f341bbb7e74260aad
-mGBA 0.10.2, ROM CRC32 759734d5, ELF CRC32 2b6a864b, 24206864 matching load bytes, 59.727500570 Hz
-job-board: video 2744, day 1:0, scene 0, page 0, flags 00
-first-job-room: video 3068, day 1:0, scene 0, page 0, flags 00
-first-job-result: video 3996, day 1:0, scene 0, page 4, flags 00
-workshop-room: video 6102, day 1:0, scene 0, page 0, flags 07
-workshop-result: video 6972, day 1:0, scene 0, page 4, flags 07
-return-menu: video 7194, day 1:0, scene 0, page 0, flags 07
-resumed-slot: video 7575, day 1:0, scene 0, page 0, flags 07
-PASS workshop LAUNDRY, world 102, source (2,2), door (2,15), slot 0, mask 0201; opening staff job and 3 laundry rounds twice, SRAM CRC, reload, zero dropped input or emulator errors
+Source commit: 04dac245ffc33a39cf27c6b68755f04ed5889c9a
+mGBA 0.10.2, ROM CRC32 39b31038, ELF CRC32 748d884b, 26475024 matching load bytes, 59.727500570 Hz
+job-board: video 2206, day 1:0, scene 0, page 0, flags 00
+first-job-room: video 2530, day 1:0, scene 0, page 0, flags 00
+first-job-result: video 3458, day 1:0, scene 0, page 4, flags 00
+workshop-room: video 5564, day 1:0, scene 0, page 0, flags 07
+workshop-result: video 6434, day 1:0, scene 0, page 4, flags 07
+return-menu: video 6656, day 1:0, scene 0, page 0, flags 07
+resumed-slot: video 7037, day 1:0, scene 0, page 0, flags 07
+PASS workshop LAUNDRY, world 89, source (2,2), door (21,2), slot 0, mask 0201; opening staff job and 3 laundry rounds twice, SRAM CRC, reload, zero dropped input or emulator errors

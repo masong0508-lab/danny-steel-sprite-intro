@@ -1,5 +1,5 @@
-Source commit: 12c94454fb2e9b383ce41b3f341bbb7e74260aad
-mGBA 0.10.2, ROM CRC32 759734d5, ELF CRC32 2b6a864b, 24206864 matching load bytes, 59.727500570 Hz
+Source commit: 04dac245ffc33a39cf27c6b68755f04ed5889c9a
+mGBA 0.10.2, ROM CRC32 39b31038, ELF CRC32 748d884b, 26475024 matching load bytes, 59.727500570 Hz
 spar-directions: video 2827, day 1:0, scene 0, page 1, flags 00
 spar-check-in: video 3089, day 1:0, scene 0, page 0, flags 00
 spar-menu: video 3160, day 1:0, scene 0, page 0, flags 00
@@ -11,4 +11,4 @@ spar-result: video 3751, day 1:0, scene 0, page 88, flags 00
 spar-return: video 3928, day 1:0, scene 0, page 0, flags 00
 spar-drill: video 3982, day 1:0, scene 0, page 0, flags 00
 spar-drill-complete: video 4140, day 1:0, scene 0, page 88, flags 00
-PASS park spar, seed 152, check-in 2,13, 20 walked tiles, START exit, two linked rounds won, separate coach drill completed, 31 identical main save bytes, unchanged story and win masks, zero input drops or emulator errors
+PASS park spar, seed 89, check-in 21,13, 20 walked tiles, START exit, two linked rounds won, separate coach drill completed, 31 identical main save bytes, unchanged story and win masks, zero input drops or emulator errors
