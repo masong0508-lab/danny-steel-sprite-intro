@@ -36,7 +36,19 @@ CACHE_ASM := tools/potheads_cache_blob.S
 CFLAGS += -DDANNY_OPENING_CACHE
 endif
 
+ARENA_CACHE ?= 1
+ifeq ($(ARENA_CACHE),1)
+ARENA_BIN := build/arena-cache.bin
+ARENA_ASM := tools/arena_cache_blob.S
+ARENA_DEFINE := -DDANNY_ARENA_CACHE
+endif
+
 all: $(TARGET).gba
+
+ifeq ($(ARENA_CACHE),1)
+$(ARENA_BIN): tools/build_arena_cache.c tools/build_arena_cache.sh $(HDR) $(INC) src/hd_arena.c src/hd_canvas.c src/story.c src/studio.c
+	HOST_CC="$(HOST_CC)" sh tools/build_arena_cache.sh
+endif
 
 ifeq ($(OPENING_CACHE),1)
 $(CACHE_BIN): tools/build_potheads_cache.c tools/build_potheads_cache.sh $(HDR) src/hd_canvas.c src/roto_codec.c src/roto_cache.c
@@ -49,8 +61,8 @@ $(TRAFFIC_BIN): $(MONTAGE_BIN)
 	@test -f $@ || HOST_CC="$(HOST_CC)" sh tools/build_potheads_cache.sh
 endif
 
-$(TARGET).elf: $(SRC) $(HDR) $(INC) $(ART) $(CACHE_BIN) $(CAMERA_BIN) $(MONTAGE_BIN) $(TRAFFIC_BIN) $(CACHE_ASM) Makefile
-	$(CC) $(CFLAGS) $(SRC) $(CACHE_ASM) $(LDFLAGS) -o $@
+$(TARGET).elf: $(SRC) $(HDR) $(INC) $(ART) $(CACHE_BIN) $(CAMERA_BIN) $(MONTAGE_BIN) $(TRAFFIC_BIN) $(CACHE_ASM) $(ARENA_BIN) $(ARENA_ASM) Makefile
+	$(CC) $(CFLAGS) $(ARENA_DEFINE) $(SRC) $(CACHE_ASM) $(ARENA_ASM) $(LDFLAGS) -o $@
 
 $(TARGET).gba: $(TARGET).elf
 	$(OBJCOPY) -O binary $< $@
@@ -58,6 +70,6 @@ $(TARGET).gba: $(TARGET).elf
 	else echo "warning: gbafix not found; ROM header not fixed"; fi
 
 clean:
-	rm -f $(TARGET).elf $(TARGET).gba $(TARGET).map build/potheads-opening-cache.bin build/potheads-camera-cache.bin build/potheads-montage-cache.bin build/potheads-traffic-cache.bin build/potheads_cache_export
+	rm -f $(TARGET).elf $(TARGET).gba $(TARGET).map build/potheads-opening-cache.bin build/potheads-camera-cache.bin build/potheads-montage-cache.bin build/potheads-traffic-cache.bin build/potheads_cache_export build/arena-cache.bin build/arena_cache_export
 
 .PHONY: all clean

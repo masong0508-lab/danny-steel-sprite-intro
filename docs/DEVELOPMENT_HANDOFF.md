@@ -4,7 +4,35 @@
 This is a persistent source-controlled handoff, not a claim that the
 entire game or every cutscene is complete.
 
-## Current candidate — oriented fighter limbs and exact mesh reciprocals
+## Current candidate — shoulder camera and exact arena-room ROM bank
+
+Base `8960478380e52646113f3eb98200f5c5ea2de1ab`, publishing source `2714c40`. All three previous workflows
+passed. The first moving combat cartridge measurement was **6.769 displayed
+pages/s**, 68 pages in 600 video frames, maximum complete gap nine VBlanks,
+600 simulation ticks, x=-44..44, zero dropped samples. This is the baseline
+to improve, not a claim of 30 FPS. Opening and exploration cadence remain
+29.764 / 14.932 / 28.968 / 17.421.
+
+The new camera shifts to a more pronounced shoulder offset while retaining
+the old bounded lateral interpolation. Opponent windup gradually shifts the
+body, draws back the striking arm and raises the fist before the unchanged
+contact interval. A compact HUD countdown is driven by the actual attack
+clock. No timing, reward, input or save format changes. The camera and
+windup use original native code; no additional third-party assets.
+
+Bake static room pixels from the real game painter into 19 distinct
+camera views times three rivals. The 92-byte aligned pose map plus 57
+native 240x111 room bands costs 1,518,572 ROM bytes, zero persistent RAM.
+The live fighters, shadows, hit feedback and HUD still render dynamically.
+The exact cached-room path uses the existing synchronous DMA3 copy; no
+additional framebuffer or visible resolution reduction. Unsupported camera
+poses fall back to live polygon room drawing. The offline exporter and
+build dependencies are checked in; host CI compares the bank with the live
+painter over every reachable transition (189 checks). Both the ARM build
+and emulator capture must be rerun. Expected speed improvement is not
+a measured result yet. The previous source and ROM remain available.
+
+## Verified previous pass — oriented fighter limbs and exact mesh reciprocals
 
 Base publisher `e0062138dbe3357c5e3d7cf68f44ba30398c2b69`, verified source
 `a917d58515feca24ed69db7234dc49d9b8126f84`. All four prior workflows
@@ -52,9 +80,8 @@ window. It verifies mode-4 presentation, active combat state, unchanged
 focus/damage/progress during the safe sample, zero dropped inputs, and
 safe exit without a win. Report page changes/s and complete frame gaps
 separately from exploration. This is a moving combat benchmark at safe
-range, not a punch-heavy benchmark or real hardware result. The new route
-has not yet run on the cartridge. Publish its source-matched log, input
-trace and actual scanouts with the existing capture workflow. No new
+range, not a punch-heavy benchmark or real hardware result. The route passed on the cartridge, producing the 6.769 FPS baseline
+above and publishing its source-matched log, input trace and scanouts. No new
 Star Cruiser ROM extraction or raw code/assets in this pass.
 
 ## Verified previous pass — shared combat position, recoil and world instances

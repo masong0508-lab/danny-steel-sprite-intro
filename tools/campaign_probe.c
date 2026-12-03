@@ -728,6 +728,10 @@ static void combat_cadence(Run *r){
         if(x<min_x)min_x=x;
         if(x>max_x)max_x=x;
         prior=now;
+        /* Keep every actual scanout for a source-matched continuous clip.
+           This is host capture only and never adds emulated cycles. */
+        char name[32];snprintf(name,sizeof name,"motion-%03u",i-1u);
+        capture(r,name,0);
         if(i==48u)picture(r,"left");
         if(i==96u)picture(r,"right");
     }

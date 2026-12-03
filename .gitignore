@@ -11,3 +11,8 @@
 /build/potheads-opening-cache.bin
 /build/potheads-opening-cache.bin.tmp
 /build/potheads_cache_export
+
+# Generated arena-room ROM bank; rebuilt from native game geometry.
+/build/arena-cache.bin
+/build/arena-cache.bin.tmp
+/build/arena_cache_export

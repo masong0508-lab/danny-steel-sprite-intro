@@ -1,6 +1,7 @@
 #include "hd_canvas.h"
 #include "hd_world_mesh.h"
 #include "story_brawl.h"
+#include "hd_arena_cache.h"
 
 /* Original, solid 3D meshes. The previous arena art remains archived in
    hd_arena_art.c; no Genesis program, model, bitmap or palette is copied. */
@@ -46,6 +47,9 @@ static void ring_floor(uint8_t *p,Hd3Camera c,unsigned rival){
   hd3_quad(p,c,(Hd3){x-18,128,497},(Hd3){x+18,128,497},(Hd3){x+18,146,497},(Hd3){x-18,146,497},HD_LAMP);
  }
 }
+void hd_arena_background_draw(uint8_t *p,unsigned rival,int x){
+ ring_floor(p,hd3_camera(arena_camera_x(x),arena_camera_yaw(x)),rival%3u);
+}
 static void shadow(uint8_t *p,Hd3Camera c,int x,int z,int width){
  Hd3Screen q;if(hd3_project(c,(Hd3){x,1,z},&q))hd_ellipse(p,q.x,q.y,width*HD3_FOCAL/z,3,HD_INK);
 }
@@ -58,11 +62,12 @@ static void glove(uint8_t *p,Hd3Camera c,Hd3 hand,unsigned color){
 }
 static void fighter(uint8_t *p,Hd3Camera c,int x,int z,unsigned kind,int rear,
                     unsigned strike,int attack_side,int target_x,unsigned tick,int guard,
-                    int recoil,int gait_x,int gait_z){
+                    int recoil,int gait_x,int gait_z,unsigned windup){
  unsigned coat=rear?HD_RED:kind==0u?HD_STONE:kind==1u?HD_GLASS:HD_LEAF_DARK;
  unsigned dark=rear?HD_RED_SHADE:kind==0u?HD_STONE_DARK:kind==1u?HD_ROAD_COOL:HD_SHADOW;
  unsigned light=rear?HD_BRICK_LIT:kind==0u?HD_STONE_LIT:kind==1u?HD_GLASS_LIT:HD_LEAF;
  int bob=(int)((tick/12u)&1u),lean=(int)strike/6;
+ if(!rear&&!strike)lean=-(int)windup/2;
  int torso_z=z+(rear?lean-recoil:recoil-lean),head_y=(rear?111:128)+bob-recoil/4;
  int chest=rear?81:93,hip=rear?43:49;
  shadow(p,c,x,z,30);
@@ -84,6 +89,11 @@ static void fighter(uint8_t *p,Hd3Camera c,int x,int z,unsigned kind,int rear,
     Hd3 shoulder={x+side*19,chest+bob,torso_z};
     Hd3 elbow={x+side*(23+(guard?0:2)),chest-18,torso_z+(rear?8:-8)};
     Hd3 hand={x+side*17,chest+(guard?16:5),torso_z+(rear?24:-24)};
+    if(!rear&&active&&windup){
+     elbow.x+=side*(int)windup/2;
+     hand.y+=(int)windup;
+     hand.z+=(int)windup;
+    }
     if(ext){
      int start=x+side*17,span=rear?48:56;
      hand.x=start+(target_x-start)*ext/span;hand.y=chest+4;
@@ -150,6 +160,10 @@ static void hud(uint8_t *p,const Story *s){
   else if(event==BRAWL_BLOCK)msg="BLOCKED";
   else if(event==BRAWL_HURT)msg="HIT TAKEN";
   hd_rect(p,4,28,75,11,HD_INK);hd_text(p,7,30,msg,story_brawl_open(s)?HD_GOLD:HD_LAMP,1,0);
+  /* Countdown is tied to the same simulation clock as actual contact. */
+  unsigned phase=story_brawl_phase(s);
+  hd_rect(p,4,40,75,3,HD_SHADOW);
+  hd_rect(p,5,41,(int)(73u*(phase+1u)/STORY_BATTLE_BEAT),1,phase<12u?HD_GOLD:HD_RED);
   hd_rect(p,163,28,73,11,HD_INK);
   hd_text(p,166,30,s->battle_parry?"COUNTER":s->battle_parry_cd?"RECOVER":s->battle_guard?"GUARD UP":"READY",HD_PAPER,1,0);
  }
@@ -158,15 +172,20 @@ void hd_arena_draw(uint8_t *p,const Story *s,unsigned frame){
  unsigned rival=s->cult_enemy%3u,phase=story_brawl_phase(s);
  int x=story_brawl_x(s),z=story_brawl_z(s);
  /* Mild camera pan now rotates the complete room and both fighters. */
- Hd3Camera cam=hd3_camera(x/4+16,(unsigned)(x/22));
+ Hd3Camera cam=hd3_camera(arena_camera_x(x),arena_camera_yaw(x));
+#if defined(DANNY_ARENA_CACHE)
+ if(!hd_arena_cached_room(p,rival,x))ring_floor(p,cam,rival);
+#else
  ring_floor(p,cam,rival);
- unsigned strike=s->battle==BATTLE_DODGE&&phase>=22u?(phase-22u)*8u:0u;
+#endif
+ unsigned windup=s->battle==BATTLE_DODGE?arena_windup(phase):0u;
+ unsigned strike=s->battle==BATTLE_DODGE?arena_extension(phase):0u;
  int side=story_brawl_target(s)==0u?-1:1;
- int enemy_x=s->battle==BATTLE_DODGE&&phase>=12u?((int)story_brawl_target(s)-1)*8:0;
+ int enemy_x=((int)story_brawl_target(s)-1)*(int)windup*8/10;
  unsigned event=brawl_impact_kind(s->battle_impact),remaining=brawl_impact_left(s->battle_impact);
  int enemy_recoil=(event==BRAWL_HIT||event==BRAWL_COUNTER)?(int)remaining:0;
  int player_recoil=event==BRAWL_HURT?(int)remaining:event==BRAWL_BLOCK?(int)remaining/2:0;
- fighter(p,cam,enemy_x,275,rival,0,strike,side,brawl_lane_x(story_brawl_target(s)),frame,0,enemy_recoil,0,0);
+ fighter(p,cam,enemy_x,275,rival,0,strike,side,brawl_lane_x(story_brawl_target(s)),frame,0,enemy_recoil,0,0,windup);
  unsigned punch=s->battle_punch>12u?12u:s->battle_punch;
  unsigned reach=punch?((punch>8u?(12u-punch)*12u:punch*6u)):0u;
  unsigned lat=s->anim&15u,dep=s->battle_depth_ticks;
@@ -178,6 +197,6 @@ void hd_arena_draw(uint8_t *p,const Story *s,unsigned frame){
  unsigned hand_index=s->battle_damage;
  if(punch&&event==BRAWL_HIT&&hand_index)--hand_index;
  if(event==BRAWL_COUNTER){reach=remaining*6u;if(hand_index)--hand_index;}
- fighter(p,cam,x,z,0,1,reach,(hand_index&1u)?-1:1,0,frame,s->battle_parry!=0u,player_recoil,gx,gz);
+ fighter(p,cam,x,z,0,1,reach,(hand_index&1u)?-1:1,0,frame,s->battle_parry!=0u,player_recoil,gx,gz,0u);
  hud(p,s);
 }

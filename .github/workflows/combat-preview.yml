@@ -1,0 +1,33 @@
+name: Render source-matched 3D combat preview
+on:
+  push:
+    branches: [main]
+    paths:
+      - "src/hd_arena.c"
+      - "src/hd_arena*.h"
+      - "src/hd_poly3d.h"
+      - "src/story_brawl.h"
+      - "tools/combat_preview.c"
+      - ".github/workflows/combat-preview.yml"
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  preview:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+      - name: Compile actual host game renderer and combat state
+        run: |
+          set -euo pipefail
+          gcc -std=c11 -O2 -Wall -Wextra -Werror -Isrc tools/combat_preview.c src/story.c src/studio.c src/hd_canvas.c src/hd_arena.c -o /tmp/danny-combat-preview
+          command -v ffmpeg >/dev/null || (sudo apt-get update -qq && sudo apt-get install -y ffmpeg)
+          mkdir -p preview
+          /tmp/danny-combat-preview | ffmpeg -hide_banner -loglevel error -f rawvideo -pix_fmt rgb24 -video_size 240x160 -framerate 30 -i - -vf scale=720:480:flags=neighbor -c:v libx264 -crf 17 -pix_fmt yuv420p -movflags +faststart preview/Danny-Steele-3D-combat-host-preview.mp4
+          printf 'Source: %s\nHost simulation, not GBA speed.\n' "$GITHUB_SHA" > preview/PROVENANCE.txt
+          sha256sum preview/*.mp4 >> preview/PROVENANCE.txt
+      - uses: actions/upload-artifact@v4
+        with:
+          name: danny-combat-preview
+          path: preview/
