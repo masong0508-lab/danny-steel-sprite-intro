@@ -9,6 +9,19 @@
 - Study the owner-provided Star Cruiser Mega Drive game's rendering techniques. Adapt integer maths and algorithms to GBA ARM7TDMI/Mode 4; don't include the supplied third-party ROM, translation, art, or copied instruction streams in the public repository. Retain existing source/code and all earlier game content.
 - Improve actual displayed FPS, not just host speed or simulation rate. Target stable 30 FPS; preserve native 240x160 output, input ticks at the native video rate, saves and music. No new frame allocation without a measured budget.
 
+## December 6 — counter-to-kick street combination (candidate)
+
+After a timed A counter actually lands against any of the three street
+rivals, press L within the existing eight-tick contact reaction to link
+a kick. The original jab-to-kick combination is unchanged. The follow-up
+ends the active parry pose but retains its recharge. The existing kick
+animation, linked contact effect, hit range, focus and damage rules apply.
+The ring and Coach lessons retain their previous behavior. The street
+HUD shows high/low guard, reachable counter timing and L RIPOSTE.
+No new persistent bytes or graphics cache. Added host input tests for
+each rival and stance, success, spacing miss, expiry and ring exclusion.
+Integrated build, controller capture and measured cadence remain gates.
+
 ## December 6 — three optional Park Coach lessons (candidate)
 
 Starting from verified publisher `66d49361` and main documentation

@@ -314,7 +314,18 @@ static void hud(uint8_t *p,const Story *s,int street){
         s->battle_lane==target?(target==0u?"DODGE RIGHT":"DODGE LEFT"):"ALIGN FIRST";
    ink=HD_GOLD;
   }
+  if(street&&!event){
+   unsigned phase=story_brawl_phase(s);
+   unsigned guard=story_brawl_rival_guard(s->cult_enemy,phase,story_brawl_target(s));
+   if(!s->battle_parry_cd&&phase>=22u&&
+      brawl_strike_reaches(story_brawl_x(s),story_brawl_z(s),story_brawl_target(s))){
+    note="A COUNTER NOW";ink=HD_GOLD;
+   }else if(guard){
+    note=guard==BRAWL_GUARD_HIGH?"HIGH GUARD":"LOW GUARD";ink=HD_PAPER;
+   }
+  }
   if(story_brawl_can_link(s)){note="L FOLLOW-UP";ink=HD_GOLD;}
+  else if(story_brawl_can_riposte(s)){note="L RIPOSTE";ink=HD_GOLD;}
   else if(event==BRAWL_LINK_HIT){note="2 HIT COMBO";ink=HD_GOLD;}
   else if(event==BRAWL_COUNTER){note="COUNTER";ink=HD_GOLD;}
   else if(event==BRAWL_BLOCK||event==BRAWL_DEFLECT){note="BLOCK";ink=HD_PAPER;}

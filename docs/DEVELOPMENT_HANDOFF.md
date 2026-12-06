@@ -4,6 +4,25 @@
 This is a persistent source-controlled handoff, not a claim that the
 entire game or every cutscene is complete.
 
+## December 6 — street counter-kick follow-up (candidate)
+
+Build from the return-walk source and retain all prior gameplay.
+Street fights gain a second two-hit sequence: land a timed A counter,
+then tap L within its eight-tick impact window to transition directly into
+a linked kick. The kick still uses the actual range and lateral contact
+checks. Counter recharge continues normally and neither attempted parries,
+CARE blocks nor the Park Coach's lessons unlock this new follow-up.
+No new poses, assets, save bits, frame buffers or story requirements.
+The native HUD shows actual guard heights, a reachable imminent counter
+when the recharge is clear, and L RIPOSTE during the earned window.
+
+The combat-readability regression now tests all three street rivals in
+both tactics, actual counter contact, follow-up, cooldown and focus,
+retreat misses, expiry, wrong lane and the ring exclusion. Existing
+combat animation and cache checks remain active. This source change
+needs the normal full host suite, GBA build and matching cartridge
+capture; no new FPS or released ROM is claimed.
+
 ## December 6 — return sketch walk (candidate)
 
 Previous source `9218a28c` passed host, GBA build, ARM profiling, rotoscope

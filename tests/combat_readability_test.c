@@ -156,7 +156,58 @@ static void guard_pushback(void){
   assert(story_brawl_z(&s)==BRAWL_CLOSE);
  }
 }
+/* The second type of linked attack follows an actual A counter, never
+   an attempted parry. Test every street rival and both tactics. */
+static Story counter_ready(unsigned rival,unsigned mode){
+ unsigned beat=rival==0u?2u:rival==1u?0u:1u;
+ if(rival==STORY_SPAR_PARTNER)beat=0u;
+ Story s={.battle=BATTLE_DODGE,.cult_enemy=(uint8_t)rival,
+          .battle_choice=(uint8_t)mode,.battle_focus=3,.battle_lane=1,
+          .battle_timer=(uint8_t)(beat*STORY_BATTLE_BEAT+25u)};
+ assert(story_brawl_target(&s)==1u);
+ story_tick(&s,1u);
+ assert(!story_brawl_can_riposte(&s)&&!s.battle_damage);
+ for(unsigned i=0;i<4u;i++)story_tick(&s,0);
+ assert(s.battle_damage==1u&&brawl_impact_kind(s.battle_impact)==BRAWL_COUNTER);
+ assert(s.battle_focus==(mode?3u:4u));
+ return s;
+}
+static void counter_followups(void){
+ for(unsigned rival=0;rival<CULT_ENCOUNTERS;rival++)
+  for(unsigned mode=0;mode<2u;mode++){
+   Story s=counter_ready(rival,mode);
+   assert(story_brawl_can_riposte(&s));
+   unsigned cd=s.battle_parry_cd,focus=s.battle_focus;
+   render(&s,31u);
+   story_tick(&s,512u);
+   assert(story_brawl_is_kick(&s)&&(s.battle_punch&STORY_BRAWL_LINK_FLAG));
+   assert(!s.battle_parry&&s.battle_parry_cd==cd-1u&&!story_brawl_can_riposte(&s));
+   for(unsigned i=0;i<8u;i++)story_tick(&s,0);
+   assert(s.battle_damage==2u&&s.battle_focus==focus);
+   assert(brawl_impact_kind(s.battle_impact)==BRAWL_LINK_HIT);
+   render(&s,39u);
+   /* Physical spacing still decides contact; retreating kick misses. */
+   s=counter_ready(rival,mode);
+   story_tick(&s,512u|128u);
+   for(unsigned i=0;i<8u;i++)story_tick(&s,128u);
+   assert(s.battle_damage==1u&&story_brawl_z(&s)==BRAWL_FAR);
+   /* The opportunity expires; a later L starts only an ordinary kick. */
+   s=counter_ready(rival,mode);
+   for(unsigned i=0;i<BRAWL_IMPACT_TICKS;i++)story_tick(&s,0);
+   assert(!story_brawl_can_riposte(&s));
+   story_tick(&s,512u);
+   assert(story_brawl_is_kick(&s)&&!(s.battle_punch&STORY_BRAWL_LINK_FLAG));
+  }
+ Story s=counter_ready(STORY_SPAR_PARTNER,0);
+ assert(!story_brawl_can_riposte(&s));
+ story_tick(&s,512u);
+ assert(!(s.battle_punch&STORY_BRAWL_LINK_FLAG));
+ s=(Story){.battle=BATTLE_DODGE,.battle_focus=4,.battle_lane=1,.battle_timer=25};
+ story_tick(&s,1u);for(unsigned i=0;i<4u;i++)story_tick(&s,0);
+ assert(!s.battle_damage&&!story_brawl_can_riposte(&s)); /* wrong lane */
+}
 int main(void){
+ counter_followups();
  street_guards();
  buffer_window();
  successive_street_attacks();
@@ -218,6 +269,6 @@ int main(void){
  press(&s,8);
  assert(s.battle==BATTLE_NONE && !s.dialogue);
  press(&s,2);assert(s.dialogue);
- puts("Street duel: live stances, guard heights and spacing, buffered attacks, eight-tick recoil, seamless rounds, saved win and optional dialogue OK");
+ puts("Street duel: live stances, guard heights and spacing, buffered attacks, counter-kick follow-ups, eight-tick recoil, seamless rounds, saved win and optional dialogue OK");
  return 0;
 }

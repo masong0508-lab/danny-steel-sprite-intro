@@ -36,6 +36,13 @@ static inline int story_brawl_can_link(const Story *s){
         story_brawl_attack_ticks(s)<=STORY_BRAWL_CONTACT_TICK&&
         brawl_impact_kind(s->battle_impact)==BRAWL_HIT;
 }
+/* A real timed street counter opens one kick follow-up. A parry attempt,
+   spent CARE shield or ring lesson alone never opens this window. */
+static inline int story_brawl_can_riposte(const Story *s){
+ return s->battle==BATTLE_DODGE&&s->cult_enemy<CULT_ENCOUNTERS&&
+        !story_brawl_attack_ticks(s)&&
+        brawl_impact_kind(s->battle_impact)==BRAWL_COUNTER;
+}
 static inline void story_brawl_reset_round(Story *s){
  s->battle_timer=0;s->battle_lane=1;s->battle_range=0;s->anim=0;
  s->battle_depth_ticks=s->battle_impact=0;
@@ -79,7 +86,8 @@ static inline int story_brawl_step_keys(Story *s,uint16_t keys,uint16_t pressed)
   s->battle_choice^=1u;
   s->battle_guard=(uint8_t)(s->battle_choice==1u&&!s->battle_guard_spent);
  }
- int link=(pressed&L)&&story_brawl_can_link(s);
+ int riposte=(pressed&L)&&!(pressed&A)&&story_brawl_can_riposte(s);
+ int link=(pressed&L)&&(story_brawl_can_link(s)||riposte);
  unsigned attack=pressed&(B|L);
  if(street&&attack&&!link&&story_brawl_attack_ticks(s)&&story_brawl_attack_ticks(s)<=4u)
   s->battle_buffered_attack=(attack&L)?2u:1u;
@@ -108,6 +116,9 @@ static inline int story_brawl_step_keys(Story *s,uint16_t keys,uint16_t pressed)
  }
  if(s->battle_parry)--s->battle_parry;
  if(s->battle_parry_cd)--s->battle_parry_cd;
+ /* Transition out of the counter pose into the existing kick animation.
+    Do not reset the recharge: the kick does not grant another parry. */
+ if(riposte)s->battle_parry=0;
  if(story_brawl_attack_ticks(s)>1u)--s->battle_punch;
  else s->battle_punch=0;
  if(!attack&&!s->battle_punch&&s->battle_buffered_attack)

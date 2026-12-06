@@ -448,7 +448,7 @@ The basic studio now offers Song, Notes, Mixer and Live before the four-take unl
 
 Press **A** beside Ratio Rat, Badge Lord or Lore Warden to fight on that street. Danny starts in FACTS. Press **R** during a street fight to switch between the longer FACTS counter and the CARE guard. The second round begins as soon as you win the first. **START** lets you walk away. Afterward, **B TALK** recalls the original encounter dialogue.
 
-Use the D-pad to approach, retreat and sidestep. **B** jabs, **L** kicks and **A** counters. A raised guard stops a jab and a lowered guard stops a kick. A clean block pushes Danny back. Change level or step off the center line. Tap **L** after a landed jab to link the kick. Four damaging contacts win a round.
+Use the D-pad to approach, retreat and sidestep. **B** jabs, **L** kicks and **A** counters. A raised guard stops a jab and a lowered guard stops a kick. A clean block pushes Danny back. Change level or step off the center line. Tap **L** after a landed jab to link the kick, or after a successful timed **A** counter to launch a counter-kick follow-up. The HUD identifies high/low guards, an imminent reachable counter, and the brief **L RIPOSTE** window. The kick still has to connect. Four damaging contacts win a round. The new counter-kick and guard cues await integrated verification.
 
 The oblique street camera shares the town's projection and depth data. The fighters plant, extend and recoil at native 240×160. The town, fighters and furniture use independently implemented fixed-point math. [Development handoff](docs/DEVELOPMENT_HANDOFF.md)
 
