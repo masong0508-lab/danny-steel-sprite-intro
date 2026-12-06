@@ -17,6 +17,19 @@
 #define STORY_LAND_TRAILHEAD 5u
 #define STORY_LAND_WAYPOINT 6u
 #define STORY_LAND_FINISH 7u
+#define STORY_LAND_LAKE_MARK 8u
+#define STORY_LAKE_STOPS 4u
+/* Four fixed countryside trail tiles, shared by navigation and both
+   renderers. The city seed never transforms the countryside. */
+static inline unsigned story_lake_site_at(int x,int y){
+ return x==44&&y==21?1u:x==49&&y==25?2u:
+        x==56&&y==20?3u:x==51&&y==18?4u:0u;
+}
+static inline int story_lake_site_position(unsigned stop,int *x,int *y){
+ static const uint8_t sites[STORY_LAKE_STOPS][2]={{44,21},{49,25},{56,20},{51,18}};
+ if(!stop||stop>STORY_LAKE_STOPS)return 0;
+ *x=sites[stop-1u][0];*y=sites[stop-1u][1];return 1;
+}
 #define STORY_LAND_DEFAULT 5u
 #define STORY_CITY_STOPS 5u
 #define STORY_CITY_TOUR_DONE 5u

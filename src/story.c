@@ -186,7 +186,13 @@ int story_city_site_position(unsigned id,int *x,int *y){
  if(y)*y=py;
  return 1;
 }
-unsigned story_hike_stage(unsigned slot){return hike_stage[slot&1u];}
+/* Keep the saved ridge hike in its original low bits. A second,
+   reward-free lake itinerary uses only the unused high bits in RAM. */
+unsigned story_hike_stage(unsigned slot){return hike_stage[slot&1u]&7u;}
+static unsigned lake_next(const Story *s){return hike_stage[s->slot&1u]>>3;}
+static void lake_set(const Story *s,unsigned next){
+ hike_stage[s->slot&1u]=(uint8_t)(4u|(next<<3));
+}
 void story_hike_restore(unsigned slot,unsigned stage){
  if(slot<2u&&stage<=4u)hike_stage[slot]=(uint8_t)stage;
 }
@@ -302,7 +308,8 @@ static int konami_input(Story *s,uint16_t keys,uint16_t pressed){
 }
 static int hike_tracking(const Story *s){
  unsigned stage=story_hike_stage(s->slot);
- return story_free_roam_available(s)&&stage>=1u&&stage<=3u;
+ return story_free_roam_available(s)&&((stage>=1u&&stage<=3u)||
+        (stage==4u&&lake_next(s)>0u));
 }
 int story_city_tour_visible(const Story *s){
  return story_free_roam_available(s)&&(s->flags&STORY_ALL)==STORY_ALL;
@@ -359,6 +366,8 @@ unsigned story_land_action(const Story *s){
     !(s->rescue_stage==STORY_RESCUE_NONE||s->rescue_stage==STORY_RESCUE_SAVED))return 0;
  unsigned hike=story_hike_stage(s->slot);
  if(s->x==42&&s->y==7)return STORY_LAND_TRAILHEAD;
+ unsigned lake=lake_next(s);
+ if(hike==4u&&lake&&story_lake_site_at(s->x,s->y)==lake)return STORY_LAND_LAKE_MARK;
  if((hike==1u&&s->x==49&&s->y==6)||(hike==2u&&s->x==53&&s->y==13))
     return STORY_LAND_WAYPOINT;
  if(hike==3u&&s->x==56&&s->y==11)return STORY_LAND_FINISH;
@@ -705,6 +714,13 @@ static int story_goal_original(const Story *s, int *x, int *y, const char **labe
     }
     if(hike_tracking(s)){
         unsigned stage=story_hike_stage(s->slot);
+        unsigned lake=lake_next(s);
+        if(stage==4u&&lake){
+            static const char *const names[]={"WEST BANK","SOUTH CROSSING","FOOTHILLS","EAST BANK"};
+            if(story_lake_site_position(lake,x,y)){
+                *label=names[lake-1u];return 1;
+            }
+        }
         if(stage==1u){*x=49;*y=6;*label="MEADOW PATH";}
         else if(stage==2u){*x=53;*y=13;*label="RIDGE TRAIL";}
         else {*x=56;*y=11;*label="SUMMIT";}
@@ -882,7 +898,8 @@ const char *story_goal_reason(const Story *s){
     }
     if(story_relay_tracking(s))return story_relay_hint(s);
     if(opening_job_tracked(s))return "FOLLOW ROUTE / A ENTERS JOB";
-    if(hike_tracking(s))return "HIKE / A AT NEXT TRAIL SIGN";
+    if(hike_tracking(s))return lake_next(s)?
+        "LAKE WALK / A AT NEXT SIGN":"HIKE / A AT NEXT TRAIL SIGN";
     if(city_tour_tracking(s))return city_return_next(s)?
         "RETURN WALK / A AT NEXT SIGN":"SKETCH WALK / A AT NEXT SIGN";
     if(show_tracking(s)){
@@ -1969,6 +1986,31 @@ SCRIPT(d_hike_stop,
  {"DANNY","I'll head back for now.","The trail can wait."});
 SCRIPT(d_hike_again,
  {"DANNY","I've climbed the ridge.","I can walk it again."});
+/* The lake expedition opens only after the original ridge hike. It
+   uses actual trail coordinates, and never grants the summit prize again. */
+SCRIPT(d_lake_start,
+ {"DANNY","The ridge was enough.","Today I'll follow water."},
+ {"TRAIL MAP","West bank, south ford,","foothills, east bank."},
+ {"DANNY","No rush to the top.","Let's see what's here."});
+SCRIPT(d_lake_west,
+ {"DANNY","Reeds hide the shore.","I hear the little waves."},
+ {"DANNY","The trail bends south.","Watch for the ford."},
+ {"TRAIL MAP","NEXT: SOUTH CROSSING.","Follow the dry path."});
+SCRIPT(d_lake_south,
+ {"DANNY","Dry ground again.","My shoes will thank me."},
+ {"DANNY","The hills look smaller","from down by the lake."},
+ {"TRAIL MAP","NEXT: FOOTHILLS.","Follow the higher path."});
+SCRIPT(d_lake_hills,
+ {"DANNY","Wind in the grass.","A different kind of hum."},
+ {"DANNY","The lake's behind me.","One more path to go."},
+ {"TRAIL MAP","NEXT: EAST BANK.","Return beside the water."});
+SCRIPT(d_lake_east,
+ {"DANNY","The light moved round","while I was walking."},
+ {"DANNY","I don't need a prize.","I'll remember the view."},
+ {"TRAIL MAP","LAKE WALK COMPLETE.","Free to roam again."});
+SCRIPT(d_lake_cancel,
+ {"DANNY","I'll leave the lake","for another afternoon."},
+ {"TRAIL MAP","The ridge hike is safe.","Come back any time."});
 SCRIPT(d_tour_start,
  {"DANNY","Four studies, one city.","I'll start at Civic Row."},
  {"SKETCH WALK","Civic, park, canal,","then the river plaza."});
@@ -2433,6 +2475,15 @@ const StoryPage *story_pages(const Story *s, int *count) {
             for(unsigned i=1u;i<STORY_CITY_STOPS;i++)
                 if(x==city_sites[i][0]&&y==city_sites[i][1]){script=returns[i];break;}
         }
+    }
+    if(story_hike_stage(s->slot)==4u){
+        if(id==D_HIKE_AGAIN){
+            static const StoryScript lake_scripts[]={
+                SEQ(d_lake_start),SEQ(d_lake_west),SEQ(d_lake_south),
+                SEQ(d_lake_hills),SEQ(d_lake_east)
+            };
+            script=lake_scripts[story_lake_site_at(s->x,s->y)];
+        }else if(id==D_HIKE_STOP)script=(StoryScript)SEQ(d_lake_cancel);
     }
     if(id==D_DOCTOR_FIRST && !story_mara_available(s))--script.count;
     *count = script.count;
@@ -3188,7 +3239,8 @@ const char *story_action_hint(const Story *s){
     if(land==STORY_LAND_SUMMIT)return s->art_steps<STORY_PROJECT_DONE?"A SKETCH":"A VIEW";
     if(land==STORY_LAND_SHORE)return "A REST";
     if(land==STORY_LAND_TRAILHEAD)return hike_tracking(s)?"A END HIKE":
-        story_hike_stage(s->slot)==4u?"A TRAIL":"A HIKE";
+        story_hike_stage(s->slot)==4u?"A LAKE WALK":"A HIKE";
+    if(land==STORY_LAND_LAKE_MARK)return "A OBSERVE";
     if(land==STORY_LAND_WAYPOINT)return "A MARK";
     if(land==STORY_LAND_FINISH)return "A SUMMIT";
     unsigned show=show_here(s);
@@ -3339,10 +3391,18 @@ static void interact(Story *s) {
     unsigned land=story_land_action(s);
     if(land==STORY_LAND_TRAILHEAD){
         unsigned stage=story_hike_stage(s->slot);
-        if(stage==4u)talk(s,D_HIKE_AGAIN);
+        if(stage==4u){
+            if(lake_next(s)){lake_set(s,0u);talk(s,D_HIKE_STOP);}
+            else {lake_set(s,1u);talk(s,D_HIKE_AGAIN);}
+        }
         else if(stage){story_hike_restore(s->slot,0);s->dirty=1;talk(s,D_HIKE_STOP);}
         else {story_hike_restore(s->slot,1);s->dirty=1;talk(s,D_HIKE_START);}
         return;
+    }
+    if(land==STORY_LAND_LAKE_MARK){
+        unsigned next=lake_next(s);
+        lake_set(s,next<STORY_LAKE_STOPS?next+1u:0u);
+        talk(s,D_HIKE_AGAIN);return;
     }
     if(land==STORY_LAND_WAYPOINT){
         unsigned stage=story_hike_stage(s->slot);

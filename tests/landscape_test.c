@@ -4,6 +4,7 @@
 #include "city_tour_save.h"
 #include "hd_canvas.h"
 #include "hd_land_ray_table.h"
+#include "hd_landscape.h"
 #include <assert.h>
 #include <stdio.h>
 #include <string.h>
@@ -181,9 +182,55 @@ static void verify_hike(void){
  s.spark=1u;press(&s,1u);done(&s);
  assert(story_hike_stage(0)==4u&&s.spark==3u&&!s.art_steps);
  assert(story_goal(&s,&gx,&gy,&label)&&!strcmp(label,"LETTER"));
- stand(&s,42,7);press(&s,1u);done(&s);
+ stand(&s,42,7);
+ assert(!strcmp(story_action_hint(&s),"A LAKE WALK"));
+ uint8_t completed[BRUSH_EXT_LEN],replay[BRUSH_EXT_LEN];
+ brush_save_encode(&s,completed);
+ press(&s,1u);done(&s);
  assert(story_hike_stage(0)==4u&&s.spark==3u);
- puts("Hike: physical trailhead, saved route progress, two intermediate checkpoints, summit reward and restored campaign routing");
+ assert(!strcmp(story_action_hint(&s),"A END HIKE"));
+ press(&s,1u);done(&s);assert(!strcmp(story_action_hint(&s),"A LAKE WALK"));
+ press(&s,1u);done(&s);
+ static const char *const labels[]={"WEST BANK","SOUTH CROSSING","FOOTHILLS","EAST BANK"};
+ static const char *const captions[]={"Reeds hide the shore.","Dry ground again.","Wind in the grass.","The light moved round"};
+ unsigned spark=s.spark,art=s.art_steps,work=s.work,energy=s.energy;
+ for(unsigned stop=1u;stop<=STORY_LAKE_STOPS;stop++){
+  int x,y;assert(story_lake_site_position(stop,&x,&y));
+  assert(story_tile(x,y)=='='&&hd_land_marker(&s,x,y)==7u+stop);
+  /* Wrong-order stops never advance the route. */
+  if(stop==1u){
+   int ox,oy;story_lake_site_position(2u,&ox,&oy);stand(&s,ox,oy);
+   assert(story_land_action(&s)!=STORY_LAND_LAKE_MARK);
+   press(&s,1u);done(&s);
+   stand(&s,42,7);
+  }
+  walk_goal(&s,x,y,labels[stop-1u]);
+  assert(story_land_action(&s)==STORY_LAND_LAKE_MARK);
+  assert(!strcmp(story_action_hint(&s),"A OBSERVE"));
+  paint(&s,0);paint(&s,1);
+  press(&s,1u);int pages=0;const StoryPage *script=story_pages(&s,&pages);
+  assert(pages==3&&!strcmp(script[0].line1,captions[stop-1u]));
+  done(&s);brush_save_encode(&s,replay);
+  assert(!memcmp(completed,replay,sizeof completed));
+  assert(story_hike_stage(0)==4u&&s.spark==spark&&s.art_steps==art&&s.work==work&&s.energy==energy);
+ }
+ assert(story_goal(&s,&gx,&gy,&label)&&!strcmp(label,"LETTER"));
+ stand(&s,42,7);press(&s,1u);done(&s);
+ s.life_stage=STORY_LIFE_CLINIC;
+ assert(story_goal(&s,&gx,&gy,&label)&&!strcmp(label,"CLINIC"));
+ s.life_stage=STORY_LIFE_NONE;
+ story_resume(&s,0,42,7,0,0,0,0,0);done(&s);
+ assert(brush_save_decode(&s,completed)&&story_hike_stage(0)==4u);
+ assert(!strcmp(story_action_hint(&s),"A LAKE WALK"));
+ for(unsigned seed=0;seed<STORY_WORLD_LAYOUTS;seed++){
+  story_world_set(seed);
+  for(unsigned stop=1u;stop<=STORY_LAKE_STOPS;stop++){
+   int x,y;assert(story_lake_site_position(stop,&x,&y));
+   assert(story_tile(x,y)=='='&&!story_solid(x,y)&&story_lake_site_at(x,y)==stop);
+  }
+ }
+ story_world_set(0);
+ puts("Hike and lake walk: original saved summit reward, 768 seeded trail positions, four new live checkpoints, both native views, cancellation, reload and clinic priority");
 }
 static void verify_city_walk(void){
  static const char *const labels[]={"CITY WALK","CIVIC STUDY","PARK STUDY","CANAL STUDY","RIVER STUDY"};

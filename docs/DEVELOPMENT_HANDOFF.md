@@ -4,6 +4,27 @@
 This is a persistent source-controlled handoff, not a claim that the
 entire game or every cutscene is complete.
 
+## December 6 — lakeside expedition (candidate)
+
+After completing the first ridge hike, A LAKE WALK at the original
+trailhead starts a separate, optional four-stop countryside expedition.
+The west bank (44,21), south crossing (49,25), foothills (56,20) and east
+bank (51,18) are existing walkable trail tiles with new physical markers
+in both native renderers and on the field-guide map. Normal navigation
+points to the next stop; A OBSERVE opens its authored scene and advances
+only the matching checkpoint. Six new scripts cover the itinerary and
+canceling. The original lake rest, summit art and debug edits stay intact.
+The optional itinerary uses the high bits of the existing per-slot hike
+stage byte. The public save accessor exposes the original 0..4 values.
+No new save or Story bytes; the route restarts after loading, never pays
+another summit reward, and yields priority to urgent campaign objectives.
+
+The landscape regression now traverses the complete route by controller
+input, checks 768 sign coordinates across all 192 seeds, both native views,
+wrong-order input, save bytes, unchanged stats, cancellation, reload and
+appointment priority. This is an additional source candidate, not a new
+verified ROM or measured FPS improvement.
+
 ## December 6 — street counter-kick follow-up (candidate)
 
 Build from the return-walk source and retain all prior gameplay.

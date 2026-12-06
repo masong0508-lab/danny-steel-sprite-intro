@@ -4,6 +4,17 @@
 
 [Watch Danny turn toward the sun and cut to the three-car street pass](docs/screenshots/profile-to-traffic.mp4) · [Full opening](docs/screenshots/opening.mp4)
 
+## Lakeside expedition
+
+Complete the original ridge hike, then return to the trailhead and choose
+**A LAKE WALK**. Four new signs lead through the west bank, south crossing,
+foothills and east bank. The same route arrow and native first-person and
+isometric terrain mark the new locations. Press **A OBSERVE** at each
+checkpoint. The walk is repeatable and optional, with six new scenes.
+No repeat summit prize or extra art credit; cancel at the original trailhead.
+The original saved completion is retained and the replay resets on reload.
+This source candidate awaits a matching build.
+
 ## A return walk through the city
 
 After completing the original four-stop sketch walk, return to the
