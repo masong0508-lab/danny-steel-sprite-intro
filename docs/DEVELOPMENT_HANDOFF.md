@@ -4,6 +4,21 @@
 This is a persistent source-controlled handoff, not a claim that the
 entire game or every cutscene is complete.
 
+## December 6 — optional final-evening story scenes (candidate)
+
+After the last clinic visit, four familiar locations now have nine new
+four-page scene variants (36 authored pages). The letter recognizes
+a completed ridge hike; the archive distinguishes ordinary visits,
+completed annex work and a finished master; the cafe remembers the
+finished city sketch walk; the studio reflects either an incomplete
+arrangement or the finished tape. The Spare Chair reflection, rescue
+and ethical-warning branches remain available and take priority.
+These visits add no credits, flags, new IDs, mandatory objectives or
+save storage. Players may still go directly to the last painting.
+Tests exercise three actual final-clinic visits across seeded layouts,
+all four locations, the original finale trigger, unchanged stats and
+negative warning/rescue cases. Integrated verification is pending.
+
 ## December 6 — combined release regression repair (candidate)
 
 Source `0c907c2e` passed the rotoscope, ARM profiling and actual cartridge

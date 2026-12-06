@@ -147,8 +147,51 @@ static void neighborhood_notes(void){
     s.rescue_stage=STORY_RESCUE_TRACE;tap(&s,NOTES);
     assert(s.dialogue && story_neighborhood_panel(&s)<0 && !has_text(&s,"Mara will"));
 }
+/* A player can visit four familiar places after the diagnosis,
+   without earning extra work or changing the last painting/ending gate. */
+static void final_evening(unsigned seed,unsigned mode){
+    Story s;first_visit(&s,seed,3);
+    s.flags=STORY_FULL;s.song_steps=mode==2u?STORY_PROJECT_DONE:1u;
+    s.art_steps=mode==2u?STORY_PROJECT_DONE:1u;
+    if(mode){
+        story_hike_restore(s.slot,4u);
+        story_city_tour_restore(s.slot,STORY_CITY_TOUR_DONE);
+        s.interior_done=(uint16_t)(1u<<7);
+    }
+    stand(&s,15,5,0);tap(&s,A);assert(s.cinema==CINE_LAST_CLINIC);
+    dismiss(&s);assert(s.life_stage==STORY_LIFE_LAST_WORK);
+    unsigned flags=s.flags,work=s.work,energy=s.energy,bond=s.bond,
+        spark=s.spark,art=s.art_steps,song=s.song_steps,jobs=s.interior_done,
+        memories=s.daily_memories;
+    static const int places[4][3]={{5,5,2},{11,8,3},{8,12,3},{19,8,3}};
+    const char *lines[]={mode?"I climbed the ridge.":"I used this letter",
+        mode==2u?"Your master is ready.":mode?"The annex is in order.":"Another form today?",
+        mode?"You drew the town?":"You made it back.",
+        mode==2u?"MASTER AT REST.":"Some notes are missing."};
+    static const unsigned cinemas[]={CINE_LETTER,CINE_BORE,CINE_MARA,CINE_MUSIC};
+    for(unsigned i=0;i<4u;i++){
+        stand(&s,places[i][0],places[i][1],(unsigned)places[i][2]);
+        tap(&s,A);
+        if(i==3u&&mode==2u){assert(s.activity=='E');tap(&s,A);}
+        int n;const StoryPage *pages=story_pages(&s,&n);
+        assert(s.dialogue&&n==4&&!strcmp(pages[0].line1,lines[i]));
+        assert(s.cinema==cinemas[i]);
+        dismiss(&s);
+        assert(s.life_stage==STORY_LIFE_LAST_WORK&&!s.ended);
+        assert(s.flags==flags&&s.work==work&&s.energy==energy&&
+               s.bond==bond&&s.spark==spark&&s.art_steps==art&&
+               s.song_steps==song&&s.interior_done==jobs&&s.daily_memories==memories);
+    }
+    s.bad_mask=STORY_BAD_LETTER;stand(&s,8,12,3);tap(&s,A);
+    assert(has_text(&s,"trust")&&!has_text(&s,"usual seat"));
+    dismiss(&s);s.bad_mask=0;
+    s.rescue_stage=STORY_RESCUE_LOST;tap(&s,A);
+    assert(!has_speaker(&s,"MARA")&&!has_text(&s,"usual seat"));dismiss(&s);
+    s.rescue_stage=STORY_RESCUE_NONE;
+    stand(&s,14,7,3);tap(&s,A);assert(s.life_stage==STORY_LIFE_FINALE);
+}
 int main(void){
-    story_draw_init();branch(0,0);branch(191,1);neighborhood_notes();
+    story_draw_init();final_evening(0,0);final_evening(37,1);final_evening(191,2);branch(0,0);branch(191,1);neighborhood_notes();
     Story late;first_visit(&late,8,3);stand(&late,8,12,3);choose(&late,1);
     stand(&late,15,5,0);tap(&late,A);assert(late.cinema==CINE_FOLLOWUP);
     enter_appointment(&late);assert(!has_speaker(&late,"MARA"));

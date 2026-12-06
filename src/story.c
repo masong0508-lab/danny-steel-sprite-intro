@@ -2235,6 +2235,53 @@ SCRIPT(d_clerk_annex_done,
  {"BORE CLERK","The annex is sorted.","Your old reels are safe."},
  {"DANNY","Good. Keep the names.","Don't lose the people."},
  {"BORE CLERK","We'll keep the record.","You made it possible."});
+/* The final evening remains playable, not a mandatory farewell tour.
+   A visit recalls only activities completed in the saved campaign. */
+SCRIPT(d_last_letter,
+ {"DANNY","I used this letter","to prove I was here."},
+ {"DANNY","That stamp is on file.","The rest belongs to me."},
+ {"OLD LETTER","He straightens the","fold along the edge."},
+ {"DANNY","I'll leave it here.","Where I can find it."});
+SCRIPT(d_last_letter_ridge,
+ {"DANNY","I climbed the ridge.","I could see this roof."},
+ {"DANNY","Funny how a whole town","fits on a little page."},
+ {"OLD LETTER","He unfolds the letter","beside his trail map."},
+ {"DANNY","The address is right.","So was the long way."});
+SCRIPT(d_last_archive,
+ {"BORE CLERK","Another form today?","Or just passing by?"},
+ {"DANNY","No form this time.","I've had enough stamps."},
+ {"BORE CLERK","Then I'll let you","leave without a stamp."},
+ {"DANNY","That's real progress.","Thank you for that."});
+SCRIPT(d_last_archive_master,
+ {"BORE CLERK","Your master is ready.","Where shall it go?"},
+ {"DANNY","Under my own name.","Not the costume."},
+ {"BORE CLERK","We can keep a copy.","The master stays yours."},
+ {"DANNY","I'll be on the roof.","There's still a sky."});
+SCRIPT(d_last_archive_annex,
+ {"BORE CLERK","The annex is in order.","I checked your work."},
+ {"DANNY","Not a single lost reel?","That's a first for me."},
+ {"BORE CLERK","People can find them.","That was a good job."},
+ {"DANNY","Let them keep looking.","Even when I'm not here."});
+SCRIPT(d_last_cafe,
+ {"MARA","You made it back.","Want the usual seat?"},
+ {"DANNY","Just for a minute.","The roof is calling."},
+ {"MARA","Take the minute.","Don't pay for it."},
+ {"DANNY","I'll take the long way.","I'll tell you where."});
+SCRIPT(d_last_cafe_walk,
+ {"MARA","You drew the town?","Even that ugly bridge?"},
+ {"DANNY","All four studies.","The bridge stayed ugly."},
+ {"MARA","Good. Don't tidy it.","That's how I'll know it."},
+ {"DANNY","One more picture.","Then you'll have a sky."});
+SCRIPT(d_last_music_unfinished,
+ {"DANNY","Some notes are missing.","It doesn't bother me."},
+ {"ARCHIVE TAPE","The reel keeps turning.","The last bar is empty."},
+ {"DANNY","Someone could finish it.","Or leave it like this."},
+ {"DANNY","I have another line","to paint on the roof."});
+SCRIPT(d_last_music_master,
+ {"ARCHIVE TAPE","MASTER AT REST.","The room goes quiet."},
+ {"DANNY","The song doesn't need","me to stand beside it."},
+ {"DANNY","I can let it play.","And go see the sky."},
+ {"ARCHIVE TAPE","The last phrase ends.","The tape is still here."});
 #define SEQ(name) {name, (uint8_t)(sizeof(name) / sizeof((name)[0]))}
 typedef struct {const StoryPage *pages;uint8_t count;} StoryScript;
 #include "relay_scripts.h"
@@ -2499,6 +2546,31 @@ const StoryPage *story_pages(const Story *s, int *count) {
         default:break;
         }
     }
+    /* Optional final-evening visits provide closure without touching
+       the final painting trigger, bad-choice priority or rescue routes. */
+    if(s->life_stage==STORY_LIFE_LAST_WORK&&story_mara_available(s)&&!s->ended){
+        switch(id){
+        case D_LETTER_AGAIN:
+            script=story_hike_stage(s->slot)==4u?
+                (StoryScript)SEQ(d_last_letter_ridge):(StoryScript)SEQ(d_last_letter);
+            break;
+        case D_CLERK_AGAIN:case D_CLERK_ANNEX_DONE:
+            if(s->song_steps>=STORY_PROJECT_DONE)script=(StoryScript)SEQ(d_last_archive_master);
+            else if(id==D_CLERK_ANNEX_DONE)script=(StoryScript)SEQ(d_last_archive_annex);
+            else script=(StoryScript)SEQ(d_last_archive);
+            break;
+        case D_MARA_AGAIN:case D_MARA_NEIGHBORS:
+            script=story_city_tour_stage(s->slot)==STORY_CITY_TOUR_DONE?
+                (StoryScript)SEQ(d_last_cafe_walk):(StoryScript)SEQ(d_last_cafe);
+            break;
+        case D_ACT_MUSIC_PROGRESS:case D_MUSIC_AGAIN:
+            script=(StoryScript)SEQ(d_last_music_unfinished);break;
+        case D_ACT_MUSIC_LISTEN:
+            if(s->song_steps>=STORY_PROJECT_DONE)script=(StoryScript)SEQ(d_last_music_master);
+            break;
+        default:break;
+        }
+    }
     /* All return captions have fixed IDs and a physical sign location.
        The original first-walk scripts still apply before completion. */
     if(story_city_tour_stage(s->slot)==STORY_CITY_TOUR_DONE){
@@ -2551,9 +2623,9 @@ static uint16_t dialogue_shot_beat(unsigned script,unsigned page){
  const uint16_t *beats=0;unsigned length=0;
  switch(script){
   case D_OPEN:beats=opening;length=7u;break;
-  case D_LETTER:case D_ACT_LETTER_KEEP:beats=letter;length=4u;break;
+  case D_LETTER:case D_LETTER_AGAIN:case D_ACT_LETTER_KEEP:beats=letter;length=4u;break;
   case D_CHAIR_AGREE:case D_CHAIR_REFLECT:case D_MARA:
-   case D_ACT_MARA_TALK:beats=mara;length=5u;break;
+   case D_ACT_MARA_TALK:case D_MARA_AGAIN:case D_MARA_NEIGHBORS:beats=mara;length=5u;break;
   case D_BUS_READY:case D_BUS_READY_LEGACY:
    case D_BUS_STAY_OPEN:beats=bus;length=3u;break;
   case D_ART:beats=canvas;length=2u;break;
