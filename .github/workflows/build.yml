@@ -123,6 +123,8 @@ jobs:
           /tmp/danny_hd_isometric
       - name: Preserve every visible isometric pixel when rejecting offscreen buildings
         run: |
+          python3 tools/build_iso_night.py /tmp/danny_iso_night.inc
+          cmp src/hd_iso_night.inc /tmp/danny_iso_night.inc
           gcc -std=c11 -O2 -Wall -Wextra -Werror -Isrc \
             src/story.c src/studio.c src/hd_canvas.c src/hd_world_atlas.c \
             src/hd_isometric_atlas.c src/hd_facade_art.c \

@@ -108,7 +108,31 @@ static void boundary_cases(void){
  assert(expected.pixel[40*HD_W+95]==SENTINEL);
 }
 
+/* Independently paint the old background at every destination
+   alignment, including guarded odd-address host callers. */
+static void verify_night_copy(void){
+ static uint8_t want[HD_BYTES+136] __attribute__((aligned(4)));
+ static uint8_t got[HD_BYTES+136] __attribute__((aligned(4)));
+ for(unsigned offset=0;offset<4u;offset++){
+  memset(want,SENTINEL,sizeof want);memset(got,SENTINEL,sizeof got);
+  uint8_t *p=want+GUARD+offset;
+  hd_rect(p,0,0,HD_W,34,HD_ROAD_COOL);
+  hd_rect(p,0,34,HD_W,50,HD_STONE_DARK);
+  hd_rect(p,0,84,HD_W,42,HD_ROAD);
+  hd_rect(p,0,126,HD_W,34,HD_ROAD_COOL);
+  for(int i=-1;i<13;i++){
+   int x=i*22-8,h=8+(i*i*7+11)%19;
+   hd_rect(p,x,32-h,22,h,HD_STONE_DARK);
+   hd_rect(p,x+2,32-h-2,18,2,HD_ROAD_COOL);
+   for(int w=5;w<19;w+=7)hd_rect(p,x+w,32-h+5,2,3,HD_GLASS);
+  }
+  night(got+GUARD+offset);
+  assert(!memcmp(want,got,sizeof want));
+ }
+ puts("Isometric night: 153600 exact backdrop bytes at four alignments, guards intact");
+}
 int main(void){
+ verify_night_copy();
  boundary_cases();
  for(unsigned seed=0;seed<STORY_WORLD_LAYOUTS;seed++){
   Story s;

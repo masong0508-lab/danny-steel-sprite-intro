@@ -7,6 +7,8 @@
 #include "city_furniture.h"
 #include "hd_landscape.h"
 #include "hd_iso_bounds.h"
+#include "hd_render_copy.h"
+#include "hd_iso_night.inc"
 
 /* A real isometric projection of the ACTUAL 24x18 walkable town:
    x grows southeast and y southwest, so D-pad logic stays cardinal
@@ -77,19 +79,10 @@ static unsigned material(char t,unsigned n){
  return 14u+((n>>8)&3u);
 }
 static void night(uint8_t *p){
- hd_rect(p,0,0,240,34,HD_ROAD_COOL);
- hd_rect(p,0,34,240,50,HD_STONE_DARK);
- hd_rect(p,0,84,240,42,HD_ROAD);
- hd_rect(p,0,126,240,34,HD_ROAD_COOL);
- /* Rooftop silhouettes at the margins make clipped edge-of-map camera
-    views feel like a larger city; no claims that these are walkable. */
- for(int i=-1;i<13;i++){
-  int x=i*22-8,h=8+(i*i*7+11)%19;
-  hd_rect(p,x,32-h,22,h,HD_STONE_DARK);
-  hd_rect(p,x+2,32-h-2,18,2,HD_ROAD_COOL);
-  for(int w=5;w<19;w+=7)
-   hd_rect(p,x+w,32-h+5,2,3,HD_GLASS);
- }
+ /* Every pixel is static and covered, before the real world/actor/rain
+    layers. Reuse the existing synchronous DMA3 copy; odd host buffers
+    retain the portable fallback. No additional frame in work RAM. */
+ hd_render_copy(p,hd_iso_night,HD_BYTES);
 }
 /* Potheads is a regular business with a dependable employee, not a
    quest trap. The banner is attached to the shop's side facade rather
