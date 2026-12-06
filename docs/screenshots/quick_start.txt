@@ -1,5 +1,5 @@
-Source commit: 496e23639cee56b88c9a68ed59b82142d560530f
-mGBA 0.10.2, ROM CRC32 54bbbc75, ELF CRC32 4fe8503a, 26483644 matching load bytes, 59.727500570 Hz
+Source commit: 0c907c2efadbd7c70e3ca5be28a00b750ead3e96
+mGBA 0.10.2, ROM CRC32 1cf534af, ELF CRC32 1835799d, 26484836 matching load bytes, 59.727500570 Hz
 quick-approach: video 2369, day 1:0, scene 0, page 0, flags 00
 quick-start: video 2415, day 1:0, scene 0, page 0, flags 00
 quick-stance: video 2454, day 1:0, scene 0, page 0, flags 00

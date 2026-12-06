@@ -1,4 +1,4 @@
-Source commit: 496e23639cee56b88c9a68ed59b82142d560530f
+Source commit: 0c907c2efadbd7c70e3ca5be28a00b750ead3e96
 mGBA 0.10.2; read-only runtime verification, Story bytes=62
 PASS: built ROM exports its real input-queue counters
 PASS: New Game selects a valid generated layout

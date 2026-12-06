@@ -1,13 +1,13 @@
-Source commit: 496e23639cee56b88c9a68ed59b82142d560530f
+Source commit: 0c907c2efadbd7c70e3ca5be28a00b750ead3e96
 mGBA 0.10.2; 59.727500569606 Hz; 2270 native video frames requested
-Verified 26483644 ELF/ROM load bytes; ROM CRC32 54bbbc75; ELF CRC32 4fe8503a
+Verified 26484836 ELF/ROM load bytes; ROM CRC32 1cf534af; ELF CRC32 1835799d
 Captured 2270 frames, 38.005943298 seconds, video 1975..4244, cinema 1..2270
 Displayed flips 1125; changed video frames 1002; dialogue 0->6 (6 A taps); cinema/clock error at most 1 tick(s); no dropped inputs or emulator errors
 {
-  "mp4": "/tmp/tmp.QMG6X7BNj2/opening.mp4",
-  "gif": "/tmp/tmp.QMG6X7BNj2/opening.gif",
-  "manifest": "/tmp/tmp.QMG6X7BNj2/opening.json",
-  "source_rom_sha256": "1444104008905e4c2a1973d4c7e963b4bbce2ff94e16636ea413ee76ec76d62b",
+  "mp4": "/tmp/tmp.HpSKSg3Ai8/opening.mp4",
+  "gif": "/tmp/tmp.HpSKSg3Ai8/opening.gif",
+  "manifest": "/tmp/tmp.HpSKSg3Ai8/opening.json",
+  "source_rom_sha256": "682a36f1557746f55fb73378742d84b9e5446197c38304942a245e775ead0da1",
   "source_frames": 2270,
   "source_seconds": 38.005943298339844
 }
