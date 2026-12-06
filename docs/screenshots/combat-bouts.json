@@ -1,9 +1,9 @@
 {
-  "source_commit": "04dac245ffc33a39cf27c6b68755f04ed5889c9a",
-  "rom_sha256": "fd3777d9d20d00f16f1803bd39180500915ae335d4881bee1d559be1a934aa78",
-  "elf_sha256": "b693e9364b8efb57c548f7ccf9694d300b9232d0f4327da85db1df76d4a9768a",
+  "source_commit": "f0b5447a3c22cc9705881666cfb39ad4c1585071",
+  "rom_sha256": "9510a0c242a1603a0430f5da004604018855d2983265264f7241f5ffadd4f901",
+  "elf_sha256": "a63916e48fe59fa8343f67358f9de54ecfa195aa2e571783dbd9a9eb539bc309",
   "emulator": "mGBA 0.10.2",
-  "verified_elf_rom_bytes": 26475024,
+  "verified_elf_rom_bytes": 26475956,
   "native_size": [
     240,
     160
@@ -15,8 +15,8 @@
   "audio_samples_per_channel": 433968,
   "audio_sample_rate_hz": 48000,
   "film": "combat-bouts.mp4",
-  "film_sha256": "970a72459ee8e5e05094a64aa1f697aaee5b4ef553049b616c38fc90ed25e66d",
-  "cadence_log_sha256": "27104139d6fed6efc8cea76968b144f9debdcb0409c83f6cbe9d06366d62140c",
+  "film_sha256": "b0b0005644cf55ea239d4696199d28095b5563a7aac8d158411b0efe56bb6f51",
+  "cadence_log_sha256": "7292b06e7bb3c024d9836ac2d621b4ad21c6731a2cca4eb800788fc764b49c7e",
   "capture_inputs_sha256": "437ab0193a5fb6c776dbbe405dcbdeffd44b15109cff2b012dd1d2be015f2476",
   "frame_observations_sha256": "d20121feb1d4983b5e650ed1b7001cf6aa5c52ef5206c5f9cebbf22e295c80aa",
   "cuts": "Each rival is one uninterrupted sequence. Travel and menu transitions occur between sequences.",
