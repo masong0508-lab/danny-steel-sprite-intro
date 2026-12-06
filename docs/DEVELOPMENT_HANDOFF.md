@@ -4,6 +4,20 @@
 This is a persistent source-controlled handoff, not a claim that the
 entire game or every cutscene is complete.
 
+## December 6 — whole-phrase studio editing (candidate)
+
+On basic and advanced NOTES pages, hold a D-pad direction and tap SELECT.
+LEFT/RIGHT rotate all eight notes and rests by one step; UP/DOWN transpose
+the sounding notes by one C-major scale degree. Out-of-range transpositions
+and ambiguous chords are rejected without partial changes, dirty saves or
+transport toggles. Normal single-note controls, preview, order, mix, lyrics
+and unlock rules remain. Both native and legacy interfaces expose the new
+controls. No extra patch bytes or save version.
+
+The editor regression exercises both stages, inverse edits, pitch limits,
+rests, real sequencer output, preview continuity and save round trips.
+Integrated build verification is still required; no new ROM or FPS claim.
+
 ## December 6 — café pavement animation (candidate)
 
 Refine the actual native café cutscene. The old pedestrian now has

@@ -83,6 +83,33 @@ void studio_toggle(unsigned tab,unsigned cursor){
  }else if(tab==STUDIO_MIX)mix_set(cursor,studio_mix_level(&patch,cursor)?0u:2u);
  else studio_change(tab,cursor,1);
 }
+int studio_phrase_rotate(int direction){
+ if(direction!=-1&&direction!=1)return 0;
+ unsigned shift=direction>0?STUDIO_STEPS-1u:1u;
+ uint8_t next[STUDIO_STEPS];
+ int changed=0;
+ for(unsigned i=0;i<STUDIO_STEPS;i++){
+  next[i]=patch.notes[(i+shift)%STUDIO_STEPS];
+  changed|=next[i]!=patch.notes[i];
+ }
+ if(changed)for(unsigned i=0;i<STUDIO_STEPS;i++)patch.notes[i]=next[i];
+ return changed;
+}
+int studio_phrase_transpose(int direction){
+ if(direction!=-1&&direction!=1)return 0;
+ int any=0;
+ /* Reject the entire edit if even one sounding note cannot move.
+    Preserve rests and the intervals between scale degrees. */
+ for(unsigned i=0;i<STUDIO_STEPS;i++){
+  unsigned n=patch.notes[i];
+  if(!n)continue;
+  if((direction>0&&n==7u)||(direction<0&&n==1u))return 0;
+  any=1;
+ }
+ if(any)for(unsigned i=0;i<STUDIO_STEPS;i++)
+  if(patch.notes[i])patch.notes[i]=(uint8_t)((int)patch.notes[i]+direction);
+ return any;
+}
 uint32_t studio_ticks(void){
  static const uint32_t beat[4]={88000u,65536u,56000u,48000u};
  return beat[patch.tempo];

@@ -3977,6 +3977,20 @@ void story_tick(Story *s, uint16_t keys) {
             }else s->studio_tab=(uint8_t)((s->studio_tab+((pressed&L)?STUDIO_TAB_COUNT-1u:1u))%STUDIO_TAB_COUNT);
             s->studio_cursor=0;
         }
+        /* Hold one D-pad direction and tap SELECT on NOTES. Consume
+           the chord before transport or single-note edits. */
+        if(s->studio_tab==STUDIO_NOTES&&(pressed&SELECT)&&(keys&0xf0u)){
+            int changed=0;
+            switch(keys&0xf0u){
+            case LEFT:changed=studio_phrase_rotate(-1);break;
+            case RIGHT:changed=studio_phrase_rotate(1);break;
+            case UP:changed=studio_phrase_transpose(1);break;
+            case DOWN:changed=studio_phrase_transpose(-1);break;
+            default:break;
+            }
+            if(changed)s->dirty=1;
+            return;
+        }
         unsigned count=studio_cursor_count(s->studio_tab);
         if(pressed&LEFT)
             s->studio_cursor=(uint8_t)((s->studio_cursor+count-1u)%count);

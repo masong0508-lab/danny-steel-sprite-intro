@@ -26,6 +26,9 @@ const char *studio_lyric(unsigned index);
 const char *studio_note_label(unsigned pitch);
 void studio_change(unsigned tab,unsigned cursor,int delta);
 void studio_toggle(unsigned tab,unsigned cursor);
+/* Whole-phrase edits return nonzero only for an actual melody change. */
+int studio_phrase_rotate(int direction);
+int studio_phrase_transpose(int direction);
 unsigned studio_cursor_count(unsigned tab);
 enum { STUDIO_LEAD, STUDIO_KEYS, STUDIO_BASS, STUDIO_DRUMS, STUDIO_TRACK_COUNT };
 unsigned studio_mix_level(const StudioPatch *p,unsigned track);

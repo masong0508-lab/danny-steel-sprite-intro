@@ -813,7 +813,7 @@ static void studio_editor(uint8_t *p,const Story *s,int frame){
      }else box(p,x+3,59,5,2,5);
      if(i==4u)box(p,x,33,1,29,16);
    }
-   text(p,8,62,"A MUTE  UP/DOWN PITCH",20,28);
+   text(p,8,62,"DIR + SEL: PHRASE",20,28);
  }else if(tab==STUDIO_ORDER){
    static const char *const names[4]={"BASE","UP","LOW","FILL"};
    text(p,8,28,"ORDER / FOUR PARTS",20,27);

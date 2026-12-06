@@ -85,7 +85,7 @@ static void song(uint8_t *p,const StudioPatch *a,unsigned cursor,
  hd_text(p,182,121,"MASTER",HD_STONE_LIT,1,0);
 }
 static void notes(uint8_t *p,const StudioPatch *a,unsigned cursor,int playing){
- label(p,"NOTES / MELODY","8 STEPS / 7 PITCHES / REST");
+ label(p,"NOTES / MELODY","SEL + D-PAD: PHRASE");
  const int left=23,top=83,stepw=24,rowh=5;
  unsigned selected=cursor&7u,head=studio_playhead();
  unsigned level=a->mood==0u?7u:a->mood==1u?10u:12u;
@@ -302,6 +302,11 @@ void hd_studio_draw(uint8_t *p,const Story *s,unsigned tick){
        tab==STUDIO_PERFORM?"L/R TABS A OR SELECT PLAY":
        "L/R TABS D-PAD CHANGE TEMPO/FEEL";
   row2="SELECT PLAY  START SAVE TAKE  B EXIT";
+ }
+ if(tab==STUDIO_NOTES){
+  row1="HOLD DIR + SEL: SHIFT / TRANSPOSE";
+  row2=basic?"A REST   START SAVE TAKE   B EXIT":
+             "A REST   L/R TABS   B EXIT";
  }
  hd_text(p,8,139,row1,HD_STONE_LIT,1,0);
  hd_text(p,8,150,row2,HD_PAPER,1,0);
