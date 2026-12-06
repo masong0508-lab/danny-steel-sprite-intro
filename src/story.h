@@ -172,7 +172,10 @@ static inline uint8_t story_restore_daily_mask(uint8_t raw,unsigned life_stage){
 #define BATTLE_STREET_FINISH 4
 /* Separate, transient opponent ID for the optional Park Shed match. */
 #define STORY_SPAR_PARTNER CULT_ENCOUNTERS
-enum {STORY_DRILL_OFF,STORY_DRILL_LINK,STORY_DRILL_COMPLETE};
+/* Preserve the original OFF, LINK and COMPLETE values. Extra lessons
+   are transient and never serialized as campaign/workshop progress. */
+enum {STORY_DRILL_OFF,STORY_DRILL_LINK,STORY_DRILL_COMPLETE,
+      STORY_DRILL_COUNTER,STORY_DRILL_FOOTWORK};
 /* Real-time brawler: 30 VBlank opponent attack cycles, two rounds won
    by landing four strikes/counters each. No new persistent save fields. */
 #define STORY_BATTLE_BEAT 30u
@@ -224,7 +227,10 @@ typedef struct {
     uint8_t activity;
     union {
         uint8_t activity_choice;
-        struct {uint8_t battle_guard_spent:1, battle_buffered_attack:2;};
+        struct {
+            uint8_t battle_guard_spent:1, battle_buffered_attack:2,
+                    battle_drill_evading:1, battle_drill_ready:1;
+        };
     }; /* street combat and activity menus are exclusive */
     /* The studio, opening insert, workshops and combat are exclusive. */
     union {uint8_t studio_tab, interior_room, battle_damage;};
@@ -245,9 +251,19 @@ typedef struct {
     uint8_t neighborhood_cursor:4, terrain_style:4;
     uint8_t neighborhood_target;
 } Story;
+static inline const char *story_spar_drill_name(const Story *s){
+ switch(s->battle_drill){
+  case STORY_DRILL_LINK:return "JAB + KICK";
+  case STORY_DRILL_COUNTER:return "TIMED COUNTER";
+  case STORY_DRILL_FOOTWORK:return "DODGE + KICK";
+  default:return "FREE SPAR";
+ }
+}
 static inline const char *story_spar_result(const Story *s){
  if(s->battle_drill==STORY_DRILL_COMPLETE)return "DRILL COMPLETE";
  if(s->battle_drill==STORY_DRILL_LINK)return "NO LINK LANDED";
+ if(s->battle_drill==STORY_DRILL_COUNTER)return "NO COUNTER LANDED";
+ if(s->battle_drill==STORY_DRILL_FOOTWORK)return "NO DODGE + KICK";
  return s->battle_focus?"MATCH WON":"COACH WINS";
 }
 /* The transient editor bytes hold the insert clock during the opening.

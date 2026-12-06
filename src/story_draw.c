@@ -295,8 +295,11 @@ static void cult_arena(const Story *s,int tick,uint8_t *p) {
         int arrowx=s->battle_choice==0?3:s->battle_choice==1?31:55;
         box(p,arrowx,78,17,1,26);
         text(p,81,71,"A PICK",18,8);
-        if(s->cult_enemy==STORY_SPAR_PARTNER&&!s->battle_progress)
-            text(p,3,15,s->battle_drill?"R FREE SPAR":"R COACH DRILL",20,16);
+        if(s->cult_enemy==STORY_SPAR_PARTNER&&!s->battle_progress){
+            box(p,0,13,120,17,21);
+            text(p,3,15,"R DRILL SEL NEXT",20,16);
+            text(p,3,23,story_spar_drill_name(s),20,16);
+        }
     } else {
         box(p,0,71,120,9,21);
         text(p,3,73,"D-PAD MOVE A GUARD",20,19);

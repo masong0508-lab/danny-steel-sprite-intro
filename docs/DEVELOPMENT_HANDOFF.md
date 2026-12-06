@@ -4,7 +4,33 @@
 This is a persistent source-controlled handoff, not a claim that the
 entire game or every cutscene is complete.
 
-## Current street fighting pass
+## December 6 — three optional Park Coach lessons (candidate)
+
+Starting from verified publisher `66d49361` and main documentation
+commit `df1cf6f2bd49b9169655e0b1c6140fee78304a3b`, preserve the native side-on streets and the existing
+29.864 FPS measured combat baseline. Expand the existing Park Shed
+training content without adding new assets or campaign gates. R still
+toggles the original jab/kick drill; SELECT cycles free spar, linked
+jab + kick, timed counter, and dodge + kick. A counter must meet the
+actual incoming strike. For footwork, leave the threatened stance during
+windup, remain within longitudinal contact range at the strike, then
+return and land a kick before taking an unguarded hit. Retreating,
+standing elsewhere without moving during windup, late dodges and missed
+kicks do not earn completion. The active HUD shows coaching cues; menu
+and failure results distinguish the lessons. Two spare transient bits
+in the existing activity-choice byte track the footwork attempt.
+The old drill enum values and all SRAM fields remain unchanged.
+Practice results never award campaign wins or work resources.
+
+Extend the existing all-192-layout Park Shed host tests, including
+negative contact cases and unchanged main-save records. Extend the
+controller-only native mGBA park capture to record both new lessons
+and verify the original save record after them. Existing street, ring,
+opening, cache-equivalence and build regressions remain release gates.
+The candidate has not yet passed new CI; there is no new measured FPS
+or verified ROM at the time of writing.
+
+## Verified previous street fighting pass
 
 Verified source [`04dac245`](https://github.com/masong0508-lab/danny-steel-sprite-intro/commit/04dac245ffc33a39cf27c6b68755f04ed5889c9a) · [Playable ZIP](https://raw.githubusercontent.com/masong0508-lab/danny-steel-sprite-intro/66d493610f5914dbf974ec77fc8eaec54f7e6e14/dist/Danny-Steel-GBA-Playable.zip) · [Checksums, performance, footage and source-matched workflows](CODEX_HANDOFF.md#street-combat-presentation-and-controls).
 

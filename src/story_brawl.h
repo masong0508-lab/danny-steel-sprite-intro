@@ -46,11 +46,23 @@ static inline void story_brawl_reset_round(Story *s){
 }
 /* Return 1 = duel victory or drill complete, -1 = lost focus, 2 = safe exit. */
 static inline int story_brawl_step_keys(Story *s,uint16_t keys,uint16_t pressed){
- enum { A=1,B=2,START=8,RIGHT=16,LEFT=32,UP=64,DOWN=128,R=256,L=512 };
+ enum { A=1,B=2,SELECT=4,START=8,RIGHT=16,LEFT=32,UP=64,DOWN=128,R=256,L=512 };
  if(s->battle==BATTLE_MENU){
-  if(pressed==R&&s->cult_enemy==STORY_SPAR_PARTNER&&!s->battle_progress){
-   s->battle_drill=s->battle_drill==STORY_DRILL_LINK?STORY_DRILL_OFF:STORY_DRILL_LINK;
-   return 0;
+  if(s->cult_enemy==STORY_SPAR_PARTNER&&!s->battle_progress){
+   /* R keeps the original toggle; SELECT advances the optional lessons. */
+   if(pressed==R){
+    s->battle_drill=s->battle_drill==STORY_DRILL_OFF?STORY_DRILL_LINK:STORY_DRILL_OFF;
+    return 0;
+   }
+   if(pressed==SELECT){
+    switch(s->battle_drill){
+     case STORY_DRILL_LINK:s->battle_drill=STORY_DRILL_COUNTER;break;
+     case STORY_DRILL_COUNTER:s->battle_drill=STORY_DRILL_FOOTWORK;break;
+     case STORY_DRILL_FOOTWORK:s->battle_drill=STORY_DRILL_OFF;break;
+     default:s->battle_drill=STORY_DRILL_LINK;break;
+    }
+    return 0;
+   }
   }
   if(pressed&LEFT)s->battle_choice=(uint8_t)((s->battle_choice+2u)%3u);
   if(pressed&RIGHT)s->battle_choice=(uint8_t)((s->battle_choice+1u)%3u);
@@ -78,7 +90,14 @@ static inline int story_brawl_step_keys(Story *s,uint16_t keys,uint16_t pressed)
   s->anim=0;
   if((keys&LEFT)&&s->battle_lane>0)--s->battle_lane;
   else if((keys&RIGHT)&&s->battle_lane<2)++s->battle_lane;
-  if(old_lane!=s->battle_lane)s->anim=(uint8_t)((old_lane<<4)|BRAWL_SIDE_TICKS);
+  if(old_lane!=s->battle_lane){
+   s->anim=(uint8_t)((old_lane<<4)|BRAWL_SIDE_TICKS);
+   /* Teach a genuine move away from the threatened line during windup.
+      Merely waiting in an unrelated stance earns no drill credit. */
+   if(!street&&s->battle_drill==STORY_DRILL_FOOTWORK&&
+      story_brawl_phase(s)>=12u&&old_lane==story_brawl_target(s))
+    s->battle_drill_evading=1;
+  }
  }
  if(s->battle_depth_ticks)--s->battle_depth_ticks;
  if(!s->battle_depth_ticks){
@@ -124,7 +143,8 @@ static inline int story_brawl_step_keys(Story *s,uint16_t keys,uint16_t pressed)
   }else{
    ++s->battle_damage;
    s->battle_impact=(uint8_t)brawl_impact(linked?BRAWL_LINK_HIT:BRAWL_HIT);
-   if(linked&&!street&&s->battle_drill==STORY_DRILL_LINK){
+   if(!street&&((linked&&s->battle_drill==STORY_DRILL_LINK)||
+      (kick&&s->battle_drill==STORY_DRILL_FOOTWORK&&s->battle_drill_ready))){
     s->battle_drill=STORY_DRILL_COMPLETE;
     return 1;
    }
@@ -134,18 +154,29 @@ static inline int story_brawl_step_keys(Story *s,uint16_t keys,uint16_t pressed)
  ++s->battle_timer;
  if(s->battle_timer%STORY_BATTLE_BEAT==0&&(!street||!brawl_rival_staggered(s->battle_impact))){
   unsigned beat=s->battle_timer/STORY_BATTLE_BEAT-1u;
-  if(brawl_strike_reaches(story_brawl_x(s),story_brawl_z(s),
-                          (unsigned)story_attack_lane(s,(int)beat))){
+  unsigned target=(unsigned)story_attack_lane(s,(int)beat);
+  int reached=brawl_strike_reaches(story_brawl_x(s),story_brawl_z(s),target);
+  if(!street&&s->battle_drill==STORY_DRILL_FOOTWORK){
+   if(s->battle_drill_evading&&!reached&&story_brawl_z(s)>=BRAWL_STRIKE_Z)
+    s->battle_drill_ready=1;
+   s->battle_drill_evading=0;
+  }
+  if(reached){
    if(s->battle_parry){
     /* A successful close-range parry is a counter, not mere survival. */
     ++s->battle_damage;
     s->battle_impact=(uint8_t)brawl_impact(BRAWL_COUNTER);
     if(s->battle_choice==0u&&s->battle_focus<4u)++s->battle_focus;
+    if(!street&&s->battle_drill==STORY_DRILL_COUNTER){
+     s->battle_drill=STORY_DRILL_COMPLETE;
+     return 1;
+    }
    }else if(s->battle_guard){
     s->battle_guard=0;s->battle_impact=(uint8_t)brawl_impact(BRAWL_BLOCK);
     if(street)s->battle_guard_spent=1;
    }else if(s->battle_focus){
     --s->battle_focus;s->battle_impact=(uint8_t)brawl_impact(BRAWL_HURT);
+    if(!street)s->battle_drill_ready=0;
    }
   }
  }

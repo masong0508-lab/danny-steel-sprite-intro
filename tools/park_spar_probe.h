@@ -29,6 +29,62 @@ static void park_coach_drill(Run *r){
     require(r,!state(r).battle&&!state(r).battle_drill,"return from coach drill");
 }
 
+/* Use only observed state and ordinary buttons to demonstrate the extra
+   lessons on the same cartridge route; no writes to game memory. */
+static void park_lesson_start(Run *r,unsigned lesson,const char *shot){
+    tap(r,B);tap(r,R);tap(r,SELECT);
+    if(lesson==STORY_DRILL_FOOTWORK)tap(r,SELECT);
+    Story ready=state(r);
+    require(r,ready.battle==BATTLE_MENU&&ready.battle_drill==lesson,
+            "selected additional coach lesson");
+    picture(r,shot);
+    press(r,A,1,0);
+}
+static void park_extra_lessons(Run *r){
+    park_lesson_start(r,STORY_DRILL_COUNTER,"spar-counter-lesson");
+    for(unsigned i=0;i<60u&&state(r).battle_timer<20u;i++)frames(r,1);
+    require(r,state(r).battle==BATTLE_DODGE&&state(r).battle_timer>=20u&&
+             state(r).battle_timer<=24u,"counter lesson at real windup");
+    press(r,A,1,40);
+    Story counter=state(r);
+    require(r,counter.battle==BATTLE_SPAR_RESULT&&counter.battle_drill==STORY_DRILL_COMPLETE&&
+            counter.battle_damage==1u&&counter.battle_focus==4u&&
+            brawl_impact_kind(counter.battle_impact)==BRAWL_COUNTER,
+            "ordinary timed counter completes lesson");
+    picture(r,"spar-counter-complete");tap(r,A);
+    require(r,!state(r).battle,"return from counter lesson");
+
+    park_lesson_start(r,STORY_DRILL_FOOTWORK,"spar-footwork-lesson");
+    for(unsigned i=0;i<60u&&state(r).battle_timer<18u;i++)frames(r,1);
+    require(r,state(r).battle==BATTLE_DODGE&&state(r).battle_timer>=18u&&
+             state(r).battle_timer<=21u,"footwork lesson at real windup");
+    input(r,LEFT);
+    for(unsigned i=0;i<20u&&!state(r).battle_drill_ready;i++)frames(r,1);
+    input(r,0);
+    Story dodged=state(r);
+    require(r,dodged.battle==BATTLE_DODGE&&dodged.battle_drill_ready&&
+            dodged.battle_focus==4u&&!dodged.battle_damage&&story_brawl_x(&dodged)<=-40,
+            "sidestepped the actual coach strike without retreating");
+    picture(r,"spar-footwork-dodge");
+    /* If a render sample passed the start of an opening, stay safely
+       off-line until the next one. Return and kick in the same input. */
+    for(unsigned i=0;i<32u;i++){
+        Story open=state(r);
+        if(story_brawl_phase(&open)<=1u)break;
+        frames(r,1);
+    }
+    Story open=state(r);
+    require(r,open.battle_drill_ready&&story_brawl_phase(&open)<=1u,
+            "return during next opening");
+    press(r,RIGHT|L,1,40);
+    Story finished=state(r);
+    require(r,finished.battle==BATTLE_SPAR_RESULT&&finished.battle_drill==STORY_DRILL_COMPLETE&&
+            finished.battle_damage==1u&&finished.battle_focus==4u,
+            "ordinary centered kick completes footwork lesson");
+    picture(r,"spar-footwork-complete");tap(r,A);
+    require(r,!state(r).battle&&!state(r).battle_drill,"return from footwork lesson");
+}
+
 /* Keep the fighter out of contact while measuring the whole optional ring
    camera sweep. Jab/kick during travel, then sample the actual wins below. */
 static void park_spar_motion(Run *r){
@@ -148,6 +204,7 @@ static void park_spar(Run *r){
     require(r,!memcmp(before,after,sizeof before),"all 31 main save bytes identical");
     picture(r,"spar-return");
     park_coach_drill(r);
+    park_extra_lessons(r);
     r->record_audio=0;
     Story finished=state(r);
     park_spar_read_slot(r,street.slot,after);
@@ -157,7 +214,7 @@ static void park_spar(Run *r){
               finished.rescue_stage==street.rescue_stage&&finished.bad_mask==street.bad_mask,
               "drill leaves main save, campaign and rescue progress intact");
     printf("PASS park spar, seed %u, check-in %u,%u, %u walked tiles, "
-           "START exit, two linked rounds won, separate coach drill completed, 31 identical main save bytes, "
+           "START exit, two linked rounds won, three coach lessons completed, 31 identical main save bytes, "
            "unchanged story and win masks, zero input drops or emulator errors\n",
            r->seed,street.x,street.y,r->moves);
 }

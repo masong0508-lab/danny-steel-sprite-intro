@@ -151,6 +151,72 @@ static void coach_drill(Story *s){
     assert(!s->battle && !s->risk_choice);
 }
 
+/* Exercise the two extra lessons through the ordinary check-in on every
+   seeded layout. A completion is practice only, not a campaign reward. */
+static void choose_extra(Story *s,unsigned lesson){
+    in_press(s,IN_B);in_press(s,IN_R);in_press(s,IN_SELECT);
+    assert(s->battle==BATTLE_MENU&&s->battle_drill==STORY_DRILL_COUNTER);
+    if(lesson==STORY_DRILL_FOOTWORK)in_press(s,IN_SELECT);
+    assert(s->battle_drill==lesson);
+}
+static void extra_lessons(Story *s){
+    choose_extra(s,STORY_DRILL_COUNTER);
+    story_tick(s,IN_A);idle(s,20);
+    story_tick(s,IN_A);idle(s,9);
+    assert(s->battle==BATTLE_SPAR_RESULT&&s->battle_drill==STORY_DRILL_COMPLETE);
+    assert(s->battle_damage==1u&&s->battle_focus==4u&&!s->battle_progress);
+    assert(brawl_impact_kind(s->battle_impact)==BRAWL_COUNTER);
+    in_press(s,IN_A);assert(!s->battle&&!s->risk_choice);
+
+    choose_extra(s,STORY_DRILL_FOOTWORK);
+    story_tick(s,IN_A);idle(s,20);
+    story_tick(s,IN_LEFT);idle(s,9);
+    assert(s->battle_timer==30u&&s->battle_drill_ready&&!s->battle_drill_evading);
+    assert(story_brawl_x(s)==-44&&s->battle_focus==4u&&!s->battle_damage);
+    story_tick(s,IN_RIGHT|KICK);idle(s,8);
+    assert(s->battle==BATTLE_SPAR_RESULT&&s->battle_drill==STORY_DRILL_COMPLETE);
+    assert(s->battle_damage==1u&&s->battle_focus==4u&&!s->battle_progress);
+    assert(brawl_impact_kind(s->battle_impact)==BRAWL_HIT);
+    in_press(s,IN_A);assert(!s->battle&&!s->risk_choice&&!s->activity_choice);
+}
+static Story lesson_fixture(unsigned lesson){
+    Story s={.battle=BATTLE_DODGE,.cult_enemy=STORY_SPAR_PARTNER,
+             .battle_lane=1,.battle_focus=4,.battle_drill=(uint8_t)lesson};
+    return s;
+}
+static void lesson_edges(void){
+    Story s=lesson_fixture(STORY_DRILL_COUNTER);
+    story_tick(&s,IN_A);idle(&s,29); /* expired early counter */
+    assert(s.battle==BATTLE_DODGE&&s.battle_drill==STORY_DRILL_COUNTER&&
+           s.battle_focus==3u&&!s.battle_damage);
+    s=lesson_fixture(STORY_DRILL_COUNTER);
+    s.battle_choice=1;s.battle_guard=1;idle(&s,30);
+    assert(s.battle==BATTLE_DODGE&&s.battle_drill==STORY_DRILL_COUNTER&&
+           s.battle_focus==4u&&!s.battle_guard&&!s.battle_damage);
+    for(unsigned which=0;which<3u;which++){
+        s=lesson_fixture(STORY_DRILL_FOOTWORK);
+        unsigned begin=which==0u?0u:which==1u?20u:29u;
+        idle(&s,begin);
+        story_tick(&s,IN_LEFT|(which==1u?IN_DOWN:0u));
+        idle(&s,29u-begin);
+        assert(s.battle_timer==30u&&!s.battle_drill_ready&&!s.battle_drill_evading);
+        assert(s.battle_focus==(which==2u?3u:4u));
+    }
+    s=lesson_fixture(STORY_DRILL_FOOTWORK);
+    idle(&s,20);story_tick(&s,IN_LEFT);idle(&s,9);
+    assert(s.battle_drill_ready);
+    story_tick(&s,KICK);idle(&s,8); /* kick without returning to range */
+    assert(s.battle==BATTLE_DODGE&&!s.battle_damage&&s.battle_drill_ready);
+    s=lesson_fixture(STORY_DRILL_FOOTWORK);
+    story_tick(&s,KICK);idle(&s,8); /* standalone kick never completes lesson */
+    assert(s.battle==BATTLE_DODGE&&s.battle_damage==1u&&!s.battle_drill_ready);
+    s=lesson_fixture(STORY_DRILL_COUNTER);s.battle=BATTLE_MENU;
+    in_press(&s,IN_SELECT);assert(s.battle_drill==STORY_DRILL_FOOTWORK);
+    in_press(&s,IN_SELECT);assert(s.battle_drill==STORY_DRILL_OFF);
+    in_press(&s,IN_SELECT);assert(s.battle_drill==STORY_DRILL_LINK);
+    in_press(&s,IN_R);assert(s.battle_drill==STORY_DRILL_OFF);
+}
+
 static void sport_route(void){
     for(unsigned seed=0; seed<STORY_WORLD_LAYOUTS; ++seed){
         Story s;
@@ -176,6 +242,7 @@ static void sport_route(void){
         in_press(&s,IN_START); /* leave mid-round */
         assert(!s.battle && !s.dialogue && !s.paused);
         coach_drill(&s);
+        extra_lessons(&s);
         ordinary_match(&s,seed%2u);
         story_save_encode(&s,after);
         assert(!memcmp(before,after,sizeof before));
@@ -188,7 +255,8 @@ static void sport_route(void){
 int main(void){
     linked_kicks();
     kick_foot();
+    lesson_edges();
     sport_route();
-    puts("192 Park Shed routes, two-round matches, voluntary coach drill, saved state and jab-kick windows passed");
+    puts("192 Park Shed routes: matches, three voluntary lessons, failed lesson contacts, unchanged save bytes and jab-kick windows passed");
     return 0;
 }

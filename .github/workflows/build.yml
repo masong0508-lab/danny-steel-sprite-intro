@@ -563,7 +563,7 @@ jobs:
             'Side stories: finish letter, BORE and Mara; START then SELECT; A tracks a site. A STORY on arrival.' \
             'The Lending Shelf: after the letter, stamp and Mara promise, START then A opens the chapter guide.' \
             'Street combat: A at a rival starts the fight. D-pad moves, B jabs, L kicks, A counters, R switches stance, and START leaves. Tap L after a landed jab for a two-hit combination.' \
-            'Optional sparring: press B one tile past the Park Shed door on the park side. On the first tactics screen, R selects the Coach Drill. Land the jab and its linked kick. START leaves either activity.' \
+            'Optional sparring: press B one tile past the Park Shed door on the park side. On the first tactics screen, R toggles a Coach Drill; SELECT cycles jab-kick, timed counter, sidestep-kick and free spar. START leaves any activity.' \
             'Completed workshop rounds and saved studio takes count toward the chapter; its reward is paid once.' \
             'ROM: danny_steel_title.gba' \
             'Run in mGBA or Pizza Boy GBA, with SRAM saves enabled (32 KB/Auto).' \

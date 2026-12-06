@@ -9,6 +9,32 @@
 - Study the owner-provided Star Cruiser Mega Drive game's rendering techniques. Adapt integer maths and algorithms to GBA ARM7TDMI/Mode 4; don't include the supplied third-party ROM, translation, art, or copied instruction streams in the public repository. Retain existing source/code and all earlier game content.
 - Improve actual displayed FPS, not just host speed or simulation rate. Target stable 30 FPS; preserve native 240x160 output, input ticks at the native video rate, saves and music. No new frame allocation without a measured budget.
 
+## December 6 — three optional Park Coach lessons (candidate)
+
+Starting from verified publisher `66d49361` and main documentation
+commit `df1cf6f2bd49b9169655e0b1c6140fee78304a3b`, preserve the native side-on streets and the existing
+29.864 FPS measured combat baseline. Expand the existing Park Shed
+training content without adding new assets or campaign gates. R still
+toggles the original jab/kick drill; SELECT cycles free spar, linked
+jab + kick, timed counter, and dodge + kick. A counter must meet the
+actual incoming strike. For footwork, leave the threatened stance during
+windup, remain within longitudinal contact range at the strike, then
+return and land a kick before taking an unguarded hit. Retreating,
+standing elsewhere without moving during windup, late dodges and missed
+kicks do not earn completion. The active HUD shows coaching cues; menu
+and failure results distinguish the lessons. Two spare transient bits
+in the existing activity-choice byte track the footwork attempt.
+The old drill enum values and all SRAM fields remain unchanged.
+Practice results never award campaign wins or work resources.
+
+Extend the existing all-192-layout Park Shed host tests, including
+negative contact cases and unchanged main-save records. Extend the
+controller-only native mGBA park capture to record both new lessons
+and verify the original save record after them. Existing street, ring,
+opening, cache-equivalence and build regressions remain release gates.
+The candidate has not yet passed new CI; there is no new measured FPS
+or verified ROM at the time of writing.
+
 ## Street combat presentation and controls
 
 **Verified development release** · Source [`04dac245`](https://github.com/masong0508-lab/danny-steel-sprite-intro/commit/04dac245ffc33a39cf27c6b68755f04ed5889c9a) · Publisher [`66d49361`](https://github.com/masong0508-lab/danny-steel-sprite-intro/commit/66d493610f5914dbf974ec77fc8eaec54f7e6e14).

@@ -294,15 +294,26 @@ static void hud(uint8_t *p,const Story *s,int street){
   hd_text(p,6,40,s->battle_choice==0u?"FAST COUNTER":s->battle_choice==1u?"ONE GUARD":"SAFE EXIT",HD_STONE_LIT,1,0);
   hd_text(p,6,50,"L AFTER B HITS",HD_GOLD,1,0);
   if(s->cult_enemy==STORY_SPAR_PARTNER&&!s->battle_progress){
-   hd_rect(p,4,59,94,12,HD_INK);
-   hd_text(p,6,61,s->battle_drill?"R FREE SPAR":"R TAKE COACH DRILL",HD_LAMP,1,0);
+   hd_rect(p,4,59,129,22,HD_INK);
+   hd_text(p,6,61,"R DRILL / SEL NEXT",HD_LAMP,1,0);
+   hd_text(p,6,71,story_spar_drill_name(s),HD_GOLD,1,0);
   }
  }else{
   hd_battle_controls(p);
   unsigned event=brawl_impact_kind(s->battle_impact);
   const char *note=street?"R STANCE":"";
   unsigned ink=HD_STONE_LIT;
-  if(s->battle_drill){note="JAB THEN L";ink=HD_GOLD;}
+  if(s->battle_drill==STORY_DRILL_LINK){note="JAB THEN L";ink=HD_GOLD;}
+  else if(s->battle_drill==STORY_DRILL_COUNTER){
+   note=story_brawl_phase(s)>=20u?"A COUNTER NOW":"WATCH WINDUP";ink=HD_GOLD;
+  }else if(s->battle_drill==STORY_DRILL_FOOTWORK){
+   unsigned target=story_brawl_target(s);
+   note=s->battle_drill_ready?"CENTER + L":
+        story_brawl_phase(s)<12u?"ALIGN WITH JAB":
+        s->battle_drill_evading?"KEEP YOUR LINE":
+        s->battle_lane==target?(target==0u?"DODGE RIGHT":"DODGE LEFT"):"ALIGN FIRST";
+   ink=HD_GOLD;
+  }
   if(story_brawl_can_link(s)){note="L FOLLOW-UP";ink=HD_GOLD;}
   else if(event==BRAWL_LINK_HIT){note="2 HIT COMBO";ink=HD_GOLD;}
   else if(event==BRAWL_COUNTER){note="COUNTER";ink=HD_GOLD;}
