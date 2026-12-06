@@ -47,7 +47,13 @@ static void field_guide(uint8_t *p,const Story *s){
        "LETTER, BORE, MARA, THEN BUS",HD_PAPER,1,0);
   hd_text(p,22,131,"UP/DOWN CHOOSE  A TRACK",HD_GOLD,1,0);
  }else{
-  hd_text(p,27,31,"FIELD GUIDE / OLD QUARTER",HD_LAMP,1,0);
+  unsigned done=0,total=0,exp=story_expedition_progress(s,&done,&total);
+  static const char *const titles[]={
+   "FIELD GUIDE / OLD QUARTER","FIELD GUIDE / RIDGE HIKE",
+   "FIELD GUIDE / SKETCH WALK","FIELD GUIDE / RETURN WALK",
+   "FIELD GUIDE / LAKE WALK"
+  };
+  hd_text(p,27,31,titles[exp<=STORY_EXP_LAKE?exp:STORY_EXP_NONE],HD_LAMP,1,0);
   hd_line(p,21,44,217,44,HD_STONE_DARK);
   int gx=0,gy=0;const char *goal=0;
   int has=story_goal(s,&gx,&gy,&goal);
@@ -66,7 +72,6 @@ static void field_guide(uint8_t *p,const Story *s){
     hd_text(p,22,86,steps?count:"A TO INTERACT",HD_PAPER,1,0);
    }else hd_text(p,22,75,"NO SAFE ROUTE",HD_RED,1,0);
   }
-  unsigned done=0,total=0,exp=story_expedition_progress(s,&done,&total);
   if(exp){
    char progress[]="STOPS 0/0";progress[6]=(char)('0'+done);progress[8]=(char)('0'+total);
    hd_text(p,144,84,progress,HD_PAPER,1,0);
@@ -75,7 +80,7 @@ static void field_guide(uint8_t *p,const Story *s){
   }
   hd_text(p,22,98,story_action_hint(s),HD_LAMP,1,0);
   hd_text(p,22,111,has?story_goal_reason(s):"EXPLORE AND CREATE",HD_PAPER,1,0);
-  hd_text(p,22,125,exp?"CHALK VISITED / COPPER LATER":"WHITE YOU / GOLD GOAL",HD_STONE_LIT,1,0);
+  hd_text(p,22,125,exp?"CHALK DONE / GOLD NEXT / COPPER LATER":"WHITE YOU / GOLD GOAL",HD_STONE_LIT,1,0);
   hd_text(p,22,135,(exp==STORY_EXP_RETURN||exp==STORY_EXP_LAKE)?
     "A STOP REPLAY / R CHECKS":"GREEN NEXT STEP / R CHECKS",HD_STONE_LIT,1,0);
  }

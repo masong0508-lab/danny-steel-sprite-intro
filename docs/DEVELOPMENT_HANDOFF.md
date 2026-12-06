@@ -4,6 +4,25 @@
 This is a persistent source-controlled handoff, not a claim that the
 entire game or every cutscene is complete.
 
+## December 6 — combined release regression repair (candidate)
+
+Source `0c907c2e` passed the rotoscope, ARM profiling and actual cartridge
+capture workflows. The build host suite reached landscape compilation
+after the preceding 55 steps without a reported failure; the landscape
+test lacked the explicit story_checks.h dependency for its guide flag.
+Add that include rather than weakening the regression. Expand the
+controller tests to protect unfinished ridge progress and cancel both
+optional expeditions after visiting a real checkpoint away from their
+trailheads, preserving the original save records and location. Give
+each expedition its own guide title and a complete marker legend.
+
+The source-matched mGBA capture in screenshot publisher `c230aaf4`
+reports 29.864 displayed FPS for the lateral benchmark and all three
+street bouts, with two-VBlank maximum complete intervals and zero
+dropped inputs. That measures the captured `0c907c2e` cartridge only;
+the corrected release candidate must pass its own build. No new ROM
+publication or physical-hardware speed claim yet.
+
 ## December 6 — expedition field guide (candidate)
 
 The ridge hike, original sketch walk, reverse city walk and lake expedition

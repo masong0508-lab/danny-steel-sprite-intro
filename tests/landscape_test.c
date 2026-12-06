@@ -1,4 +1,5 @@
 #include "story.h"
+#include "story_checks.h"
 #include "terrain_save.h"
 #include "brush_save.h"
 #include "city_tour_save.h"
@@ -193,6 +194,11 @@ static void verify_hike(void){
  stand(&s,42,7);
  press(&s,1u);done(&s);assert(story_hike_stage(0)==1u);
  verify_expedition(&s,STORY_EXP_RIDGE,0,3);
+ /* A at the guide cannot clear an unfinished first expedition. */
+ press(&s,8u);press(&s,512u);
+ assert(s.paused&&(s.choice&STORY_FIELD_GUIDE_ACTIVE));
+ press(&s,1u);verify_expedition(&s,STORY_EXP_RIDGE,0,3);
+ press(&s,8u);assert(!s.paused);
  walk_goal(&s,49,6,"MEADOW PATH");
  press(&s,1u);done(&s);assert(story_hike_stage(0)==2u);
  uint8_t saved[BRUSH_EXT_LEN];brush_save_encode(&s,saved);
@@ -243,8 +249,19 @@ static void verify_hike(void){
  }
  assert(story_goal(&s,&gx,&gy,&label)&&!strcmp(label,"LETTER"));
  stand(&s,42,7);press(&s,1u);done(&s);
+ /* Cancel away from the trailhead after one new checkpoint. */
+ walk_goal(&s,44,21,"WEST BANK");press(&s,1u);done(&s);
+ verify_expedition(&s,STORY_EXP_LAKE,1u,4u);
+ press(&s,8u);press(&s,512u);
+ assert(s.paused&&(s.choice&STORY_FIELD_GUIDE_ACTIVE));
+ press(&s,1u);verify_expedition(&s,STORY_EXP_NONE,0,0);
+ brush_save_encode(&s,replay);assert(!memcmp(completed,replay,sizeof completed));
+ assert(s.spark==spark&&s.art_steps==art&&s.work==work&&s.energy==energy);
+ press(&s,8u);assert(!s.paused&&s.x==44&&s.y==21);
+ stand(&s,42,7);press(&s,1u);done(&s);
  s.life_stage=STORY_LIFE_CLINIC;
  assert(story_goal(&s,&gx,&gy,&label)&&!strcmp(label,"CLINIC"));
+ verify_expedition(&s,STORY_EXP_NONE,0,0);
  s.life_stage=STORY_LIFE_NONE;
  story_resume(&s,0,42,7,0,0,0,0,0);done(&s);
  assert(brush_save_decode(&s,completed)&&story_hike_stage(0)==4u);
@@ -337,10 +354,14 @@ static void verify_city_walk(void){
   assert(story_goal(&s,&gx,&gy,&label)&&!strcmp(label,"CLINIC"));
   verify_expedition(&s,STORY_EXP_NONE,0,0);
   s.life_stage=STORY_LIFE_NONE;
+  int rx,ry;assert(story_city_site_position(4u,&rx,&ry));
+  walk_goal(&s,rx,ry,"RIVER RETURN");press(&s,1u);done(&s);
+  verify_expedition(&s,STORY_EXP_RETURN,1u,4u);
   press(&s,8u);press(&s,512u);assert(s.choice&STORY_FIELD_GUIDE_ACTIVE);
   press(&s,1u);verify_expedition(&s,STORY_EXP_NONE,0,0);
   city_tour_encode(&s,after);assert(!memcmp(before,after,sizeof before));
-  press(&s,8u);assert(!s.paused);
+  press(&s,8u);assert(!s.paused&&s.x==rx&&s.y==ry);
+  stand(&s,x,y);press(&s,1u);done(&s);
   /* Reload retains the original completion, not the free replay. */
   story_resume_seeded(&s,0,x,y,0,0,STORY_FULL,0,0,seed);
   done(&s);assert(city_tour_decode(&s,before));
