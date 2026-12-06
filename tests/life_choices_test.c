@@ -39,7 +39,55 @@ static void guards(Story *s){
   for(int i=0;i<120*80;i++)assert(frame.p[i]<32);
  }
 }
+/* Existing right-hand decisions now remember five specific completed jobs
+   on the follow-up day, while the original pages remain the fallback. */
+static void assert_first(Story *s,const char *line,unsigned pages){
+ int n=0;const StoryPage *p=story_pages(s,&n);
+ assert(n==(int)pages&&!strcmp(p[0].line1,line));
+ guards(s);
+}
+static void test_followup_jobs(void){
+ static const struct {
+  int x,y,dir;char station;unsigned job,bit,cinema;
+  const char *original,*changed;
+ } moments[]={
+  {8,12,3,'F',0,STORY_DAY_MARA,CINE_MARA,"You do not have to","Elsie brought your coat."},
+  {5,5,2,'L',4,STORY_DAY_LETTER,CINE_LETTER,"Some memories are","The post clerk saved"},
+  {11,8,3,'C',7,STORY_DAY_CLERK,CINE_BORE,"Is this the line","The tapes you sleeved"},
+  {19,8,3,'M',3,STORY_DAY_MUSIC,CINE_MUSIC,"An old BORE theme","The repair bench fixed"},
+  {14,7,3,'R',2,STORY_DAY_ART,CINE_ART,"Danny sets the","The study dries beside"}
+ };
+ Story s;
+ for(unsigned completed=0;completed<2u;completed++){
+  story_new(&s,0);done(&s);
+  s.flags=STORY_ALL|STORY_CHAIR_AGREED|STORY_CHAIR_PREPARED;
+  s.life_stage=STORY_LIFE_FOLLOWUP_WAIT;s.day_number=2;s.day_frame=0;
+  s.energy=1;
+  if(completed)for(unsigned i=0;i<5u;i++)s.interior_done|=(uint16_t)(1u<<moments[i].job);
+  uint16_t jobs=s.interior_done;
+  unsigned work=s.work;
+  for(unsigned i=0;i<5u;i++){
+   stand(&s,moments[i].x,moments[i].y,moments[i].dir);
+   choose(&s,moments[i].station,1);
+   assert(s.cinema==moments[i].cinema&&(s.daily_mask&moments[i].bit));
+   assert_first(&s,completed?moments[i].changed:moments[i].original,completed?4u:3u);
+   assert(s.daily_memories==i+1u&&s.interior_done==jobs&&s.work==work);
+   if(i<4u)done(&s);
+  }
+  unsigned art_dialogue=s.dialogue;
+  for(unsigned i=0;i<8u&&s.dialogue==art_dialogue;i++)press(&s,A);
+  assert(s.dialogue&&s.cinema==CINE_DAY);
+  assert_first(&s,completed?"A repaired radio.":"The music played.",completed?4u:3u);
+  done(&s);
+  assert(s.daily_memories==5&&(s.daily_mask&STORY_DAY_RECAP));
+  assert(s.work==work&&s.interior_done==jobs&&!s.ended);
+  s.day_frame=STORY_DAY_FRAMES-1u;story_tick(&s,0);
+  assert(s.life_stage==STORY_LIFE_FINAL_CLINIC&&s.daily_mask==0);
+  done(&s);
+ }
+}
 int main(void){
+ test_followup_jobs();
  Story s;story_new(&s,0);done(&s);
  s.flags=STORY_ALL;s.life_stage=STORY_LIFE_WAIT;
  assert(s.energy==3&&s.spark==1&&s.bond==1&&s.work==0);

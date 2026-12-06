@@ -4,6 +4,16 @@
 
 [Watch Danny turn toward the sun and cut to the three-car street pass](docs/screenshots/profile-to-traffic.mp4) · [Full opening](docs/screenshots/opening.mp4)
 
+## The town remembers Danny's work
+
+On the follow-up day after the first clinic visit, quiet choices at Mara's
+cafe, the letter, BORE, the music desk and the roof have new conversations
+when Danny has completed the corresponding neighborhood workshop. A new
+evening recap recognizes the repair bench and other jobs. These six optional
+scenes add 24 authored dialogue pages without changing any appointment,
+reward or ending condition. Players who skipped the jobs see the original
+conversations. This is a source candidate until the integrated build passes.
+
 ## Play a job on the first evening
 
 At the end of the opening, face Potheads and press **B JOB BOARD**. The staff

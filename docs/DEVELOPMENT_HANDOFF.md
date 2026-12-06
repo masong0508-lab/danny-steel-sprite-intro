@@ -4,6 +4,26 @@
 This is a persistent source-controlled handoff, not a claim that the
 entire game or every cutscene is complete.
 
+## December 6 — follow-up day neighborhood continuity (candidate)
+
+Base main `b1537f66`. Build on the alternate workshop rounds without changing
+any dialogue IDs, save fields, campaign gates or daily-choice rewards.
+Five new four-page conversations acknowledge specific completed workshops
+when Danny chooses the quieter daily activity after the first clinic visit:
+the laundry, post desk, archive annex, radio repair bench and roof study.
+A sixth four-page recap acknowledges the radio repair and other completed
+jobs, only when that work really happened. Existing scripts remain the
+fallback for players who skipped the optional jobs. The letter and cafe
+conversations use the existing scene edit points when advancing captions.
+
+The existing life-choice regression now exercises both paths (with and
+without the optional jobs), actual menu confirmation, native scene IDs,
+guarded legacy rendering, five daily memories, recap, unchanged work and
+workshop flags and the next clinic appointment. The authored script checker
+also covers the six new scripts. No new graphics or persistent memory.
+This source candidate needs CI and a matching cartridge capture before
+a new verified release. No new measured FPS is claimed.
+
 ## December 6 — alternate workshop rounds (candidate)
 
 Base main `1d87e3f8`. Preserve the Park Coach work and captured opening.

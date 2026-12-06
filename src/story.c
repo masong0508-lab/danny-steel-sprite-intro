@@ -1394,6 +1394,39 @@ SCRIPT(d_act_art_progress,
  {"ROOFTOP", "The old skyline", "has more color now."},
  {"DANNY", "It's not perfect.", "It feels like mine."});
 
+/* Follow-up day: the quiet options remember actual completed jobs.
+   Keep the existing dialogue IDs, cinematic sets and saved state. */
+SCRIPT(d_followup_cafe_laundry,
+ {"MARA","Elsie brought your coat.","Good as a new one."},
+ {"DANNY","It survived the spin.","Unlike my last record."},
+ {"MARA","Keep it on the hook.","There's time for tea."},
+ {"DANNY","I'll stay till the rain","has a change of mind."});
+SCRIPT(d_followup_letter_post,
+ {"DANNY","The post clerk saved","a stamp for my reply."},
+ {"OLD LETTER","The paper lies flat","under a little weight."},
+ {"DANNY","I can keep this one.","I sent the other."},
+ {"DANNY","No need to rehearse","what I've already said."});
+SCRIPT(d_followup_clerk_annex,
+ {"BORE CLERK","The tapes you sleeved","are in the right order."},
+ {"DANNY","Even the terrible one?","I had a difficult week."},
+ {"BORE CLERK","Especially that one.","We preserve mistakes."},
+ {"DANNY","A fair trade.","I'll take the receipt."});
+SCRIPT(d_followup_music_repair,
+ {"DANNY","The repair bench fixed","the crackle on the left."},
+ {"ARCHIVE TAPE","The bass comes through.","A clean little hum."},
+ {"DANNY","Now I hear the chair","creak between takes."},
+ {"DANNY","Leave it in.","That's where I was."});
+SCRIPT(d_followup_art_roof,
+ {"ROOFTOP","The study dries beside","the clean brush."},
+ {"DANNY","I measured those roofs.","Still got one wrong."},
+ {"DANNY","A pigeon took my place.","He has no deadlines."},
+ {"DANNY","I'll let him finish","the afternoon for me."});
+SCRIPT(d_followup_recap_jobs,
+ {"ANOTHER DAY","A repaired radio.","A door left open."},
+ {"DANNY","My work stayed behind","when I walked away."},
+ {"MARA","There will be someone","to use it tomorrow."},
+ {"DANNY","That's enough for now.","Let's go home."});
+
 /* Projects continue between numbered-day interactions. Every milestone is
    a playable scene tied to the same physical workplace and BORE music. */
 SCRIPT(d_project_song_2,
@@ -2319,6 +2352,33 @@ const StoryPage *story_pages(const Story *s, int *count) {
         default:break;
         }
     }
+    /* These are scene variants, not additional dialogue IDs. The day and
+       completed-workshop mask cannot change during ordinary dialogue. */
+    if(s->life_stage==STORY_LIFE_FOLLOWUP_WAIT){
+        switch(id){
+        case D_ACT_MARA_TALK:
+            if(s->interior_done&(1u<<0))script=(StoryScript)SEQ(d_followup_cafe_laundry);
+            break;
+        case D_ACT_LETTER_KEEP:
+            if(s->interior_done&(1u<<4))script=(StoryScript)SEQ(d_followup_letter_post);
+            break;
+        case D_ACT_CLERK_JOKE:
+            if(s->interior_done&(1u<<7))script=(StoryScript)SEQ(d_followup_clerk_annex);
+            break;
+        case D_ACT_MUSIC_LISTEN:
+            if(s->interior_done&(1u<<3))script=(StoryScript)SEQ(d_followup_music_repair);
+            break;
+        case D_ACT_ART_REST:
+            if(s->interior_done&(1u<<2))script=(StoryScript)SEQ(d_followup_art_roof);
+            break;
+        case D_DAY_RECAP_AFTER:
+            /* The recap names the radio only if that repair really happened. */
+            if((s->interior_done&(1u<<3))&&story_interior_count(s)>=3u)
+                script=(StoryScript)SEQ(d_followup_recap_jobs);
+            break;
+        default:break;
+        }
+    }
     if(id==D_DOCTOR_FIRST && !story_mara_available(s))--script.count;
     *count = script.count;
     int revisit=neighborhood_return_id(id);
@@ -2347,8 +2407,9 @@ static uint16_t dialogue_shot_beat(unsigned script,unsigned page){
  const uint16_t *beats=0;unsigned length=0;
  switch(script){
   case D_OPEN:beats=opening;length=7u;break;
-  case D_LETTER:beats=letter;length=4u;break;
-  case D_CHAIR_AGREE:case D_CHAIR_REFLECT:case D_MARA:beats=mara;length=5u;break;
+  case D_LETTER:case D_ACT_LETTER_KEEP:beats=letter;length=4u;break;
+  case D_CHAIR_AGREE:case D_CHAIR_REFLECT:case D_MARA:
+   case D_ACT_MARA_TALK:beats=mara;length=5u;break;
   case D_BUS_READY:case D_BUS_READY_LEGACY:
    case D_BUS_STAY_OPEN:beats=bus;length=3u;break;
   case D_ART:beats=canvas;length=2u;break;
