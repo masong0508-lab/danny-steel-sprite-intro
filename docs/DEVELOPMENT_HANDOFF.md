@@ -4,6 +4,30 @@
 This is a persistent source-controlled handoff, not a claim that the
 entire game or every cutscene is complete.
 
+## December 6 — moving first-person floor spans (candidate)
+
+The combined final-evening source `c89b303` passed all four workflows
+and published the 26,488,324-byte ROM in `4138276b`. Its native mGBA
+moving first-person cadence was 17.122 displayed FPS; stationary town
+14.932, stationary first person 29.864, all measured street fights
+29.864. The held-walking ARM profile attributed 381,749 cycles
+(22.754 ms) to floor/material paint, 218,082 to wall/depth, and
+718,197 cycles (42.808 ms) to the full first-person renderer.
+
+Optimize the actual floor material loop without changing any sample
+position or art. For a far visibility span with odd endpoints, retain
+the at-most-two neighboring wall pixels once, paint the original
+even sample pairs, then restore those exact neighbors. Near spans
+still write every native pixel. This removes per-sample clipping
+and clipped run-end calculations from all material branches.
+No extra framebuffer, ROM atlas, saved state or static RAM is added.
+The old per-pixel reference and golden frames remain the independent
+oracle. Extend the standalone run test to all 115,680 nonempty
+intervals at both sample rates and two pointer alignments, with
+arbitrary byte values and guard bytes. CI must verify image identity,
+IWRAM/EWRAM budgets and measure the actual new cartridge; no new FPS
+gain is claimed before those results.
+
 ## December 6 — final-evening bookends and capture repair (candidate)
 
 The preceding nine-scene story expansion passed the Spare Chair host

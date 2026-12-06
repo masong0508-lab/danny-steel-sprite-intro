@@ -44,8 +44,33 @@ static void verify_short_road_spans(void){
  assert(cases==171360u);
  printf("Short road spans: %u guarded exact pixel/dither fixtures\n",cases);
 }
+/* Independent scalar comparison of every nonempty visibility interval,
+   including both odd endpoints, every one-pixel interval, the screen
+   borders, odd host pointers and the raw street-bank byte palette. */
+static void verify_sample_edges(void){
+ unsigned cases=0;
+ for(int step=1;step<=2;step++)
+  for(int align=0;align<2;align++)
+   for(int begin=0;begin<HD_W;begin++)
+    for(int end=begin+1;end<=HD_W;end++){
+     uint8_t want[HD_W+10],got[HD_W+10];
+     for(unsigned i=0;i<sizeof want;i++)want[i]=got[i]=(uint8_t)(i*73u+begin*7u+end);
+     uint8_t *w=want+4+align,*p=got+4+align;
+     for(int j=begin;j<end;j++)
+      w[j]=(uint8_t)((j&~(step-1))*37u+end);
+     unsigned edges=hd_floor_save_edges(p,begin,end,step);
+     int first=begin&~(step-1),last=(end+step-1)&~(step-1);
+     for(int x=first;x<last;x+=step)
+      hd_floor_sample_store(p,x,step,(unsigned)(x*37+end));
+     hd_floor_restore_edges(p,begin,end,step,edges);
+     assert(!memcmp(want,got,sizeof want));cases++;
+    }
+ assert(cases==115680u);
+ printf("Aligned floor samples: %u exact guarded visibility intervals\n",cases);
+}
 int main(void){
  verify_short_road_spans();
+ verify_sample_edges();
  unsigned checks=0,windows=0,dither=0,coverage=0;
  for(int negative=0;negative<2;negative++)
   for(int y=80;y<140;y++){

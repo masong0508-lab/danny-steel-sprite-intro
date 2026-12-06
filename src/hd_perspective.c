@@ -458,13 +458,6 @@ static const FloorProjection floor_projection[60]={
  {214,342,113},
  {210,336,110},
 };
-/* Paint the same even sample on both far pixels, without crossing
-   an occluded ray edge. Near samples retain every native column. */
-static inline __attribute__((always_inline)) void floor_store(uint8_t *row,int x,
-                                                 int begin,int end,int step,unsigned ink){
- if(x>=begin)row[x]=(uint8_t)ink;
- if(step==2&&x+1<end)row[x+1]=(uint8_t)ink;
-}
 static HD_CANVAS_CODE __attribute__((noinline)) void floor_render(uint8_t *p,const Story *s,int cx,int cy,
                          int fx,int fy,int rx,int ry,unsigned tick){
 #if !defined(__arm__)
@@ -496,8 +489,10 @@ static HD_CANVAS_CODE __attribute__((noinline)) void floor_render(uint8_t *p,con
   const uint8_t *dither=hd_floor_dither_skip[step-1];
   uint8_t *row=p+y*HD_W;
   for(unsigned span=0;span<visibility.count;span+=2){
-   int begin=visibility.bounds[span],end=visibility.bounds[span+1];
-   int x=begin&~(step-1);
+   int visible_begin=visibility.bounds[span],visible_end=visibility.bounds[span+1];
+   unsigned edges=hd_floor_save_edges(row,visible_begin,visible_end,step);
+   int x=visible_begin&~(step-1);
+   int end=(visible_end+step-1)&~(step-1);
    int q=hd_ground_sample_q(origin,sign,x,unit);
    while(x<end){
     int tv=q>>16,tx=along_x?tv:ft,ty=along_x?ft:tv;
@@ -515,28 +510,27 @@ static HD_CANVAS_CODE __attribute__((noinline)) void floor_render(uint8_t *p,con
       unsigned category=(word>>(cell*2u))&3u;
       /* Road texel color stays constant within a run, except the
          17-pixel dither and the narrow original tile seams. Batch
-         clipped short spans directly and long spans via the aligned
-         painter. Row-invariant seam rejection is above the ray loop.
-         Original even-sample parity is retained at odd ray edges. */
+         short spans directly and long spans via the aligned painter.
+         Row-invariant seam rejection is above the ray loop. Odd
+         visibility edges are restored once after the aligned span. */
       if(runs&&cell){
        int next=runs[x];
-       if(next>end)next=(end+step-1)&~(step-1);
-       int left=x>begin?x:begin,right=next<end?next:end;
-       if(right-left>=2){
+       if(next>end)next=end;
+       if(next-x>=2){
         unsigned ink=category==0u?HD_REFLECT:category==1u?HD_ROAD_LIGHT:HD_ROAD;
-        if(right-left<5)hd_floor_short_span(row,left,right,(uint8_t)ink);
-        else hd_rect(row,left,0,right-left,1,ink);
+        if(next-x<5)hd_floor_short_span(row,x,next,(uint8_t)ink);
+        else hd_rect(row,x,0,next-x,1,ink);
         if(category>=2u){
          int mark=x+dither[x+y];
-         for(;mark<right;mark+=17*step)
-          floor_store(row,mark,left,right,step,HD_ROAD_COOL);
+         for(;mark<next;mark+=17*step)
+          hd_floor_sample_store(row,mark,step,HD_ROAD_COOL);
         }
         q+=signed_unit*(next-x);x=next;
         continue;
        }
       }
       unsigned ink=road_shade_color(v,fixed,x,y,category);
-      floor_store(row,x,begin,end,step,ink);
+      hd_floor_sample_store(row,x,step,ink);
       x+=step;q+=dq;
      }while(x<end&&(q>>16)==tv);
     }else{
@@ -556,12 +550,12 @@ static HD_CANVAS_CODE __attribute__((noinline)) void floor_render(uint8_t *p,con
        ink=((wy+((int)tick*2))&63)<4?HD_GLASS_LIT:light?HD_REFLECT:HD_GLASS;
 #endif
        }else ink=light?HD_LEAF:HD_LEAF_DARK;
-       floor_store(row,x,begin,end,step,ink);
+       hd_floor_sample_store(row,x,step,ink);
        x+=step;q+=dq;
       }while(x<end&&(q>>16)==tv);
      }else if(kind==4u){
       do{
-       floor_store(row,x,begin,end,step,HD_BRICK_DARK);
+       hd_floor_sample_store(row,x,step,HD_BRICK_DARK);
        x+=step;q+=dq;
       }while(x<end&&(q>>16)==tv);
      }else{
@@ -570,12 +564,13 @@ static HD_CANVAS_CODE __attribute__((noinline)) void floor_render(uint8_t *p,con
       const uint8_t *strip=hd_stone_strip(along_x,(unsigned)fixed&255u);
       do{
        unsigned ink=strip[((unsigned)q>>8)&255u];
-       floor_store(row,x,begin,end,step,ink);
+       hd_floor_sample_store(row,x,step,ink);
        x+=step;q+=dq;
       }while(x<end&&(q>>16)==tv);
      }
     }
    }
+   hd_floor_restore_edges(row,visible_begin,visible_end,step,edges);
   }
  }
 }
