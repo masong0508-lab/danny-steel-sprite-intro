@@ -4,6 +4,30 @@
 This is a persistent source-controlled handoff, not a claim that the
 entire game or every cutscene is complete.
 
+## December 6 — return sketch walk (candidate)
+
+Previous source `9218a28c` passed host, GBA build, ARM profiling, rotoscope
+and screenshot workflows. ROM publisher `c754b763`, screenshot publisher
+`2b362006` retain that compiled release. The new source pass starts from
+the screenshot publisher, preserving both published artifacts.
+
+Finishing the first city sketch walk unlocks A RETURN WALK at its original
+trailhead. Follow the river, canal, park and civic signs in reverse using
+the real seeded world, normal pathfinder and new return objective labels.
+Six new authored conversations cover starting, four studies and canceling.
+The route can be restarted or canceled at the original trailhead, and
+clinic appointments and the hike retain priority. The original completion
+and reward are preserved. A return walk grants no new stats or art credit.
+Its session-only next stop uses the high bits of the existing city-tour
+byte; saving, loading and the existing public stage accessor retain the
+original low-bit completion. No save layout, dialogue ID or RAM expansion.
+The replay is deliberately reset on reload.
+
+Landscape regression additions walk the reverse course in four layouts,
+check both native camera views, verify the new captions, confirm identical
+save bytes and unchanged rewards, and check cancel/reload/clinic behavior.
+This new source revision requires its own successful build and capture.
+
 ## December 6 — follow-up day neighborhood continuity (candidate)
 
 Base main `b1537f66`. Build on the alternate workshop rounds without changing

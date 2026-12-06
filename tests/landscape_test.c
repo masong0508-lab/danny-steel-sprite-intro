@@ -229,10 +229,45 @@ static void verify_city_walk(void){
   assert(s.art_steps==1u&&(s.flags&STORY_ART)&&s.spark==3u&&s.work==2u);
   story_city_site_position(0,&x,&y);stand(&s,x,y);
   press(&s,1u);done(&s);assert(story_city_tour_stage(0)==STORY_CITY_TOUR_DONE&&s.art_steps==1u&&s.work==2u);
+  /* A completed original walk unlocks an optional return itinerary.
+     It uses the same real, relocated signs in reverse, never rewrites
+     the completed save byte, and cannot pay the first reward twice. */
+  static const char *const returns[]={"RETURN WALK","CIVIC RETURN","PARK RETURN","CANAL RETURN","RIVER RETURN"};
+  static const char *const lines[]={"","Back among the windows.","Someone moved the seat.","The bridge is the same.","The river looks wider"};
+  uint8_t before[CITY_TOUR_LEN],after[CITY_TOUR_LEN];
+  city_tour_encode(&s,before);
+  assert(!strcmp(story_action_hint(&s),"A END WALK"));
+  press(&s,1u);done(&s);assert(!strcmp(story_action_hint(&s),"A RETURN WALK"));
+  press(&s,1u);done(&s);assert(!strcmp(story_action_hint(&s),"A END WALK"));
+  unsigned art=s.art_steps,spark=s.spark,work=s.work,energy=s.energy;
+  for(unsigned stop=STORY_CITY_STOPS-1u;stop>0u;stop--){
+   story_city_site_position(stop,&x,&y);walk_goal(&s,x,y,returns[stop]);
+   assert(!strcmp(story_action_hint(&s),"A STUDY"));
+   paint(&s,0);paint(&s,1);
+   press(&s,1u);
+   int pages=0;const StoryPage *p=story_pages(&s,&pages);
+   assert(pages==3&&!strcmp(p[0].line1,lines[stop]));
+   done(&s);city_tour_encode(&s,after);
+   assert(!memcmp(before,after,sizeof before));
+   assert(s.art_steps==art&&s.spark==spark&&s.work==work&&s.energy==energy);
+   assert(story_city_tour_stage(0)==STORY_CITY_TOUR_DONE);
+  }
+  int gx,gy;const char *label=0;
+  assert(story_goal(&s,&gx,&gy,&label)&&!strstr(label,"RETURN"));
+  story_city_site_position(0,&x,&y);stand(&s,x,y);
+  assert(!strcmp(story_action_hint(&s),"A RETURN WALK"));
+  press(&s,1u);done(&s);
+  s.life_stage=STORY_LIFE_CLINIC;
+  assert(story_goal(&s,&gx,&gy,&label)&&!strcmp(label,"CLINIC"));
+  s.life_stage=STORY_LIFE_NONE;
+  /* Reload retains the original completion, not the free replay. */
+  story_resume_seeded(&s,0,x,y,0,0,STORY_FULL,0,0,seed);
+  done(&s);assert(city_tour_decode(&s,before));
+  assert(!strcmp(story_action_hint(&s),"A RETURN WALK"));
   Story other;story_new_seeded(&other,1,seed);done(&other);
   assert(story_city_tour_stage(1)==0u&&story_city_tour_stage(0)==STORY_CITY_TOUR_DONE);
  }
- puts("City sketch walk: 960 relocated signs, four complete live routes, cancel/save/resume, medical priority and one-time creative reward");
+ puts("City sketch walk: 960 relocated signs, four first and four reverse live routes, cancel/save/resume, medical priority and one-time creative reward");
 }
 static void verify_terrain_samples(void){
  Story s;story_new(&s,0);done(&s);

@@ -159,7 +159,20 @@ unsigned story_land_level(const Story *s,unsigned patch){
 static uint8_t brush[2][STORY_BRUSH_BYTES];
 static unsigned brush_revision[2],brush_initialized;
 static uint8_t hike_stage[2],city_tour_stage[2];
-unsigned story_city_tour_stage(unsigned slot){return city_tour_stage[slot&1u];}
+/* The low three bits are the existing saved first walk (0..5).
+   The high bits hold the next stop on a reward-free return walk.
+   Saving or loading never serializes the optional return itinerary. */
+unsigned story_city_tour_stage(unsigned slot){return city_tour_stage[slot&1u]&7u;}
+static unsigned city_return_next(const Story *s){
+ return city_tour_stage[s->slot&1u]>>3;
+}
+static void city_return_set(const Story *s,unsigned next){
+ city_tour_stage[s->slot&1u]=(uint8_t)(STORY_CITY_TOUR_DONE|(next<<3));
+}
+static unsigned city_tour_next(const Story *s){
+ unsigned stage=story_city_tour_stage(s->slot);
+ return stage==STORY_CITY_TOUR_DONE?city_return_next(s):stage;
+}
 void story_city_tour_restore(unsigned slot,unsigned stage){
  if(slot<2u&&stage<=STORY_CITY_TOUR_DONE)city_tour_stage[slot]=(uint8_t)stage;
 }
@@ -295,15 +308,15 @@ int story_city_tour_visible(const Story *s){
  return story_free_roam_available(s)&&(s->flags&STORY_ALL)==STORY_ALL;
 }
 static int city_tour_tracking(const Story *s){
- unsigned stage=story_city_tour_stage(s->slot);
- return story_city_tour_visible(s)&&!hike_tracking(s)&&stage>0u&&stage<STORY_CITY_TOUR_DONE;
+ unsigned next=city_tour_next(s);
+ return story_city_tour_visible(s)&&!hike_tracking(s)&&next>0u&&next<STORY_CITY_TOUR_DONE;
 }
 static int city_tour_here(const Story *s){
  if(!story_city_tour_visible(s)||hike_tracking(s)||!story_city_extension(s->x,s->y)||story_rural(s->x,s->y))return -1;
  int x=s->x,y=s->y;story_world_source(&x,&y);
- unsigned stage=story_city_tour_stage(s->slot);
+ unsigned next=city_tour_next(s);
  if(x==city_sites[0][0]&&y==city_sites[0][1])return 0;
- if(stage>0u&&stage<STORY_CITY_TOUR_DONE&&x==city_sites[stage][0]&&y==city_sites[stage][1])return (int)stage;
+ if(next>0u&&next<STORY_CITY_TOUR_DONE&&x==city_sites[next][0]&&y==city_sites[next][1])return (int)next;
  return -1;
 }
 static unsigned brush_x(const Story *s){return ((unsigned)s->x-STORY_CITY_W+1u)/2u;}
@@ -699,8 +712,10 @@ static int story_goal_original(const Story *s, int *x, int *y, const char **labe
     }
     if(city_tour_tracking(s)){
         static const char *const stops[]={"CITY WALK","CIVIC STUDY","PARK STUDY","CANAL STUDY","RIVER STUDY"};
-        unsigned stage=story_city_tour_stage(s->slot);
-        *x=city_sites[stage][0];*y=city_sites[stage][1];*label=stops[stage];return 1;
+        static const char *const returns[]={"RETURN WALK","CIVIC RETURN","PARK RETURN","CANAL RETURN","RIVER RETURN"};
+        unsigned stage=city_tour_next(s);
+        *x=city_sites[stage][0];*y=city_sites[stage][1];
+        *label=city_return_next(s)?returns[stage]:stops[stage];return 1;
     }
     if(show_tracking(s)){show_goal(s,x,y,label);return 1;}
     if(creative_tracking(s)){
@@ -868,7 +883,8 @@ const char *story_goal_reason(const Story *s){
     if(story_relay_tracking(s))return story_relay_hint(s);
     if(opening_job_tracked(s))return "FOLLOW ROUTE / A ENTERS JOB";
     if(hike_tracking(s))return "HIKE / A AT NEXT TRAIL SIGN";
-    if(city_tour_tracking(s))return "SKETCH WALK / A AT NEXT SIGN";
+    if(city_tour_tracking(s))return city_return_next(s)?
+        "RETURN WALK / A AT NEXT SIGN":"SKETCH WALK / A AT NEXT SIGN";
     if(show_tracking(s)){
         switch(story_show_stage(s)){
         case 0:return "ASK MARA ABOUT A SHOW";
@@ -1972,6 +1988,30 @@ SCRIPT(d_tour_stop,
  {"DANNY","I'll put the book away.","The city will be here."});
 SCRIPT(d_tour_done,
  {"DANNY","My studies are complete.","I'll enjoy the view."});
+/* Returning through the same city in reverse has its own four studies
+   and carries no additional credits, work, spark or art progress. */
+SCRIPT(d_return_start,
+ {"DANNY","The first book is full.","Let's walk it backwards."},
+ {"SKETCH WALK","River, canal, park,","then Civic Row."});
+SCRIPT(d_return_river,
+ {"DANNY","The river looks wider","when I start here."},
+ {"DANNY","A boat leaves a line","I could never draw."},
+ {"SKETCH WALK","Next: canal bridge.","Follow the water."});
+SCRIPT(d_return_canal,
+ {"DANNY","The bridge is the same.","The water isn't."},
+ {"DANNY","Keep the broken lines.","That's how it moves."},
+ {"SKETCH WALK","Next: the park.","Take the quieter road."});
+SCRIPT(d_return_park,
+ {"DANNY","Someone moved the seat.","Good spot for the sun."},
+ {"DANNY","I'll draw the shadow,","not the whole tree."},
+ {"SKETCH WALK","Last: Civic Row.","One more page."});
+SCRIPT(d_return_civic,
+ {"DANNY","Back among the windows.","They look familiar now."},
+ {"DANNY","No need for a new prize.","The walk was enough."},
+ {"SKETCH WALK","RETURN WALK COMPLETE.","Go wherever you like."});
+SCRIPT(d_return_cancel,
+ {"DANNY","I'll close the book.","The first walk is safe."},
+ {"SKETCH WALK","Return any time.","Nothing has been lost."});
 SCRIPT(d_mara_master_shared,
  {"MARA", "Your song is here.", "I kept the copy."},
  {"DANNY", "I can still change", "the arrangement."},
@@ -2377,6 +2417,21 @@ const StoryPage *story_pages(const Story *s, int *count) {
                 script=(StoryScript)SEQ(d_followup_recap_jobs);
             break;
         default:break;
+        }
+    }
+    /* All return captions have fixed IDs and a physical sign location.
+       The original first-walk scripts still apply before completion. */
+    if(story_city_tour_stage(s->slot)==STORY_CITY_TOUR_DONE){
+        if(id==D_TOUR_START)script=(StoryScript)SEQ(d_return_start);
+        else if(id==D_TOUR_STOP)script=(StoryScript)SEQ(d_return_cancel);
+        else if(id==D_TOUR_DONE){
+            int x=s->x,y=s->y;story_world_source(&x,&y);
+            static const StoryScript returns[]={
+                SEQ(d_tour_done),SEQ(d_return_civic),SEQ(d_return_park),
+                SEQ(d_return_canal),SEQ(d_return_river)
+            };
+            for(unsigned i=1u;i<STORY_CITY_STOPS;i++)
+                if(x==city_sites[i][0]&&y==city_sites[i][1]){script=returns[i];break;}
         }
     }
     if(id==D_DOCTOR_FIRST && !story_mara_available(s))--script.count;
@@ -3126,8 +3181,8 @@ const char *story_action_hint(const Story *s){
     if(relay_here(s))return relay_needs_work(s)?"A WORKSHOP":story_relay_phase(s)==2u&&s->song_steps<4u?"A RECORD":"A SHELF";
     if(story_brush_mode(s))return story_brush_editable(s)?"A RAISE":"LAND LOCKED";
     int tour=city_tour_here(s);
-    if(tour==0)return city_tour_tracking(s)?"A END WALK":story_city_tour_stage(s->slot)==STORY_CITY_TOUR_DONE?"A STUDIES":"A WALK";
-    if(tour>0)return "A SKETCH";
+    if(tour==0)return city_tour_tracking(s)?"A END WALK":story_city_tour_stage(s->slot)==STORY_CITY_TOUR_DONE?"A RETURN WALK":"A WALK";
+    if(tour>0)return city_return_next(s)?"A STUDY":"A SKETCH";
     unsigned land=story_land_action(s);
     if(land==STORY_LAND_PATCH0||land==STORY_LAND_PATCH1)return "A RAISE";
     if(land==STORY_LAND_SUMMIT)return s->art_steps<STORY_PROJECT_DONE?"A SKETCH":"A VIEW";
@@ -3256,13 +3311,20 @@ static void interact(Story *s) {
     int tour=city_tour_here(s);
     if(tour==0){
         unsigned stage=story_city_tour_stage(s->slot);
-        if(stage==STORY_CITY_TOUR_DONE)talk(s,D_TOUR_DONE);
+        if(stage==STORY_CITY_TOUR_DONE){
+            if(city_return_next(s)){city_return_set(s,0u);talk(s,D_TOUR_STOP);}
+            else {city_return_set(s,STORY_CITY_STOPS-1u);talk(s,D_TOUR_START);}
+        }
         else if(stage){story_city_tour_restore(s->slot,0);s->dirty=1;talk(s,D_TOUR_STOP);}
         else{story_city_tour_restore(s->slot,1);s->dirty=1;talk(s,D_TOUR_START);}
         return;
     }
     if(tour>0){
         unsigned stage=(unsigned)tour;
+        if(city_return_next(s)){
+            city_return_set(s,stage-1u);
+            talk(s,D_TOUR_DONE);return;
+        }
         story_city_tour_restore(s->slot,stage+1u);s->dirty=1;
         /* One finished walk completes one art layer. Intermediate
            studies cannot be farmed by restarting the route. */

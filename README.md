@@ -4,6 +4,17 @@
 
 [Watch Danny turn toward the sun and cut to the three-car street pass](docs/screenshots/profile-to-traffic.mp4) · [Full opening](docs/screenshots/opening.mp4)
 
+## A return walk through the city
+
+After completing the original four-stop sketch walk, return to the
+starting sign and choose **A RETURN WALK**. Explore the river plaza,
+canal, park and Civic Row in reverse with four new studies and fresh
+captions. Follow the normal route indicator, use **A STUDY** at each stop,
+or cancel at the starting sign. The original reward is never repeated.
+The optional return route can be restarted at any time; saving retains
+the completed original tour but not the temporary return itinerary.
+This source candidate is pending integrated build verification.
+
 ## The town remembers Danny's work
 
 On the follow-up day after the first clinic visit, quiet choices at Mara's
