@@ -51,7 +51,7 @@ static void workstation(uint8_t *p,const Story *s,unsigned id){
  progress(p,190,39,s->activity_choice);
  card(p,12,54,216,86);
  if(mode==IN_DIAL){
-  unsigned target=interior_dial_target(id,step);
+  unsigned target=interior_round_dial(s,id,step);
   char prompt[]="SET THE DIAL TO 0";
   prompt[16]=(char)('0'+target);
   label(p,22,65,prompt,HD_LAMP);
@@ -65,24 +65,27 @@ static void workstation(uint8_t *p,const Story *s,unsigned id){
   }
   label(p,22,121,"LEFT/RIGHT THEN A",HD_PAPER);
  }else if(mode==IN_TIMING){
-  unsigned target=interior_timing_target(id,step),pos=interior_timing_position(s);
+  unsigned target=interior_round_timing(s,id,step),pos=interior_timing_position(s);
+  unsigned window=interior_round_window(s);
   label(p,22,65,"STOP THE NEEDLE IN GOLD",HD_LAMP);
   for(unsigned i=0;i<16u;i++){
    int x=24+(int)i*12;
-   unsigned gold=i+1u>=target&&i<=target+1u;
+   unsigned gold=i+window>=target&&i<=target+window;
    hd_rect(p,x,90,10,18,gold?HD_COPPER:HD_STONE_DARK);
    if(i==pos){hd_rect(p,x+3,85,4,28,HD_PAPER);hd_rect(p,x+1,85,8,2,HD_LAMP);}
   }
   label(p,22,121,"A TO STOP / NO TIME LIMIT",HD_PAPER);
  }else{
   static const char *const dirs[]={"RIGHT","DOWN","LEFT","UP"};
-  label(p,22,65,"FOLLOW THE THREE DIRECTIONS",HD_LAMP);
-  for(unsigned i=0;i<3u;i++){
-   int x=22+(int)i*65;
+  unsigned count=interior_round_length(s);
+  int stride=count==4u?49:65,width=stride-6;
+  label(p,22,65,count==4u?"FOLLOW FOUR DIRECTIONS":"FOLLOW THE THREE DIRECTIONS",HD_LAMP);
+  for(unsigned i=0;i<count;i++){
+   int x=22+(int)i*stride;
    unsigned done=i<s->choice;
-   hd_rect(p,x,88,59,23,done?HD_COPPER:HD_STONE_DARK);
-   if(i==s->choice)hd_rect(p,x,88,59,1,HD_LAMP);
-   label(p,x+5,96,dirs[interior_pattern(id,step,i)],done?HD_PAPER:HD_STONE_LIT);
+   hd_rect(p,x,88,width,23,done?HD_COPPER:HD_STONE_DARK);
+   if(i==s->choice)hd_rect(p,x,88,width,1,HD_LAMP);
+   label(p,x+5,96,dirs[interior_round_pattern(s,id,step,i)],done?HD_PAPER:HD_STONE_LIT);
   }
   label(p,22,121,"PRESS THE D-PAD IN ORDER",HD_PAPER);
  }
@@ -92,7 +95,10 @@ static void workstation(uint8_t *p,const Story *s,unsigned id){
   label(p,25,125,"A RETRY   B CANCEL",HD_PAPER);
  }
  hd_rect(p,0,142,240,18,HD_INK);
- label(p,12,147,"B CANCEL / RETURN TO ROOM",HD_STONE_LIT);
+ if(interior_replay_available(s,id)){
+  label(p,12,147,"B CANCEL / SELECT ALT",HD_STONE_LIT);
+  label(p,177,147,interior_alternate(s)?"ALT":"NORMAL",HD_LAMP);
+ }else label(p,12,147,"B CANCEL / RETURN TO ROOM",HD_STONE_LIT);
 }
 void hd_interior_draw(uint8_t *p,const Story *s,unsigned frame){
  (void)frame;
@@ -154,6 +160,8 @@ void hd_interior_draw(uint8_t *p,const Story *s,unsigned frame){
   label(p,18,87,t->intro,HD_PAPER);
   label(p,18,98,t->order,HD_PAPER);
   label(p,18,109,"1-2-3 IN WORKROOM",HD_GOLD);
+  if(id!=10u&&interior_replay_available(s,id))
+   label(p,18,117,"SELECT AT BENCH: ALT ROUND",HD_LAMP);
   if(id==10u)label(p,18,117,story_world_facing(1u)==1u?
       "SPAR ONE TILE SOUTH OF SHED":"SPAR ONE TILE NORTH OF SHED",HD_LAMP);
  }else if(s->page==IN_WRONG){

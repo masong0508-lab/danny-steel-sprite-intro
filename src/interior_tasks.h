@@ -30,11 +30,42 @@ static inline unsigned interior_step(const Story *s){return s->activity_choice<3
 static inline unsigned interior_mode(unsigned id,unsigned step){return interior_tasks[id].mode[step];}
 static inline unsigned interior_dial_target(unsigned id,unsigned step){return interior_tasks[id].value[step]&7u;}
 static inline unsigned interior_timing_target(unsigned id,unsigned step){return 3u+interior_tasks[id].value[step]%10u;}
+/* ALT is transient in the workshop clock; it is never serialized. */
+enum { IN_ALT=0x8000u, IN_CLOCK_MASK=0x7fffu, IN_CLOCK_PERIOD=120u };
+static inline unsigned interior_alternate(const Story *s){return !!(s->cinema_frame&IN_ALT);}
+static inline unsigned interior_replay_available(const Story *s,unsigned id){
+ return id<14u && (s->interior_done&(1u<<id))!=0u;
+}
 static inline unsigned interior_timing_position(const Story *s){
- unsigned p=(s->cinema_frame/4u)%30u;
+ unsigned p=((s->cinema_frame&IN_CLOCK_MASK)/4u)%30u;
  return p<16u?p:30u-p;
 }
 static inline unsigned interior_pattern(unsigned id,unsigned step,unsigned i){
  /* Three authored, deterministic directions per workstation. */
  return (interior_tasks[id].value[step]+id+i*(1u+(step&1u)))&3u;
+}
+
+/* Second set of rounds for all fourteen completed workshops. */
+static inline unsigned interior_round_dial(const Story *s,unsigned id,unsigned step){
+ unsigned target=interior_dial_target(id,step);
+ return interior_alternate(s)?(target+1u+id%7u)&7u:target;
+}
+static inline unsigned interior_round_timing(const Story *s,unsigned id,unsigned step){
+ unsigned target=interior_timing_target(id,step);
+ return interior_alternate(s)?3u+target%10u:target;
+}
+static inline unsigned interior_round_window(const Story *s){return interior_alternate(s)?0u:1u;}
+static inline unsigned interior_round_length(const Story *s){return interior_alternate(s)?4u:3u;}
+static inline unsigned interior_round_pattern(const Story *s,unsigned id,unsigned step,unsigned i){
+ static const uint8_t alternates[14][4]={
+  {0,2,1,3},{3,1,0,2},{1,0,3,2},{2,0,3,1},{0,3,1,2},
+  {2,1,3,0},{3,0,2,1},{1,3,2,0},{0,1,3,2},{2,3,0,1},
+  {1,2,0,3},{3,2,1,0},{0,2,3,1},{2,0,1,3}
+ };
+ return interior_alternate(s)?alternates[id][i&3u]:interior_pattern(id,step,i);
+}
+static inline void interior_advance_clock(Story *s){
+ unsigned phase=(s->cinema_frame&IN_CLOCK_MASK)+1u;
+ if(phase>=IN_CLOCK_PERIOD)phase=0;
+ s->cinema_frame=(uint16_t)((s->cinema_frame&IN_ALT)|phase);
 }

@@ -2672,27 +2672,32 @@ static void interior_tick(Story *s,uint16_t keys,uint16_t pressed){
  if(s->page==IN_GAME){
   unsigned mode=interior_mode(id,step);
   if(pressed&B){s->page=IN_WALK;s->choice=0;s->cinema_frame=0;return;}
+  if((pressed&SELECT)&&interior_replay_available(s,id)){
+   s->cinema_frame=(uint16_t)((s->cinema_frame^IN_ALT)&IN_ALT);
+   s->choice=0;return;
+  }
   if(mode==IN_DIAL){
    if(pressed&(LEFT|UP))s->choice=(uint8_t)((s->choice+7u)&7u);
    else if(pressed&(RIGHT|DOWN))s->choice=(uint8_t)((s->choice+1u)&7u);
    else if(pressed&A){
-    if(s->choice==interior_dial_target(id,step))interior_pass(s,id);
+    if(s->choice==interior_round_dial(s,id,step))interior_pass(s,id);
     else s->page=IN_RETRY;
    }
   }else if(mode==IN_TIMING){
    if(pressed&A){
-    int v=(int)interior_timing_position(s)-(int)interior_timing_target(id,step);
-    if(v>=-1&&v<=1)interior_pass(s,id);
+    int v=(int)interior_timing_position(s)-(int)interior_round_timing(s,id,step);
+    int window=(int)interior_round_window(s);
+    if(v>=-window&&v<=window)interior_pass(s,id);
     else s->page=IN_RETRY;
-   }else ++s->cinema_frame;
+   }else interior_advance_clock(s);
   }else{
    static const uint16_t dir_keys[4]={RIGHT,DOWN,LEFT,UP};
    unsigned d=4u;
    for(unsigned i=0;i<4u;i++)if(pressed&dir_keys[i]){d=i;break;}
    if(d<4u){
     if((pressed&(RIGHT|DOWN|LEFT|UP))!=dir_keys[d]||
-       d!=interior_pattern(id,step,s->choice))s->page=IN_RETRY;
-    else if(++s->choice>=3u)interior_pass(s,id);
+       d!=interior_round_pattern(s,id,step,s->choice))s->page=IN_RETRY;
+    else if(++s->choice>=interior_round_length(s))interior_pass(s,id);
    }
   }
   return;
@@ -2700,8 +2705,9 @@ static void interior_tick(Story *s,uint16_t keys,uint16_t pressed){
  if(s->page!=IN_WALK){
   if(pressed&B){s->page=IN_WALK;s->choice=0;s->cinema_frame=0;}
   else if(pressed&A){
+   unsigned variant=s->page==IN_RETRY?(s->cinema_frame&IN_ALT):0u;
    s->page=s->page==IN_RETRY?IN_GAME:IN_WALK;
-   s->choice=0;s->cinema_frame=0;
+   s->choice=0;s->cinema_frame=(uint16_t)variant;
   }
   return;
  }

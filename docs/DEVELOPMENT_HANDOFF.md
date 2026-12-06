@@ -4,6 +4,25 @@
 This is a persistent source-controlled handoff, not a claim that the
 entire game or every cutscene is complete.
 
+## December 6 — alternate workshop rounds (candidate)
+
+Base main `1d87e3f8`. Preserve the Park Coach work and captured opening.
+After finishing any one of the fourteen workshops, reenter and press SELECT
+at an active station to toggle its optional alternate round. This adds 42
+alternate challenges: shifted dial values, a single-cell timing target and
+four authored direction inputs. Standard rounds remain the default; a retry
+keeps the selected variant and cancellation resets it. Selection is transient
+in the existing workshop timing field and is never serialized. The renderer
+marks alternate rounds and shows the four input cards or narrower timing band.
+No new assets, save fields, campaign requirements or additional job rewards.
+
+The expanded interior host test exercises all fourteen replays, wrong
+inputs, retry, timing wrap, normal/alternate toggling and reward preservation.
+The existing source-only build and all normal regression gates still apply.
+New CI and an actual cartridge replay measurement remain required before
+publishing a new verified ROM; do not claim a new FPS or release from this
+candidate.
+
 ## December 6 — three optional Park Coach lessons (candidate)
 
 Starting from verified publisher `66d49361` and main documentation

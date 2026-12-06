@@ -12,6 +12,12 @@ press **A WORKSHOP** at the door. Walk to the back room and use the numbered
 stations to clean the mascot suit, fold it, and sign out. Finishing pays two
 work points and saves. The compass picks up Danny's previous objective.
 
+After completing a workshop, revisit it and press **SELECT** at an active
+workbench to toggle a harder optional round. Each workshop has three alternate
+challenges (42 total): a shifted dial target, precise timing and a four-input
+direction pattern. Retry retains the alternate round, and no replay pays an
+extra reward. These changes are source candidates until CI passes.
+
 All fourteen workshops are open during ordinary exploration from the first
 evening. Choose another job with the D-pad on the board, or open it anywhere
 with **START → SELECT**. You can also enter an untracked room at its door with

@@ -58,6 +58,10 @@ static void run_task(Story *s,unsigned id,int retries){
   assert(s->page==IN_GAME&&s->activity_choice==step);
   render(s);
   if(retries){
+   if(!interior_replay_available(s,id)){
+    in_press(s,IN_SELECT);
+    assert(!interior_alternate(s)&&s->page==IN_GAME);
+   }
    in_press(s,IN_B);assert(s->page==IN_WALK&&s->activity_choice==step);
    in_press(s,IN_A);assert(s->page==IN_GAME);
    unsigned mode=interior_mode(id,step);
@@ -74,6 +78,58 @@ static void run_task(Story *s,unsigned id,int retries){
  assert(s->interior_done&(1u<<id));
  in_seek(s,'<');in_press(s,IN_A);assert(s->interior_room==0u);
  in_seek(s,'D');in_press(s,IN_A);assert(!s->activity&&s->x==ox&&s->y==oy);
+}
+/* Exercise every alternate round through controller input, including
+   toggles, retries, exact timing and preservation of existing rewards. */
+static void run_alternate_task(Story *s,unsigned id){
+ unsigned energy=s->energy,bond=s->bond,spark=s->spark,work=s->work;
+ uint16_t done=s->interior_done;
+ in_open(s,id);in_seek(s,'>');in_press(s,IN_A);
+ for(unsigned step=0;step<3u;step++){
+  in_seek(s,(char)('1'+step));in_press(s,IN_A);
+  assert(s->page==IN_GAME&&!interior_alternate(s));
+  in_press(s,IN_SELECT);assert(interior_alternate(s)&&s->choice==0);
+  in_press(s,IN_SELECT);assert(!interior_alternate(s));
+  in_press(s,IN_SELECT);assert(interior_alternate(s));render(s);
+  unsigned mode=interior_mode(id,step);
+  if(mode==IN_DIAL){
+   assert(interior_round_dial(s,id,step)!=interior_dial_target(id,step));
+   if(s->choice==interior_round_dial(s,id,step))in_press(s,IN_RIGHT);
+   in_press(s,IN_A);
+  }else if(mode==IN_TIMING){
+   unsigned target=interior_round_timing(s,id,step);
+   assert(target!=interior_timing_target(id,step)&&interior_round_window(s)==0u);
+   for(unsigned i=0;i<124u&&interior_timing_position(s)!=target-1u;i++)story_tick(s,0);
+   assert(interior_timing_position(s)==target-1u);
+   story_tick(s,IN_A);story_tick(s,0);
+  }else{
+   assert(interior_round_length(s)==4u);
+   in_press(s,in_keys[(interior_round_pattern(s,id,step,0)+1u)&3u]);
+  }
+  assert(s->page==IN_RETRY&&s->activity_choice==step&&interior_alternate(s));
+  render(s);in_press(s,IN_A);
+  assert(s->page==IN_GAME&&interior_alternate(s)&&s->choice==0);
+  if(mode==IN_DIAL){
+   for(unsigned i=0;i<8u&&s->choice!=interior_round_dial(s,id,step);i++)in_press(s,IN_RIGHT);
+   in_press(s,IN_A);
+  }else if(mode==IN_TIMING){
+   for(unsigned i=0;i<360u;i++)story_tick(s,0);
+   assert(interior_alternate(s)&&s->page==IN_GAME);
+   for(unsigned i=0;i<124u&&interior_timing_position(s)!=interior_round_timing(s,id,step);i++)story_tick(s,0);
+   assert(interior_timing_position(s)==interior_round_timing(s,id,step));
+   story_tick(s,IN_A);story_tick(s,0);
+  }else{
+   for(unsigned i=0;i<4u;i++){
+    in_press(s,in_keys[interior_round_pattern(s,id,step,i)]);
+    if(i<3u)assert(s->page==IN_GAME&&s->choice==i+1u);
+   }
+  }
+  assert(s->page==IN_RESULT&&s->activity_choice==step+1u&&!interior_alternate(s));
+  render(s);in_press(s,IN_A);
+ }
+ assert(s->interior_done==done&&s->energy==energy&&s->bond==bond&&s->spark==spark&&s->work==work);
+ in_seek(s,'<');in_press(s,IN_A);in_seek(s,'D');in_press(s,IN_A);
+ assert(!s->activity);
 }
 static void verify_slot_compatibility(void){
     /* Existing v5 saves and adjacent live extensions share the device. */
@@ -130,6 +186,7 @@ int main(void){
  assert(s.interior_done==STORY_NEIGHBORHOOD_MASK);
  unsigned energy=s.energy,bond=s.bond,spark=s.spark,work=s.work;
  run_task(&s,0,0);run_task(&s,1,0);run_task(&s,3,0);
+ for(unsigned id=0;id<14u;id++)run_alternate_task(&s,id);
  assert(s.energy==energy&&s.bond==bond&&s.spark==spark&&s.work==work);
  assert(s.flags==STORY_ALL&&s.life_stage==STORY_LIFE_NONE);
  /* A completed workshop can change later dialogue without replacing the
@@ -154,6 +211,6 @@ int main(void){
  for(unsigned i=0;i<30u;i++)story_tick(&s,0);
  assert(s.activity!=STORY_ACT_INTERIOR&&s.life_stage==STORY_LIFE_CLINIC&&s.x==ox&&s.y==oy);
  assert(s.interior_done==STORY_NEIGHBORHOOD_MASK);
- puts("14 buildings, 28 traversed rooms, 42 playable rounds, 42 ROM art hashes, retries, replays, save and interruption OK");
+ puts("14 buildings, 28 traversed rooms, 42 original + 42 alternate rounds, 42 ROM art hashes, retries, replays, save and interruption OK");
  return 0;
 }
