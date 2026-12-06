@@ -1,5 +1,5 @@
-Source commit: 8ee12bb9954df07db0ec9b081ad92d12ab40e105
-mGBA 0.10.2, ROM CRC32 c30424e7, ELF CRC32 27322585, 26485004 matching load bytes, 59.727500570 Hz
+Source commit: c89b3031a3190eafe027b4ebed8f214f7050ac48
+mGBA 0.10.2, ROM CRC32 78980c69, ELF CRC32 24e94363, 26488136 matching load bytes, 59.727500570 Hz
 relay-guide: video 3799, day 1:0, scene 0, page 0, flags 07
 relay-01-copy-menu: video 4096, day 1:0, scene 19, page 0, flags 07
 relay-01-copy-scene: video 4123, day 1:0, scene 19, page 0, flags 07

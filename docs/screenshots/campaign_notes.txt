@@ -1,5 +1,5 @@
-Source commit: 8ee12bb9954df07db0ec9b081ad92d12ab40e105
-mGBA 0.10.2, ROM CRC32 c30424e7, ELF CRC32 27322585, 26485004 matching load bytes, 59.727500570 Hz
+Source commit: c89b3031a3190eafe027b4ebed8f214f7050ac48
+mGBA 0.10.2, ROM CRC32 78980c69, ELF CRC32 24e94363, 26488136 matching load bytes, 59.727500570 Hz
 first-person-turn: video 2288, day 1:0, scene 0, page 0, flags 00
 stamp-00: video 3293, day 1:0, scene 3, page 2, flags 03
 stamp-01: video 3299, day 1:0, scene 3, page 2, flags 03
@@ -39,5 +39,5 @@ consultation-3: video 34115, day 3:590, scene 16, page 3, flags a7
 consultation-4: video 34142, day 3:618, scene 16, page 4, flags a7
 reflection-menu: video 34547, day 3:1023, scene 4, page 0, flags a7
 ordinary-cafe: video 34655, day 3:1130, scene 4, page 0, flags a7
-reflection: video 34763, day 3:1239, scene 4, page 0, flags a7
+reflection: video 34817, day 3:1293, scene 4, page 0, flags a7
 PASS TAKE NOTES, 86 walked tiles, world 89, zero dropped input and emulator errors

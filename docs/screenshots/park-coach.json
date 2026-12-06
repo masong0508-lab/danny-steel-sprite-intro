@@ -1,9 +1,9 @@
 {
-  "source_commit": "8ee12bb9954df07db0ec9b081ad92d12ab40e105",
-  "rom_sha256": "913c5b63711db6f46344ef6a3c1812fe4807ec3602176ed748e19986910206bc",
-  "elf_sha256": "6a274af42185c6d76a27382958117def4814208a3613bce52e90359a5df81aac",
+  "source_commit": "c89b3031a3190eafe027b4ebed8f214f7050ac48",
+  "rom_sha256": "4aa2435720ccb15dd81316f0c2cc6c9cad0dcee17227e4435b6f379c5c46d5de",
+  "elf_sha256": "204d4a0603c7f327f6df875ed01b33baaf05c03c8dfa59a912208a185a9bef86",
   "emulator": "mGBA 0.10.2",
-  "verified_elf_rom_bytes": 26485004,
+  "verified_elf_rom_bytes": 26488136,
   "native_size": [
     240,
     160
@@ -15,8 +15,8 @@
   "audio_samples_per_channel": 1170117,
   "audio_sample_rate_hz": 48000,
   "film": "park-coach.mp4",
-  "film_sha256": "ec98aaf4a410cf31bcc8fdfbeac65c0ea3cc7a53d936ae5fad2df46fcf6fd199",
-  "cadence_log_sha256": "19966f96c28139d62235c6cbdf677d7b7db00db950a522aa4ea20efe82a59466",
+  "film_sha256": "7e213e9398ab48816d099ca69dc6e058a20393f6bd49b521037e436d111fc8ba",
+  "cadence_log_sha256": "212ec8cb9cde44e21dab1615d3889d3938183470cacc1ce3ee311131a5a6024e",
   "capture_inputs_sha256": "bfbc833741b2164e0fe97b28c79a98bc8572a7ff44a0b3df556190a02dfe798a",
   "frame_observations_sha256": "f1bb94ef3c859fba1bd9d70b9b630ff58406941fa3195279559cda2333bc6a47",
   "first_emulator_frame": 3089,

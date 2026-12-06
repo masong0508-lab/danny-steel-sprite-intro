@@ -8,9 +8,9 @@
     "visible_linked_kick": 260
   },
   "after": {
-    "source_commit": "8ee12bb9954df07db0ec9b081ad92d12ab40e105",
-    "rom_sha256": "913c5b63711db6f46344ef6a3c1812fe4807ec3602176ed748e19986910206bc",
-    "film_sha256": "d3e06baa73b4aa65ae433f39efe5955d6485e85b8f48b3f6db8f2daaefa47f68",
+    "source_commit": "c89b3031a3190eafe027b4ebed8f214f7050ac48",
+    "rom_sha256": "4aa2435720ccb15dd81316f0c2cc6c9cad0dcee17227e4435b6f379c5c46d5de",
+    "film_sha256": "f9cb2e165b7aa6f53854b118cbb9f0500bc9cb37c99d8d30db1487a8cf4a4873",
     "emulator": "mGBA 0.10.2",
     "first_source_frame": 181,
     "visible_linked_kick": 261
