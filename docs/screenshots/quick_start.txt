@@ -1,7 +1,7 @@
-Source commit: c209ee513d1dd59960a76e2b0f9c2379ba3553cc
-mGBA 0.10.2, ROM CRC32 ec5d41f9, ELF CRC32 070aa0ad, 26488216 matching load bytes, 59.727500570 Hz
+Source commit: 1b55ffc486fae708a00e14142be49fd88aebe58a
+mGBA 0.10.2, ROM CRC32 704c2c48, ELF CRC32 38f2dd09, 26526440 matching load bytes, 59.727500570 Hz
 quick-approach: video 2369, day 1:0, scene 0, page 0, flags 00
-quick-start: video 2414, day 1:0, scene 0, page 0, flags 00
+quick-start: video 2416, day 1:0, scene 0, page 0, flags 00
 quick-stance: video 2454, day 1:0, scene 0, page 0, flags 00
 quick-deflect: video 2490, day 1:0, scene 0, page 104, flags 00
 quick-link: video 2522, day 1:0, scene 0, page 88, flags 00
@@ -9,4 +9,4 @@ quick-round-two: video 2552, day 1:0, scene 0, page 88, flags 00
 quick-finish: video 2612, day 1:0, scene 0, page 88, flags 00
 quick-result: video 2648, day 1:0, scene 0, page 0, flags 00
 quick-conversation: video 2710, day 1:0, scene 9, page 0, flags 00
-PASS street quick-start, Badge Lord world 32 at 17,8: one A entered active control with entry latency 1 VBlank intervals; live CARE stance, sidestep, guarded jab, two rounds, linked kick, winning impact observed for 8 frames, no tactics interruption, dropped inputs or emulator errors
+PASS street quick-start, Badge Lord world 32 at 17,8: one A entered active control with entry latency 3 VBlank intervals; live CARE stance, sidestep, guarded jab, two rounds, linked kick, winning impact observed for 8 frames, no tactics interruption, dropped inputs or emulator errors

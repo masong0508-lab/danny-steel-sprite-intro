@@ -1,5 +1,5 @@
-Source commit: c209ee513d1dd59960a76e2b0f9c2379ba3553cc
-mGBA 0.10.2, ROM CRC32 ec5d41f9, ELF CRC32 070aa0ad, 26488216 matching load bytes, 59.727500570 Hz
+Source commit: 1b55ffc486fae708a00e14142be49fd88aebe58a
+mGBA 0.10.2, ROM CRC32 704c2c48, ELF CRC32 38f2dd09, 26526440 matching load bytes, 59.727500570 Hz
 first-person-turn: video 2261, day 1:0, scene 0, page 0, flags 00
 stamp-00: video 3320, day 1:0, scene 3, page 2, flags 03
 stamp-01: video 3326, day 1:0, scene 3, page 2, flags 03
@@ -23,21 +23,21 @@ stamp-18: video 3428, day 1:0, scene 3, page 2, flags 03
 board: video 4379, day 1:0, scene 5, page 0, flags 07
 day-two: video 18821, day 2:41, scene 13, page 0, flags 07
 first-clinic: video 19037, day 2:257, scene 14, page 0, flags 07
-cafe-offer: video 19550, day 2:769, scene 4, page 0, flags 07
-plan-choice: video 19685, day 2:905, scene 4, page 0, flags 07
-agreement: video 19712, day 2:932, scene 4, page 0, flags 27
-roof-menu: video 20117, day 2:1337, scene 8, page 0, flags 27
+cafe-offer: video 19550, day 2:770, scene 4, page 0, flags 07
+plan-choice: video 19685, day 2:904, scene 4, page 0, flags 07
+agreement: video 19712, day 2:931, scene 4, page 0, flags 27
+roof-menu: video 20117, day 2:1336, scene 8, page 0, flags 27
 roof-question: video 20171, day 2:1391, scene 8, page 1, flags 27
 return-menu: video 20393, day 2:1446, scene 0, page 0, flags a7
-resumed-slot: video 20774, day 2:1620, scene 0, page 0, flags a7
-day-three: video 33620, day 3:68, scene 13, page 1, flags a7
+resumed-slot: video 20774, day 2:1623, scene 0, page 0, flags a7
+day-three: video 33620, day 3:69, scene 13, page 1, flags a7
 clinic-steps: video 33809, day 3:257, scene 15, page 0, flags a7
-consultation-0: video 34061, day 3:509, scene 16, page 0, flags a7
-consultation-1: video 34088, day 3:536, scene 16, page 1, flags a7
-consultation-2: video 34115, day 3:561, scene 16, page 2, flags a7
-consultation-3: video 34142, day 3:589, scene 16, page 3, flags a7
-consultation-4: video 34169, day 3:617, scene 16, page 4, flags a7
+consultation-0: video 34061, day 3:510, scene 16, page 0, flags a7
+consultation-1: video 34088, day 3:537, scene 16, page 1, flags a7
+consultation-2: video 34115, day 3:562, scene 16, page 2, flags a7
+consultation-3: video 34142, day 3:590, scene 16, page 3, flags a7
+consultation-4: video 34169, day 3:618, scene 16, page 4, flags a7
 reflection-menu: video 34574, day 3:1022, scene 4, page 0, flags a7
-ordinary-cafe: video 34682, day 3:1130, scene 4, page 0, flags a7
-reflection: video 34844, day 3:1292, scene 4, page 0, flags a7
+ordinary-cafe: video 34682, day 3:1131, scene 4, page 0, flags a7
+reflection: video 34844, day 3:1293, scene 4, page 0, flags a7
 PASS TAKE NOTES, 88 walked tiles, world 32, zero dropped input and emulator errors
