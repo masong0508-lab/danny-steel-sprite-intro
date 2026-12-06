@@ -4,6 +4,14 @@
 
 [Watch Danny turn toward the sun and cut to the three-car street pass](docs/screenshots/profile-to-traffic.mp4) · [Full opening](docs/screenshots/opening.mp4)
 
+## Café cutscene motion
+
+The café pavement now has two independently walking commuters in separate
+depth lanes. Their footfalls follow actual pixel travel: planted shoes,
+swing-foot lift, articulated knees and subtle body motion. Both exit the
+frame before looping and remain behind the actors. This native art update
+is pending integrated verification.
+
 ## Lakeside expedition
 
 Complete the original ridge hike, then return to the trailhead and choose

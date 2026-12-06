@@ -693,8 +693,9 @@ void hd_cinema_draw(uint8_t *p,const Story *s,unsigned t){
     hd_city_painting(p,178,39,41,26,s->art_steps,
                      !!(s->project_style&STORY_STYLE_ART_WARM),0u);
    }
-   /* Background commuter crosses the full pavement before the actors. */
-   hd_cinema_passer_draw(p,t);
+   /* Two individually dressed commuters cross separate depth lanes
+      before the table and principal actors are composed. */
+   hd_cinema_crowd_draw(p,t);
    table(p,121,110,t);
    int danny=ease(78,91,t,11,60);
    int mara=ease(178,164,t,18,63);

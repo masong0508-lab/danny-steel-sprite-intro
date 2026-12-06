@@ -4,6 +4,21 @@
 This is a persistent source-controlled handoff, not a claim that the
 entire game or every cutscene is complete.
 
+## December 6 — café pavement animation (candidate)
+
+Refine the actual native café cutscene. The old pedestrian now has
+distance-linked, alternating planted shoes, bent knees, a small swing-foot
+lift and torso bob. Add an independently timed, scarf-wearing commuter
+moving the other direction in a farther depth lane. Both loop entirely
+offscreen, paint behind the main actors and table, and use the same palette
+and framebuffer. No new art bank, persistent memory or scene clock changes.
+
+The street-motion regression checks both directions across 1060 gait
+transitions, planted shoe coordinates, all offscreen wraps, 530 crowd
+frames and palette/buffer guards. The old bus and passer tests remain.
+New integrated rendering and cartridge timing are pending; no new FPS
+claim or verified ROM is made from this commit.
+
 ## December 6 — lakeside expedition (candidate)
 
 After completing the first ridge hike, A LAKE WALK at the original
