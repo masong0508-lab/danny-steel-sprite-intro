@@ -415,6 +415,10 @@ int story_goal(const Story *s, int *x, int *y, const char **label);
    steps is the remaining movement count; queries never change save data. */
 int story_route(const Story *s, int *direction, int *steps);
 const char *story_goal_reason(const Story *s);
+/* Checkpoints in visitation order, with the reversed city itinerary. */
+enum { STORY_EXP_NONE, STORY_EXP_RIDGE, STORY_EXP_CITY, STORY_EXP_RETURN, STORY_EXP_LAKE };
+unsigned story_expedition_progress(const Story *s,unsigned *visited,unsigned *total);
+int story_expedition_point(unsigned expedition,unsigned index,int *x,int *y);
 /* CORE, EXTRA, DAY, CARE, SAVE, HOPE, LAST or BUS; pure HUD tag. */
 const char *story_goal_kind(const Story *s);
 /* Exactly the same adjacent target priority as pressing A. */

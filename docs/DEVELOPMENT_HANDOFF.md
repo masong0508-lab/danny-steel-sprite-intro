@@ -4,6 +4,19 @@
 This is a persistent source-controlled handoff, not a claim that the
 entire game or every cutscene is complete.
 
+## December 6 — expedition field guide (candidate)
+
+The ridge hike, original sketch walk, reverse city walk and lake expedition
+now expose live checkpoint counts and a segmented progress bar on the native
+guide, with chalk visited markers, gold target and copper future stops.
+The legacy guide displays the same count. A stops an optional replay from
+the guide summary without clearing the original completion. First-time
+routes retain their existing cancellation behavior. Urgent objectives
+override the itinerary. The first-person HUD reserves separate text lanes
+for longer objective names and directional cues. No added saved fields
+or frame buffers. Landscape regressions cover real goals, waypoint colors,
+pure queries, replay cancellation and unchanged saves. Integrated tests pending.
+
 ## December 6 — whole-phrase studio editing (candidate)
 
 On basic and advanced NOTES pages, hold a D-pad direction and tap SELECT.

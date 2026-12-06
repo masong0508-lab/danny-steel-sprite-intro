@@ -5,6 +5,7 @@
 #include "hd_canvas.h"
 #include "hd_land_ray_table.h"
 #include "hd_landscape.h"
+#include "hd_guide_map.h"
 #include <assert.h>
 #include <stdio.h>
 #include <string.h>
@@ -37,6 +38,30 @@ static void walk_goal(Story *s,int x,int y,const char *name){
   press(s,key[dir]);assert(story_route(s,&dir,&steps)&&steps==before-1);
  }
  assert(s->x==x&&s->y==y);
+}
+static void verify_expedition(const Story *s,unsigned expected,unsigned done,unsigned total){
+ unsigned visited=99,count=99;
+ Story before=*s;
+ assert(story_expedition_progress(s,&visited,&count)==expected);
+ assert(visited==done&&count==total&&!memcmp(&before,s,sizeof before));
+ if(!total)return;
+ int gx,gy;const char *goal;
+ assert(story_goal(s,&gx,&gy,&goal));
+ int x,y;
+ assert(story_expedition_point(expected,done,&x,&y)&&x==gx&&y==gy);
+ assert(!story_expedition_point(expected,total,&x,&y));
+ memset(&frame,0xA5,sizeof frame);
+ memset(frame.p,HD_ROAD,sizeof frame.p);
+ hd_guide_map(frame.p,s,144,50);
+ for(unsigned i=0;i<32u;i++)assert(frame.before[i]==0xA5&&frame.after[i]==0xA5);
+ for(unsigned i=0;i<total;i++){
+  assert(story_expedition_point(expected,i,&x,&y)&&!story_solid(x,y));
+  unsigned ink=frame.p[(50+y)*HD_W+144+x];
+  if(x==s->x&&y==s->y)assert(ink==HD_PAPER);
+  else if(i==done)assert(ink==HD_GOLD);
+  else assert(ink==(i<done?HD_CHALK:HD_COPPER)||ink==HD_LEAF_LIT);
+ }
+ assert(!memcmp(&before,s,sizeof before));
 }
 static const unsigned konami[]={64u,64u,128u,128u,32u,16u,32u,16u,2u,1u,8u};
 static void unlock_world(Story *s){
@@ -167,6 +192,7 @@ static void verify_hike(void){
  Story s;story_new(&s,0);done(&s);
  stand(&s,42,7);
  press(&s,1u);done(&s);assert(story_hike_stage(0)==1u);
+ verify_expedition(&s,STORY_EXP_RIDGE,0,3);
  walk_goal(&s,49,6,"MEADOW PATH");
  press(&s,1u);done(&s);assert(story_hike_stage(0)==2u);
  uint8_t saved[BRUSH_EXT_LEN];brush_save_encode(&s,saved);
@@ -204,6 +230,7 @@ static void verify_hike(void){
    press(&s,1u);done(&s);
    stand(&s,42,7);
   }
+  verify_expedition(&s,STORY_EXP_LAKE,stop-1u,STORY_LAKE_STOPS);
   walk_goal(&s,x,y,labels[stop-1u]);
   assert(story_land_action(&s)==STORY_LAND_LAKE_MARK);
   assert(!strcmp(story_action_hint(&s),"A OBSERVE"));
@@ -253,6 +280,7 @@ static void verify_city_walk(void){
   press(&s,1u);done(&s);assert(story_city_tour_stage(0)==0u);
   press(&s,1u);done(&s);assert(story_city_tour_stage(0)==1u);
   for(unsigned stage=1;stage<STORY_CITY_TOUR_DONE;stage++){
+   verify_expedition(&s,STORY_EXP_CITY,stage-1u,4u);
    story_city_site_position(stage,&x,&y);walk_goal(&s,x,y,labels[stage]);
    assert(!strcmp(story_action_hint(&s),"A SKETCH"));
    paint(&s,0);paint(&s,1);
@@ -288,6 +316,7 @@ static void verify_city_walk(void){
   press(&s,1u);done(&s);assert(!strcmp(story_action_hint(&s),"A END WALK"));
   unsigned art=s.art_steps,spark=s.spark,work=s.work,energy=s.energy;
   for(unsigned stop=STORY_CITY_STOPS-1u;stop>0u;stop--){
+   verify_expedition(&s,STORY_EXP_RETURN,4u-stop,4u);
    story_city_site_position(stop,&x,&y);walk_goal(&s,x,y,returns[stop]);
    assert(!strcmp(story_action_hint(&s),"A STUDY"));
    paint(&s,0);paint(&s,1);
@@ -306,7 +335,12 @@ static void verify_city_walk(void){
   press(&s,1u);done(&s);
   s.life_stage=STORY_LIFE_CLINIC;
   assert(story_goal(&s,&gx,&gy,&label)&&!strcmp(label,"CLINIC"));
+  verify_expedition(&s,STORY_EXP_NONE,0,0);
   s.life_stage=STORY_LIFE_NONE;
+  press(&s,8u);press(&s,512u);assert(s.choice&STORY_FIELD_GUIDE_ACTIVE);
+  press(&s,1u);verify_expedition(&s,STORY_EXP_NONE,0,0);
+  city_tour_encode(&s,after);assert(!memcmp(before,after,sizeof before));
+  press(&s,8u);assert(!s.paused);
   /* Reload retains the original completion, not the free replay. */
   story_resume_seeded(&s,0,x,y,0,0,STORY_FULL,0,0,seed);
   done(&s);assert(city_tour_decode(&s,before));

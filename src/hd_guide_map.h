@@ -26,11 +26,19 @@ static inline void hd_guide_map(uint8_t *p,const Story *s,int x,int y){
   if((px!=s->x||py!=s->y)&&(!has||px!=gx||py!=gy))
    hd_pixel(p,x+px,y+py,HD_COPPER);
  }
+ unsigned done=0,total=0,kind=story_expedition_progress(s,&done,&total);
+ for(unsigned i=0;i<total;i++){
+  int px,py;
+  if(story_expedition_point(kind,i,&px,&py)&&
+     (px!=s->x||py!=s->y)&&(!has||px!=gx||py!=gy))
+   hd_pixel(p,x+px,y+py,i<done?HD_CHALK:HD_COPPER);
+ }
  /* Only a genuine reachable next step is highlighted. */
  int dir=-1,steps=-1;
  static const int dx[]={1,0,-1,0},dy[]={0,1,0,-1};
  if(story_route(s,&dir,&steps)&&steps>0&&dir>=0&&dir<4){
   int nx=(int)s->x+dx[dir],ny=(int)s->y+dy[dir];
-  if(!story_solid(nx,ny))hd_rect(p,x+nx,y+ny,1,1,HD_LEAF_LIT);
+  if(!story_solid(nx,ny)&&(!has||nx!=gx||ny!=gy))
+   hd_rect(p,x+nx,y+ny,1,1,HD_LEAF_LIT);
  }
 }

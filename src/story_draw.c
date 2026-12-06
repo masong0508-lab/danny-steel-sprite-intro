@@ -454,11 +454,18 @@ static void field_guide_120(uint8_t *p,const Story *s){
         }else text(p,7,34,"NO WALKABLE ROUTE",18,24);
         text(p,7,43,story_goal_reason(s),20,27);
     }else text(p,7,43,"EXPLORE / CREATE / REST",20,27);
+    unsigned visited=0,total=0,exp=story_expedition_progress(s,&visited,&total);
+    if(exp){
+        char progress[]="STOPS 0/0";
+        progress[6]=(char)('0'+visited);progress[8]=(char)('0'+total);
+        text(p,58,34,progress,18,13);
+    }
     box(p,7,53,106,1,3);
     text(p,7,57,story_action_hint(s),20,16);
     text(p,57,57,story_risk_available(s)?"B RISK":
          story_spar_here(s)?"B SPAR RING":story_job_board_here(s)?"B JOB BOARD":story_workshop_at(s)>=0?"B WORKSHOP":"B NOT HERE",18,15);
-    text(p,7,65,story_neighborhood_revisit(s)>=0?"A ACT L VIEW R REVISIT":"A ACT  L VIEW  R NOTES",20,27);
+    text(p,7,65,(exp==STORY_EXP_RETURN||exp==STORY_EXP_LAKE)?"A STOP REPLAY":
+         story_neighborhood_revisit(s)>=0?"A ACT L VIEW R REVISIT":"A ACT  L VIEW  R NOTES",20,27);
     text(p,7,73,"LEFT RIGHT PAGE B BACK",18,26);
 }
 static void consequence_board(uint8_t *p,const Story *s){

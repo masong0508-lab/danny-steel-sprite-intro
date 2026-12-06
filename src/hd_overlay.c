@@ -66,10 +66,18 @@ static void field_guide(uint8_t *p,const Story *s){
     hd_text(p,22,86,steps?count:"A TO INTERACT",HD_PAPER,1,0);
    }else hd_text(p,22,75,"NO SAFE ROUTE",HD_RED,1,0);
   }
+  unsigned done=0,total=0,exp=story_expedition_progress(s,&done,&total);
+  if(exp){
+   char progress[]="STOPS 0/0";progress[6]=(char)('0'+done);progress[8]=(char)('0'+total);
+   hd_text(p,144,84,progress,HD_PAPER,1,0);
+   for(unsigned i=0;i<total;i++)
+    hd_rect(p,144+(int)i*13,94,10,3,i<done?HD_CHALK:i==done?HD_GOLD:HD_STONE_DARK);
+  }
   hd_text(p,22,98,story_action_hint(s),HD_LAMP,1,0);
   hd_text(p,22,111,has?story_goal_reason(s):"EXPLORE AND CREATE",HD_PAPER,1,0);
-  hd_text(p,22,125,"WHITE YOU / GOLD GOAL",HD_STONE_LIT,1,0);
-  hd_text(p,22,135,"GREEN NEXT STEP / R CHECKS",HD_STONE_LIT,1,0);
+  hd_text(p,22,125,exp?"CHALK VISITED / COPPER LATER":"WHITE YOU / GOLD GOAL",HD_STONE_LIT,1,0);
+  hd_text(p,22,135,(exp==STORY_EXP_RETURN||exp==STORY_EXP_LAKE)?
+    "A STOP REPLAY / R CHECKS":"GREEN NEXT STEP / R CHECKS",HD_STONE_LIT,1,0);
  }
  hd_rect(p,19,143,202,1,HD_STONE_DARK);
  hd_text(p,22,147,"LEFT/RIGHT PAGE  B BACK  R CHECKS",HD_STONE_LIT,1,0);
@@ -426,8 +434,12 @@ void hd_game_overlay(uint8_t *p,const Story *s){
   hd_rect(p,0,17,240,1,HD_COPPER);
   hd_text(p,8,5,story_district_name(s->x,s->y),HD_PAPER,1,1);
   hd_text(p,85,5,has?story_goal_kind(s):"",HD_STONE_LIT,1,0);
-   hd_text(p,121,5,has?goal:"LOOK AROUND",HD_LAMP,1,0);
-  hd_text(p,186,5,has?relative:"",HD_STONE_LIT,1,0);
+  char goal_short[18];unsigned n=0;
+  const char *display=has?goal:"LOOK AROUND";
+  for(;n<sizeof goal_short-1u&&display[n];n++)goal_short[n]=display[n];
+  goal_short[n]=0;
+  hd_text(p,112,5,goal_short,HD_LAMP,1,0);
+  hd_text(p,203,5,has?relative:"",HD_STONE_LIT,1,0);
   hd_rect(p,0,140,240,20,HD_INK);
   hd_rect(p,0,140,240,1,HD_COPPER);
   /* A two-row native HUD, each label inside its own unclipped lane.

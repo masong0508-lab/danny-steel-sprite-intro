@@ -804,6 +804,44 @@ int story_goal(const Story *s,int *x,int *y,const char **label){
  if(!story_goal_original(s,x,y,label))return 0;
  story_world_place(x,y);return 1;
 }
+unsigned story_expedition_progress(const Story *s,unsigned *visited,unsigned *total){
+    unsigned kind=STORY_EXP_NONE,done=0u,count=0u;
+    if(story_free_roam_available(s)&&!story_relay_tracking(s)&&!opening_job_tracked(s)){
+        if(hike_tracking(s)){
+            unsigned lake=lake_next(s);
+            kind=lake?STORY_EXP_LAKE:STORY_EXP_RIDGE;
+            done=lake?lake-1u:story_hike_stage(s->slot)-1u;
+            count=lake?STORY_LAKE_STOPS:3u;
+        }else if(city_tour_tracking(s)){
+            unsigned next=city_tour_next(s);
+            kind=city_return_next(s)?STORY_EXP_RETURN:STORY_EXP_CITY;
+            count=STORY_CITY_STOPS-1u;
+            done=kind==STORY_EXP_RETURN?count-next:next-1u;
+        }
+    }
+    if(visited)*visited=done;
+    if(total)*total=count;
+    return kind;
+}
+int story_expedition_point(unsigned expedition,unsigned index,int *x,int *y){
+    if(!x||!y)return 0;
+    switch(expedition){
+    case STORY_EXP_RIDGE:{
+        static const uint8_t ridge[3][2]={{49,6},{53,13},{56,11}};
+        if(index>=3u)return 0;
+        *x=ridge[index][0];*y=ridge[index][1];return 1;
+    }
+    case STORY_EXP_CITY:
+    case STORY_EXP_RETURN:
+        if(index>=STORY_CITY_STOPS-1u)return 0;
+        return story_city_site_position(expedition==STORY_EXP_RETURN?
+            STORY_CITY_STOPS-1u-index:index+1u,x,y);
+    case STORY_EXP_LAKE:
+        if(index>=STORY_LAKE_STOPS)return 0;
+        return story_lake_site_position(index+1u,x,y);
+    default:return 0;
+    }
+}
 static int solid_tile(char c){
  return c == '#' || c == 'A' || c == 'T' || c == '~' || c == 'L' || c == 'C' || c == 'F' || c == 'B' || c == 'P' || c == 'V' || c == 'Q' || c == 'S' || c == 'W' || c == 'H' || c == 'R' || c == 'M' || c == 'K';
 }
@@ -4148,6 +4186,14 @@ void story_tick(Story *s, uint16_t keys) {
         if((pressed&A)&&!(s->choice&(STORY_CHECK_PAGE_ACTIVE|STORY_FIELD_GUIDE_ACTIVE))){
             s->choice=(uint8_t)((s->choice&1u)|STORY_FIELD_GUIDE_ACTIVE|STORY_FIELD_GUIDE_DETAIL);
             return;
+        }
+        /* Stop only optional replay routes; never clear a first walk
+           or its saved completion from the guide summary. */
+        if((pressed&A)&&(s->choice&(STORY_FIELD_GUIDE_ACTIVE|STORY_FIELD_GUIDE_DETAIL))==
+                       STORY_FIELD_GUIDE_ACTIVE){
+            unsigned route=story_expedition_progress(s,0,0);
+            if(route==STORY_EXP_LAKE){lake_set(s,0u);return;}
+            if(route==STORY_EXP_RETURN){city_return_set(s,0u);return;}
         }
         /* L is a direct two-page help guide. R remains the four-page
            consequences journal; both are transient and never save. */
