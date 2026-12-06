@@ -1,5 +1,5 @@
-Source commit: 0c907c2efadbd7c70e3ca5be28a00b750ead3e96
-mGBA 0.10.2, ROM CRC32 1cf534af, ELF CRC32 1835799d, 26484836 matching load bytes, 59.727500570 Hz
+Source commit: 8ee12bb9954df07db0ec9b081ad92d12ab40e105
+mGBA 0.10.2, ROM CRC32 c30424e7, ELF CRC32 27322585, 26485004 matching load bytes, 59.727500570 Hz
 Matched previous release world 152 after 55 ordinary New Game draw(s)
 approach: video 31798, day 1:0, scene 0, page 0, flags 00
 retreated: video 31859, day 1:0, scene 0, page 0, flags 00
