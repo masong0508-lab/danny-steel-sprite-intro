@@ -195,6 +195,9 @@ static void counter_followups(void){
    s=counter_ready(rival,mode);
    for(unsigned i=0;i<BRAWL_IMPACT_TICKS;i++)story_tick(&s,0);
    assert(!story_brawl_can_riposte(&s));
+   /* FACTS may still be in the original parry pose after the
+      impact expires. Wait for normal attack eligibility. */
+   while(s.battle_parry)story_tick(&s,0);
    story_tick(&s,512u);
    assert(story_brawl_is_kick(&s)&&!(s.battle_punch&STORY_BRAWL_LINK_FLAG));
   }
