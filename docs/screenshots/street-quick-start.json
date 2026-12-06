@@ -1,9 +1,9 @@
 {
-  "source_commit": "f0b5447a3c22cc9705881666cfb39ad4c1585071",
-  "rom_sha256": "9510a0c242a1603a0430f5da004604018855d2983265264f7241f5ffadd4f901",
-  "elf_sha256": "a63916e48fe59fa8343f67358f9de54ecfa195aa2e571783dbd9a9eb539bc309",
+  "source_commit": "9218a28cffabddae53d5e4b514703f48e279a342",
+  "rom_sha256": "811b5020e06ad2e20694742642b0dedc2819513a9798d255e087a5b545fa7aec",
+  "elf_sha256": "b9b8e6e9ed40c3d1e4f7beb1e0c38853af9047da0991697077c2258386c02114",
   "emulator": "mGBA 0.10.2",
-  "verified_elf_rom_bytes": 26475956,
+  "verified_elf_rom_bytes": 26478244,
   "native_size": [
     240,
     160
@@ -15,8 +15,8 @@
   "audio_samples_per_channel": 335121,
   "audio_sample_rate_hz": 48000,
   "film": "street-quick-start.mp4",
-  "film_sha256": "4a9c50bcda6339191e8689c0948bd53e14123e45a1132222f788d44b6286caea",
-  "cadence_log_sha256": "3e441b266c36b5b183e3a1222c2d2a0277e9e53c438a84968b86f690d2e6615e",
+  "film_sha256": "8bc7ad4b8faf06a89ab7b674d29dfd0bdd6f20298be4f329c8b4ab4d2e37e76e",
+  "cadence_log_sha256": "6c48f81c269f40b6f3740e898c5a39b139cb27e73ca3558de5529a801dc182bb",
   "capture_inputs_sha256": "7af8dc518d4269501993df9e26517150bbc72be91240343dcb1273f44c99ebd1",
   "frame_observations_sha256": "4f4653f3a6a8076d47ef38de38f36ff0656a530d86ee933f3b8a18e01be1ac36",
   "first_emulator_frame": 2369,
