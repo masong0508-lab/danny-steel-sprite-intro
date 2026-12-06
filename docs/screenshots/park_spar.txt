@@ -1,12 +1,12 @@
-Source commit: c89b3031a3190eafe027b4ebed8f214f7050ac48
-mGBA 0.10.2, ROM CRC32 78980c69, ELF CRC32 24e94363, 26488136 matching load bytes, 59.727500570 Hz
+Source commit: c209ee513d1dd59960a76e2b0f9c2379ba3553cc
+mGBA 0.10.2, ROM CRC32 ec5d41f9, ELF CRC32 070aa0ad, 26488216 matching load bytes, 59.727500570 Hz
 spar-directions: video 2827, day 1:0, scene 0, page 1, flags 00
 spar-check-in: video 3089, day 1:0, scene 0, page 0, flags 00
 spar-menu: video 3160, day 1:0, scene 0, page 0, flags 00
 Park ring movement and out-of-range attacks: 300 frames, 150 displayed pages, 29.864 pages/s, longest complete gap 2, 0 gaps over two, x=-44..44
 spar-bout: video 3599, day 1:0, scene 0, page 82, flags 00
 Park ring contact round 1: 47 frames, 24 displayed pages, 30.499 pages/s, longest complete gap 2
-Park ring contact round 2: 47 frames, 24 displayed pages, 30.499 pages/s, longest complete gap 2
+Park ring contact round 2: 47 frames, 23 displayed pages, 29.228 pages/s, longest complete gap 2
 spar-result: video 3751, day 1:0, scene 0, page 88, flags 00
 spar-return: video 3928, day 1:0, scene 0, page 0, flags 00
 spar-drill: video 3982, day 1:0, scene 0, page 0, flags 00
@@ -16,4 +16,4 @@ spar-counter-complete: video 4310, day 1:0, scene 0, page 40, flags 00
 spar-footwork-lesson: video 4445, day 1:0, scene 0, page 0, flags 00
 spar-footwork-dodge: video 4476, day 1:0, scene 0, page 0, flags 00
 spar-footwork-complete: video 4517, day 1:0, scene 0, page 24, flags 00
-PASS park spar, seed 89, check-in 21,13, 20 walked tiles, START exit, two linked rounds won, three coach lessons completed, 31 identical main save bytes, unchanged story and win masks, zero input drops or emulator errors
+PASS park spar, seed 32, check-in 2,13, 20 walked tiles, START exit, two linked rounds won, three coach lessons completed, 31 identical main save bytes, unchanged story and win masks, zero input drops or emulator errors

@@ -1,13 +1,13 @@
-Source commit: c89b3031a3190eafe027b4ebed8f214f7050ac48
-mGBA 0.10.2, ROM CRC32 78980c69, ELF CRC32 24e94363, 26488136 matching load bytes, 59.727500570 Hz
-Matched previous release world 152 after 99 ordinary New Game draw(s)
-approach: video 55470, day 1:0, scene 0, page 0, flags 00
-retreated: video 55531, day 1:0, scene 0, page 0, flags 00
-left: video 55579, day 1:0, scene 0, page 0, flags 00
-right: video 55627, day 1:0, scene 0, page 0, flags 00
+Source commit: c209ee513d1dd59960a76e2b0f9c2379ba3553cc
+mGBA 0.10.2, ROM CRC32 ec5d41f9, ELF CRC32 070aa0ad, 26488216 matching load bytes, 59.727500570 Hz
+Matched previous release world 152 after 90 ordinary New Game draw(s)
+approach: video 50628, day 1:0, scene 0, page 0, flags 00
+retreated: video 50689, day 1:0, scene 0, page 0, flags 00
+left: video 50737, day 1:0, scene 0, page 0, flags 00
+right: video 50785, day 1:0, scene 0, page 0, flags 00
 Active 3D combat (retreated, held lateral movement): 600 video frames, 300 displayed pages, 29.864 page changes/s, longest complete gap 2, 0 gaps over two, 600 simulated ticks, x=-44..44
-moving-end: video 56131, day 1:0, scene 0, page 0, flags 00
-exit: video 56222, day 1:0, scene 0, page 0, flags 00
+moving-end: video 51289, day 1:0, scene 0, page 0, flags 00
+exit: video 51380, day 1:0, scene 0, page 0, flags 00
 Active street bout RATIO RAT (world 152, tile 3,8 facing 3): 180 native frames, 90 displayed pages, 29.864 page changes/s, longest complete gap 2, 180 simulated ticks; 2 jab and 1 kick hits (0 linked), focus 4, dropped 0
 Active street bout BADGE LORD (world 152, tile 17,8 facing 3): 180 native frames, 90 displayed pages, 29.864 page changes/s, longest complete gap 2, 180 simulated ticks; 2 jab and 1 kick hits (1 linked), focus 2, dropped 0
 Active street bout LORE WARDEN (world 152, tile 18,11 facing 1): 180 native frames, 90 displayed pages, 29.864 page changes/s, longest complete gap 2, 180 simulated ticks; 2 jab and 1 kick hits (0 linked), focus 3, dropped 0

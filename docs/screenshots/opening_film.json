@@ -1,18 +1,18 @@
 {
-  "source_commit": "c89b3031a3190eafe027b4ebed8f214f7050ac48",
-  "source_rom_sha256": "4aa2435720ccb15dd81316f0c2cc6c9cad0dcee17227e4435b6f379c5c46d5de",
-  "source_elf_sha256": "204d4a0603c7f327f6df875ed01b33baaf05c03c8dfa59a912208a185a9bef86",
+  "source_commit": "c209ee513d1dd59960a76e2b0f9c2379ba3553cc",
+  "source_rom_sha256": "4dd9f1a7d2ac17565dbac7e6c6949f92c1c14a487c6606331714eb1438800c8b",
+  "source_elf_sha256": "7ab92ec63745f41a061e48e61ad63f5b77cab87eaf2d98b67c94883cabb92678",
   "arm_build_toolchain": {
     "file": "arm_build_toolchain.txt",
-    "sha256": "c6b922078b9caae7bfff1b4f50681393f96852c8c3ff6f14faaeeb2fb7a5f366",
-    "record": "Source commit: c89b3031a3190eafe027b4ebed8f214f7050ac48\nDocker image reference: devkitpro/devkitarm\nImage ID: sha256:5850ea3193e95244827a1e38cf464a0e730d1b9cc7c276888ceed984cbe38912\nRepoDigests: [\"devkitpro/devkitarm@sha256:116afba8df8453961de2936ffab20dd441edf4d682856c1ec8b0e53d7ed0bbf5\"]\n\nARM compiler: /opt/devkitpro/devkitARM/bin/arm-none-eabi-gcc\narm-none-eabi-gcc (devkitARM) 16.1.0\nCopyright (C) 2026 Free Software Foundation, Inc.\nThis is free software; see the source for copying conditions.  There is NO\nwarranty; not even for MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.\n\n"
+    "sha256": "ab69be832d4e754cbaf21f8c9a7fc6c7f661e260a4acca8282e023fb0d045c72",
+    "record": "Source commit: c209ee513d1dd59960a76e2b0f9c2379ba3553cc\nDocker image reference: devkitpro/devkitarm\nImage ID: sha256:5850ea3193e95244827a1e38cf464a0e730d1b9cc7c276888ceed984cbe38912\nRepoDigests: [\"devkitpro/devkitarm@sha256:116afba8df8453961de2936ffab20dd441edf4d682856c1ec8b0e53d7ed0bbf5\"]\n\nARM compiler: /opt/devkitpro/devkitARM/bin/arm-none-eabi-gcc\narm-none-eabi-gcc (devkitARM) 16.1.0\nCopyright (C) 2026 Free Software Foundation, Inc.\nThis is free software; see the source for copying conditions.  There is NO\nwarranty; not even for MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.\n\n"
   },
   "capture": {
     "source": "mGBA completed GBA video scanout",
     "emulator_version": "0.10.2",
-    "rom_crc32": "78980c69",
-    "elf_crc32": "24e94363",
-    "elf_rom_bytes_verified": 26488136,
+    "rom_crc32": "ec5d41f9",
+    "elf_crc32": "070aa0ad",
+    "elf_rom_bytes_verified": 26488216,
     "elf_match_excludes_gbafix_header_bytes": [
       4,
       191
@@ -29,8 +29,8 @@
     "last_video_frame": 4244,
     "first_cinema_frame": 1,
     "last_cinema_frame": 2270,
-    "displayed_page_flips": 1125,
-    "changed_video_frames": 1002,
+    "displayed_page_flips": 1123,
+    "changed_video_frames": 1001,
     "first_dialogue_page": 0,
     "last_dialogue_page": 6,
     "read_dialogue": true,
@@ -187,9 +187,9 @@
       ],
       "range_end_exclusive": true,
       "video_frames": 179,
-      "page_flips": 79,
+      "page_flips": 77,
       "seconds": 2.996944427490226,
-      "page_flips_per_second": 26.360181815636167,
+      "page_flips_per_second": 25.69283544055677,
       "max_complete_flip_interval": 3
     },
     {
@@ -299,7 +299,7 @@
   ],
   "insert_clip": {
     "file": "profile-to-traffic.mp4",
-    "sha256": "bf86d8f92a896594552885ccc190f2580f067ef795fe57dbfa290e1789d3270d",
+    "sha256": "baff326e04afab3784ea6a7ba8711eda6e219c63a3c36cc53dbad3113147bf8b",
     "first_source_frame": 481,
     "end_source_frame_exclusive": 1108,
     "video": {
@@ -317,7 +317,7 @@
   "sampling_note": "20/30 FPS derivatives sample source timestamps; their final hold can round by less than one output interval",
   "mp4": {
     "file": "opening.mp4",
-    "sha256": "a3cd5485e63d9adfd1fe948b0325f1e7fec3763819da3761422aabfa02f297f2",
+    "sha256": "d4b865a9f8ca94cfab46dbda2c9eb6a2a8a9e823fd80b3077a89ca7c191a48ac",
     "requested_rate": "native",
     "video": {
       "codec_name": "h264",
@@ -331,7 +331,7 @@
   },
   "gif": {
     "file": "opening.gif",
-    "sha256": "a379c8f51434c65618d4e40812ff83c988e46aedf29e869a3827f94f6b2f688f",
+    "sha256": "1bd20a7c6fc3fa74d50127661825a1a5ecfc9bb9e45f0d5265749e02229307d0",
     "requested_rate": "20",
     "video": {
       "codec_name": "gif",
