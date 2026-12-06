@@ -4,6 +4,22 @@
 This is a persistent source-controlled handoff, not a claim that the
 entire game or every cutscene is complete.
 
+## December 6 — final-evening bookends and capture repair (candidate)
+
+The preceding nine-scene story expansion passed the Spare Chair host
+regression and ARM profile, but its native campaign capture still required
+the old first-page wording of the ordinary cafe visit. Update that probe
+to require the new four-page conversation, actual campaign stage and
+unchanged flags, energy and bond, retaining the separate branch-specific
+reflection checks. The final evening now also offers two new four-page
+conversations at the original Potheads storefront and the bus stop.
+Danny acknowledges the job that paid his rent and the choice to stay.
+Neither visit pays another shift, boards the bus, or changes the final
+painting trigger. Tests cover both sites in three seeded layouts.
+The unfinished tape wording no longer assumes the editable last bar is
+empty. No save changes. The corrected source needs a new integrated build
+and capture; the earlier capture failure was not a compilation failure.
+
 ## December 6 — optional final-evening story scenes (candidate)
 
 After the last clinic visit, four familiar locations now have nine new

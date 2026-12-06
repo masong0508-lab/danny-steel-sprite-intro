@@ -163,19 +163,24 @@ static void final_evening(unsigned seed,unsigned mode){
     unsigned flags=s.flags,work=s.work,energy=s.energy,bond=s.bond,
         spark=s.spark,art=s.art_steps,song=s.song_steps,jobs=s.interior_done,
         memories=s.daily_memories;
-    static const int places[4][3]={{5,5,2},{11,8,3},{8,12,3},{19,8,3}};
+    static const int places[6][3]={{5,5,2},{11,8,3},{8,12,3},{19,8,3},
+                                 {20,11,0},{18,5,0}};
     const char *lines[]={mode?"I climbed the ridge.":"I used this letter",
         mode==2u?"Your master is ready.":mode?"The annex is in order.":"Another form today?",
         mode?"You drew the town?":"You made it back.",
-        mode==2u?"MASTER AT REST.":"Some notes are missing."};
-    static const unsigned cinemas[]={CINE_LETTER,CINE_BORE,CINE_MARA,CINE_MUSIC};
-    for(unsigned i=0;i<4u;i++){
+        mode==2u?"MASTER AT REST.":"Some notes are missing.",
+        "Back where I started.","Another ride tonight?"};
+    static const unsigned cinemas[]={CINE_LETTER,CINE_BORE,CINE_MARA,CINE_MUSIC,
+                                    CINE_OPEN,CINE_BUS};
+    for(unsigned i=0;i<6u;i++){
         stand(&s,places[i][0],places[i][1],(unsigned)places[i][2]);
         tap(&s,A);
         if(i==3u&&mode==2u){assert(s.activity=='E');tap(&s,A);}
         int n;const StoryPage *pages=story_pages(&s,&n);
         assert(s.dialogue&&n==4&&!strcmp(pages[0].line1,lines[i]));
         assert(s.cinema==cinemas[i]);
+        if(i==4u)assert(s.cinema_frame>=CINE_OPEN_SHIFT_TICK&&!s.activity);
+        if(i==5u)assert(!s.choosing&&!s.activity);
         dismiss(&s);
         assert(s.life_stage==STORY_LIFE_LAST_WORK&&!s.ended);
         assert(s.flags==flags&&s.work==work&&s.energy==energy&&

@@ -2274,7 +2274,7 @@ SCRIPT(d_last_cafe_walk,
  {"DANNY","One more picture.","Then you'll have a sky."});
 SCRIPT(d_last_music_unfinished,
  {"DANNY","Some notes are missing.","It doesn't bother me."},
- {"ARCHIVE TAPE","The reel keeps turning.","The last bar is empty."},
+ {"ARCHIVE TAPE","The arrangement waits.","Not yet a master."},
  {"DANNY","Someone could finish it.","Or leave it like this."},
  {"DANNY","I have another line","to paint on the roof."});
 SCRIPT(d_last_music_master,
@@ -2282,6 +2282,18 @@ SCRIPT(d_last_music_master,
  {"DANNY","The song doesn't need","me to stand beside it."},
  {"DANNY","I can let it play.","And go see the sky."},
  {"ARCHIVE TAPE","The last phrase ends.","The tape is still here."});
+/* Optional bookends on the last evening: the first job and the bus.
+   These recall the places, never charge a shift or reopen the ending. */
+SCRIPT(d_last_shift,
+ {"DANNY","Back where I started.","Same crooked pavement."},
+ {"DANNY","The suit paid the rent.","I can thank it for that."},
+ {"DANNY","But no shift tonight.","The sign can stay here."},
+ {"DANNY","I have a sky to paint.","Time to go upstairs."});
+SCRIPT(d_last_bus,
+ {"DRIVER","Another ride tonight?","I can wait a minute."},
+ {"DANNY","Not this time.","I've somewhere to be."},
+ {"DRIVER","Then keep your ticket.","No charge for staying."},
+ {"DANNY","I'll walk to the roof.","Thanks for the offer."});
 #define SEQ(name) {name, (uint8_t)(sizeof(name) / sizeof((name)[0]))}
 typedef struct {const StoryPage *pages;uint8_t count;} StoryScript;
 #include "relay_scripts.h"
@@ -2550,6 +2562,8 @@ const StoryPage *story_pages(const Story *s, int *count) {
        the final painting trigger, bad-choice priority or rescue routes. */
     if(s->life_stage==STORY_LIFE_LAST_WORK&&story_mara_available(s)&&!s->ended){
         switch(id){
+        case D_SHIFT_EARLY:script=(StoryScript)SEQ(d_last_shift);break;
+        case D_BUS_LOCKED:script=(StoryScript)SEQ(d_last_bus);break;
         case D_LETTER_AGAIN:
             script=story_hike_stage(s->slot)==4u?
                 (StoryScript)SEQ(d_last_letter_ridge):(StoryScript)SEQ(d_last_letter);

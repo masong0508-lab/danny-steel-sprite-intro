@@ -1135,7 +1135,16 @@ static void campaign(Run *r, enum CampaignRoute mode) {
     Story ordinary=state(r);
     require(r,ordinary.dialogue && !ordinary.activity,"ordinary cafe conversation");
     pages=story_pages(&ordinary,&page_count);
-    require(r,page_count>0 && strstr(pages[0].line2,"walk"),"ordinary post-clinic visit");
+    /* The new four-page optional farewell replaces the old two-page
+       walking invitation. Check the new story and keep the distinct
+       branch-specific Spare Chair reflection assertion below. */
+    require(r,page_count==4 && !strcmp(pages[0].speaker,"MARA") &&
+            !strcmp(pages[0].line1,"You made it back.") &&
+            !strcmp(pages[3].line2,"I'll tell you where."),
+            "ordinary post-clinic visit");
+    require(r,ordinary.life_stage==STORY_LIFE_LAST_WORK &&
+            ordinary.flags==menu.flags && ordinary.energy==menu.energy &&
+            ordinary.bond==menu.bond,"farewell changes no campaign rewards");
     picture(r,"ordinary-cafe"); dismiss(r);
     tap(r,A); tap(r,A);
     Story reflection=state(r);
