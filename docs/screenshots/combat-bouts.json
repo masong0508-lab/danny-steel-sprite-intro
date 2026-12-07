@@ -1,9 +1,9 @@
 {
-  "source_commit": "60fc2738d3727ea371711a03905325b1fe3fb1c5",
-  "rom_sha256": "1be32c38290a95ce49e3daaeed01f66ab81d07f5efeade7f68c7fc6a42270e89",
-  "elf_sha256": "d5f65c63e47f68cabb824830fb0b1ab382f245cec5796844edd03fb6dc064e82",
+  "source_commit": "db77beb1006d3a758b2fa53238bd6bf0e02d4a94",
+  "rom_sha256": "08a5b32d43f6df54c6bc8da6949919fc57ea45cce992de25b640f328b278486a",
+  "elf_sha256": "878fd7fb9e1731149c16fd5973b1cca9626040a20c613b07852fd2207e6c4b76",
   "emulator": "mGBA 0.10.2",
-  "verified_elf_rom_bytes": 26778692,
+  "verified_elf_rom_bytes": 26779092,
   "native_size": [
     240,
     160
@@ -12,13 +12,13 @@
   "frames": 540,
   "duration_seconds": 9.041061401367188,
   "audio_source": "stereo mGBA output from the same frames",
-  "audio_samples_per_channel": 433968,
+  "audio_samples_per_channel": 433975,
   "audio_sample_rate_hz": 48000,
   "film": "combat-bouts.mp4",
-  "film_sha256": "0230af8e479d22289282eff3b377cf15f49f26341e4d18429e03e83c9efc1080",
-  "cadence_log_sha256": "dd4ef53ca89b1eb4e8443147121f1ddd9fafc70c7e957daa837d944de8c98c37",
-  "capture_inputs_sha256": "7794757a837b9757be7790653244396616e5895125fb9eedf7949748a15eaf35",
-  "frame_observations_sha256": "090d2cee079ab1cbeb7babf2a6406f2bfbcf686e11402f58968c4f0cff8c83d2",
+  "film_sha256": "4ad97edd1d5994c9381c085957be5edfb4bdda3cd341b739f4050bada5436ea5",
+  "cadence_log_sha256": "153654711244b073f7b7bf577660148de68e360548bef45c4d6d009ed93f5d40",
+  "capture_inputs_sha256": "a8f2062df71a030707a41fa6420f46853ca956a5916617d0e2f0312f1e529376",
+  "frame_observations_sha256": "dc96da9d0852c6696890a35a658cbb86424c1a519efa83a9186805daad0e0585",
   "cuts": "Each rival is one uninterrupted sequence. Travel and menu transitions occur between sequences.",
   "retreat_comparison": {
     "native_frames": 600,
@@ -35,8 +35,8 @@
       ],
       "facing": 3,
       "first_film_frame": 0,
-      "first_emulator_frame": 59539,
-      "last_emulator_frame": 59718,
+      "first_emulator_frame": 100427,
+      "last_emulator_frame": 100606,
       "native_frames": 180,
       "flips": 90,
       "displayed_pages_per_second": 29.863750284802915,
@@ -78,8 +78,8 @@
       ],
       "facing": 3,
       "first_film_frame": 180,
-      "first_emulator_frame": 60276,
-      "last_emulator_frame": 60455,
+      "first_emulator_frame": 101164,
+      "last_emulator_frame": 101343,
       "native_frames": 180,
       "flips": 90,
       "displayed_pages_per_second": 29.863750284802915,
@@ -121,8 +121,8 @@
       ],
       "facing": 1,
       "first_film_frame": 360,
-      "first_emulator_frame": 60743,
-      "last_emulator_frame": 60922,
+      "first_emulator_frame": 101631,
+      "last_emulator_frame": 101810,
       "native_frames": 180,
       "flips": 90,
       "displayed_pages_per_second": 29.863750284802915,
@@ -145,13 +145,13 @@
       "stills": {
         "jab": {
           "file": "cartridge-combat-3-jab.png",
-          "film_frame": 427,
-          "sha256": "54c5ecc8c82950ae5fb099e2b604d1c5b6bde639b926b27aa371464d54f91b1c"
+          "film_frame": 426,
+          "sha256": "c2596abe5086fcbb6ddc86d69f72914485c45ebd7715a8b71d103c2437e13878"
         },
         "kick": {
           "file": "cartridge-combat-3-kick.png",
-          "film_frame": 461,
-          "sha256": "6e267a71a872dc8cb1a9d44199e68ffcd16611fd30c0166ed4321eb35a8ec905"
+          "film_frame": 460,
+          "sha256": "1ff61dea5fd8f6e1af5790dca27ee894755446a30ed54ec6e9b111eb952c3aae"
         }
       }
     }

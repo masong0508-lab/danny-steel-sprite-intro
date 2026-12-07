@@ -1,9 +1,9 @@
 {
-  "source_commit": "60fc2738d3727ea371711a03905325b1fe3fb1c5",
-  "rom_sha256": "1be32c38290a95ce49e3daaeed01f66ab81d07f5efeade7f68c7fc6a42270e89",
-  "elf_sha256": "d5f65c63e47f68cabb824830fb0b1ab382f245cec5796844edd03fb6dc064e82",
+  "source_commit": "db77beb1006d3a758b2fa53238bd6bf0e02d4a94",
+  "rom_sha256": "08a5b32d43f6df54c6bc8da6949919fc57ea45cce992de25b640f328b278486a",
+  "elf_sha256": "878fd7fb9e1731149c16fd5973b1cca9626040a20c613b07852fd2207e6c4b76",
   "emulator": "mGBA 0.10.2",
-  "verified_elf_rom_bytes": 26778692,
+  "verified_elf_rom_bytes": 26779092,
   "native_size": [
     240,
     160
@@ -15,10 +15,10 @@
   "audio_samples_per_channel": 335121,
   "audio_sample_rate_hz": 48000,
   "film": "street-quick-start.mp4",
-  "film_sha256": "f251036b2aebdb6e571e79916ae81165e229b447f5736e0a13304ad40db4b756",
-  "cadence_log_sha256": "00c0323c39c1f1b2cf702c544d3f6120c8e1701e61b066327b0fc82b737d119b",
+  "film_sha256": "6b0988ff4c9ed4bdb56ef8dda8563dca8a0f77e70d1d3495cee2e90716b7af4b",
+  "cadence_log_sha256": "2f36b6fa12f7cbdd6a410f7d8e138c3c8a2c24571022a23b2438cc9693ab6071",
   "capture_inputs_sha256": "7af8dc518d4269501993df9e26517150bbc72be91240343dcb1273f44c99ebd1",
-  "frame_observations_sha256": "4f4653f3a6a8076d47ef38de38f36ff0656a530d86ee933f3b8a18e01be1ac36",
+  "frame_observations_sha256": "09d245eb62f2a2781af43f7a17503b69567be94e0f0d02a99bb56abc96c74a7e",
   "first_emulator_frame": 2369,
   "last_emulator_frame": 2785,
   "cuts": "One uninterrupted street visit from approaching Badge Lord through the two-round result.",

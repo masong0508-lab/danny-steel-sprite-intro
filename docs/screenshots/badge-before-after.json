@@ -8,15 +8,15 @@
     "visible_linked_kick": 260
   },
   "after": {
-    "source_commit": "60fc2738d3727ea371711a03905325b1fe3fb1c5",
-    "rom_sha256": "1be32c38290a95ce49e3daaeed01f66ab81d07f5efeade7f68c7fc6a42270e89",
-    "film_sha256": "0230af8e479d22289282eff3b377cf15f49f26341e4d18429e03e83c9efc1080",
+    "source_commit": "db77beb1006d3a758b2fa53238bd6bf0e02d4a94",
+    "rom_sha256": "08a5b32d43f6df54c6bc8da6949919fc57ea45cce992de25b640f328b278486a",
+    "film_sha256": "4ad97edd1d5994c9381c085957be5edfb4bdda3cd341b739f4050bada5436ea5",
     "emulator": "mGBA 0.10.2",
     "first_source_frame": 180,
     "visible_linked_kick": 260
   },
   "comparison_film": "badge-before-after.mp4",
-  "sha256": "bbff13a599eb82725268a3ee5646d97c6ed18e06e4eb7dbe9a6e88f94d8514de",
+  "sha256": "699435f451d67f2db1972d25e11d1d7c6ccedf0e8bc9137447117f2773ea889e",
   "video_hz": "262144/4389",
   "audio": false,
   "real_time_frames": 180,

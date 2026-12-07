@@ -1,9 +1,9 @@
 {
-  "source_commit": "60fc2738d3727ea371711a03905325b1fe3fb1c5",
-  "rom_sha256": "1be32c38290a95ce49e3daaeed01f66ab81d07f5efeade7f68c7fc6a42270e89",
-  "elf_sha256": "d5f65c63e47f68cabb824830fb0b1ab382f245cec5796844edd03fb6dc064e82",
+  "source_commit": "db77beb1006d3a758b2fa53238bd6bf0e02d4a94",
+  "rom_sha256": "08a5b32d43f6df54c6bc8da6949919fc57ea45cce992de25b640f328b278486a",
+  "elf_sha256": "878fd7fb9e1731149c16fd5973b1cca9626040a20c613b07852fd2207e6c4b76",
   "emulator": "mGBA 0.10.2",
-  "verified_elf_rom_bytes": 26778692,
+  "verified_elf_rom_bytes": 26779092,
   "native_size": [
     240,
     160
@@ -15,10 +15,10 @@
   "audio_samples_per_channel": 1170117,
   "audio_sample_rate_hz": 48000,
   "film": "park-coach.mp4",
-  "film_sha256": "7199d07aba6ab7e102b2790db11e7f0ca1399f0ded82b8d20358599ce14f062a",
-  "cadence_log_sha256": "fd15d0cd70086479a67076b16d68e85a5c195105dd2ee7eb4052c8dab9e9ba84",
+  "film_sha256": "13a0726150ba695d740503d1e0525c8f40cb3b091ac604d128d3bb9330ab6ba7",
+  "cadence_log_sha256": "8585570c90b421d5741110e16f432bf8e9a08d16f56966ef5bc5c17e0e233727",
   "capture_inputs_sha256": "bfbc833741b2164e0fe97b28c79a98bc8572a7ff44a0b3df556190a02dfe798a",
-  "frame_observations_sha256": "f1bb94ef3c859fba1bd9d70b9b630ff58406941fa3195279559cda2333bc6a47",
+  "frame_observations_sha256": "5b2db04b6d3b1e6376be8c68f6a8c7b3617aecdd26d692f8863c808843c010eb",
   "first_emulator_frame": 3089,
   "last_emulator_frame": 4544,
   "cuts": "One uninterrupted visit from outdoor check-in through the spar and coach drill.",
