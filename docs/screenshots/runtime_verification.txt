@@ -1,8 +1,8 @@
-Source commit: 43d6dfc828354172c2e29b5255d0c14d39870b96
+Source commit: 60fc2738d3727ea371711a03905325b1fe3fb1c5
 mGBA 0.10.2; read-only runtime verification, Story bytes=62
 PASS: built ROM exports its real input-queue counters
 PASS: New Game selects a valid generated layout
-generated world seed: 32
+generated world seed: 89
 opening state: scene=1, dialogue=1, page=0, ticks=177
 PASS: New Game reaches the scripted opening
 PASS: held menu confirm does not skip opening dialogue
@@ -19,7 +19,7 @@ PASS: active Mode4 display survives the clock window
 PASS: one-frame A press advances exactly one dialogue page
 PASS: B reaches overhead town gameplay
 PASS: actual ROM capture saved
-town clock: video=600, processed=600, queue=2->2, accounted=600
+town clock: video=600, processed=600, queue=0->0, accounted=600
 PASS: clock window advances 600 emulated video frames
 PASS: input queue remains bounded
 PASS: processed plus queued ticks track video time
@@ -37,7 +37,7 @@ PASS: one-frame camera tap is captured once while drawing
 PASS: one-frame camera tap is captured once while drawing
 PASS: one-frame camera tap is captured once while drawing
 PASS: one-frame camera tap is captured once while drawing
-short camera taps: 12/12; observed response 1..4 video frames
+short camera taps: 12/12; observed response 1..1 video frames
 PASS: all tested one-frame camera presses are retained
 PASS: tested camera actions apply within twelve video frames
 held camera button: 1 observed toggle(s)
@@ -50,20 +50,20 @@ PASS: input queue remains bounded
 PASS: processed plus queued ticks track video time
 PASS: simulation keeps pace during painting
 PASS: active Mode4 display survives the clock window
-first-person turn: 0->1, response=1 video frames
-PASS: single-frame turn is retained promptly in each facing
-PASS: actual ROM capture saved
-first-person turn: 1->2, response=2 video frames
-PASS: single-frame turn is retained promptly in each facing
-PASS: actual ROM capture saved
 first-person turn: 2->3, response=1 video frames
 PASS: single-frame turn is retained promptly in each facing
 PASS: actual ROM capture saved
 first-person turn: 3->0, response=1 video frames
 PASS: single-frame turn is retained promptly in each facing
 PASS: actual ROM capture saved
+first-person turn: 0->1, response=1 video frames
+PASS: single-frame turn is retained promptly in each facing
+PASS: actual ROM capture saved
+first-person turn: 1->2, response=1 video frames
+PASS: single-frame turn is retained promptly in each facing
+PASS: actual ROM capture saved
 PASS: camera returns to overhead
-timed walk: before=(20,11), expected=(17,11), ROM=(17,11)
+timed walk: before=(3,11), expected=(6,11), ROM=(6,11)
 PASS: walk scenario actually moves through the original map
 PASS: held movement matches its real video-frame duration
 PASS: actual ROM capture saved

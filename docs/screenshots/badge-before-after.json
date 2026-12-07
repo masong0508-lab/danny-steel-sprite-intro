@@ -8,25 +8,25 @@
     "visible_linked_kick": 260
   },
   "after": {
-    "source_commit": "43d6dfc828354172c2e29b5255d0c14d39870b96",
-    "rom_sha256": "e7d71d9a1759df29a1208b15d18fafc5be109938b75ec26bd936f7c188eec3b6",
-    "film_sha256": "876fed4dbc440b391d13614ce8042ef579792364bb545bea9f45064eeb3660c9",
+    "source_commit": "60fc2738d3727ea371711a03905325b1fe3fb1c5",
+    "rom_sha256": "1be32c38290a95ce49e3daaeed01f66ab81d07f5efeade7f68c7fc6a42270e89",
+    "film_sha256": "0230af8e479d22289282eff3b377cf15f49f26341e4d18429e03e83c9efc1080",
     "emulator": "mGBA 0.10.2",
-    "first_source_frame": 181,
-    "visible_linked_kick": 261
+    "first_source_frame": 180,
+    "visible_linked_kick": 260
   },
   "comparison_film": "badge-before-after.mp4",
-  "sha256": "edf8809ceb479935cc18cdcb2507412e47e4deeb21f3a2840207307fab6490ce",
+  "sha256": "bbff13a599eb82725268a3ee5646d97c6ed18e06e4eb7dbe9a6e88f94d8514de",
   "video_hz": "262144/4389",
   "audio": false,
-  "real_time_frames": 179,
+  "real_time_frames": 180,
   "real_time_contact_frame": 80,
   "replay_speed": "1/4",
   "replay_source_frames": [
     48,
     107
   ],
-  "total_frames": 419,
+  "total_frames": 420,
   "identical_controller_samples": 180,
   "world_seed": 152,
   "tile": [
