@@ -1,12 +1,12 @@
-Source commit: 1b55ffc486fae708a00e14142be49fd88aebe58a
-mGBA 0.10.2, ROM CRC32 704c2c48, ELF CRC32 38f2dd09, 26526440 matching load bytes, 59.727500570 Hz
+Source commit: c3405103a5fc3a708297832015d45c3bd017029c
+mGBA 0.10.2, ROM CRC32 a36c9cff, ELF CRC32 99ba9724, 26526648 matching load bytes, 59.727500570 Hz
 spar-directions: video 2827, day 1:0, scene 0, page 1, flags 00
 spar-check-in: video 3089, day 1:0, scene 0, page 0, flags 00
 spar-menu: video 3160, day 1:0, scene 0, page 0, flags 00
 Park ring movement and out-of-range attacks: 300 frames, 150 displayed pages, 29.864 pages/s, longest complete gap 2, 0 gaps over two, x=-44..44
 spar-bout: video 3599, day 1:0, scene 0, page 82, flags 00
 Park ring contact round 1: 47 frames, 24 displayed pages, 30.499 pages/s, longest complete gap 2
-Park ring contact round 2: 47 frames, 24 displayed pages, 30.499 pages/s, longest complete gap 2
+Park ring contact round 2: 47 frames, 23 displayed pages, 29.228 pages/s, longest complete gap 2
 spar-result: video 3751, day 1:0, scene 0, page 88, flags 00
 spar-return: video 3928, day 1:0, scene 0, page 0, flags 00
 spar-drill: video 3982, day 1:0, scene 0, page 0, flags 00

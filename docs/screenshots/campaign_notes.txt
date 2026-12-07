@@ -1,5 +1,5 @@
-Source commit: 1b55ffc486fae708a00e14142be49fd88aebe58a
-mGBA 0.10.2, ROM CRC32 704c2c48, ELF CRC32 38f2dd09, 26526440 matching load bytes, 59.727500570 Hz
+Source commit: c3405103a5fc3a708297832015d45c3bd017029c
+mGBA 0.10.2, ROM CRC32 a36c9cff, ELF CRC32 99ba9724, 26526648 matching load bytes, 59.727500570 Hz
 first-person-turn: video 2261, day 1:0, scene 0, page 0, flags 00
 stamp-00: video 3320, day 1:0, scene 3, page 2, flags 03
 stamp-01: video 3326, day 1:0, scene 3, page 2, flags 03
