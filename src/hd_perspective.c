@@ -18,6 +18,7 @@
 #include "hd_battle_location.h"
 #include "story_brawl.h"
 #include "hd_stone_rain.h"
+#include "hd_floor_static.h"
 #include "hd_background_cache.h"
 #include "hd_floor_revisit.h"
 #include "hd_street_bank.h"
@@ -553,20 +554,11 @@ static HD_CANVAS_CODE __attribute__((noinline)) void floor_render(uint8_t *p,con
        hd_floor_sample_store(row,x,step,ink);
        x+=step;q+=dq;
       }while(x<end&&(q>>16)==tv);
-     }else if(kind==4u){
-      do{
-       hd_floor_sample_store(row,x,step,HD_BRICK_DARK);
-       x+=step;q+=dq;
-      }while(x<end&&(q>>16)==tv);
      }else{
-      /* The only remaining map material is flagstone. Its exact seam,
-         curb and checker colors are selected once per fixed scanline. */
-      const uint8_t *strip=hd_stone_strip(along_x,(unsigned)fixed&255u);
-      do{
-       unsigned ink=strip[((unsigned)q>>8)&255u];
-       hd_floor_sample_store(row,x,step,ink);
-       x+=step;q+=dq;
-      }while(x<end&&(q>>16)==tv);
+      /* Solid brick and flagstone use whole-tile projected spans.
+         The scalar path remains available for off-grid camera origins. */
+      int next=hd_floor_static_tile(row,x,end,q,dq,y,origin,fixed,along_x,kind);
+      q+=signed_unit*(next-x);x=next;
      }
     }
    }

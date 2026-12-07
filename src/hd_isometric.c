@@ -9,7 +9,9 @@
 #include "hd_iso_bounds.h"
 #include "hd_render_copy.h"
 #include "hd_iso_night.inc"
+#if defined(HD_ISO_COMPOSITE_STAMPS) || defined(HD_ISO_STAMP_TEST)
 #include "hd_iso_buildings.h"
+#endif
 
 /* A real isometric projection of the ACTUAL 24x18 walkable town:
    x grows southeast and y southwest, so D-pad logic stays cardinal
@@ -134,7 +136,8 @@ static void cutaway(uint8_t *p,int sx,int sy,int front,int side,int shop){
 }
 /* Original painter retained for unsupported future district geometry and
    as the independent host oracle for every baked surface. */
-static void building_surface_live(uint8_t *p,int sx,int sy,unsigned h,
+static inline __attribute__((always_inline))
+void building_surface_live(uint8_t *p,int sx,int sy,unsigned h,
  unsigned variant,unsigned roof,int front,int side,int chimney){
  if(front)hd_facade_wall(p,sx,sy,(int)h,variant,0u);
  if(side)hd_facade_wall(p,sx+16,sy,(int)h,variant,1u);
@@ -202,8 +205,13 @@ static void building(uint8_t *p,int sx,int sy,int wx,int wy,
  }
  unsigned roof=civic?24u:shops?25u:waterfront?22u:20u+((n>>9)&1u);
  int chimney=(front||side)&&(n&7u)==0u&&!civic;
+ /* Cartridge capture showed the composite row decoder was slower
+    than the existing facade painter. Keep it opt-in for further
+    benchmarking, never silently make the shipped town slower. */
+#if defined(HD_ISO_COMPOSITE_STAMPS)
  unsigned mask=(front?1u:0u)|(side?2u:0u)|(chimney?4u:0u);
  if(!hd_building_stamp(p,sx,sy,h,variant,roof,mask))
+#endif
   building_surface_live(p,sx,sy,h,variant,roof,front,side,chimney);
  if(potheads&&side&&sign_visible)potheads_fascia(p,sx,sy,(int)h);
  (void)tick;

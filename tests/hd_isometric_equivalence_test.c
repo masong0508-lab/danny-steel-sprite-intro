@@ -1,5 +1,6 @@
 /* Include the real painter so exact screen coordinates, including those
    between quarter-tile positions, can reach its private building function. */
+#define HD_ISO_STAMP_TEST 1
 #include "../src/hd_isometric.c"
 #include <assert.h>
 #include <stdio.h>

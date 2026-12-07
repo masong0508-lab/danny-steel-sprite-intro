@@ -4,6 +4,36 @@
 This is a persistent source-controlled handoff, not a claim that the
 entire game or every cutscene is complete.
 
+## December 6 — restore faster town painter; projected static floors (candidate)
+
+The composite-building source `43d6dfc8` passed its full host suite
+and native cartridge capture (47723431552), including all 2,240
+surface fixtures and frozen town scene equivalence checks. However,
+the source-matched mGBA capture in `c907228b` measured the town at
+11.946 displayed FPS, down from 14.932 in the earlier verified
+cartridge. This is a 20% cadence regression, despite exact pixels.
+Restore the aligned-facade painter as the production default. Retain
+the generated composite atlas and its independent pixel tests as
+opt-in HD_ISO_COMPOSITE_STAMPS research; no atlas or original artwork
+is deleted. The previous capture kept held-walking first-person at
+17.122 FPS, stationary first-person at 29.963, and opening/combat
+at 29.864. The restored production cadence must be remeasured.
+
+For first-person exploration, replace scalar brick/flagstone tile
+loops with projected ROM rows indexed by heading sign, quarter-tile
+origin and screen row. Preserve original tile boundaries and
+stone strip states. Store two-bit stone shades with an aligned
+four-pixel palette expansion table. Deduplicate 353 tile-end rows
+and 2,615 packed stone rows, using 251,286 bytes of ROM data, no
+new static work RAM. The helper runs in ordinary cartridge code;
+off-grid origins retain the scalar sampler. Road dither, water
+animation and wall occlusion are unchanged. The two generated
+tables are reproduced in CI and 15,360 guarded test rows compare
+the original mathematical sampler, negative coordinates, all
+phases, both sample rates and aligned/unaligned destinations.
+New integrated tests, IWRAM/EWRAM gates, cartridge capture and
+ARM stage profiling remain required. No new FPS gain claimed.
+
 ## December 6 — composite isometric building stamps (candidate)
 
 The live-grid ARM profile passed: held-walking walls/depth decreased

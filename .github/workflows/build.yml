@@ -219,6 +219,10 @@ jobs:
           cmp src/hd_skyline_dma.inc /tmp/danny_skyline_dma.inc
           gcc -std=c11 -O2 -Wall -Wextra -Werror -Isrc tests/hd_floor_revisit_test.c -o /tmp/danny_floor_revisit
           /tmp/danny_floor_revisit
+          mkdir -p /tmp/danny_floor_static
+          python3 tools/build_floor_static.py /tmp/danny_floor_static
+          cmp src/hd_floor_static_ends.inc /tmp/danny_floor_static/hd_floor_static_ends.inc
+          cmp src/hd_floor_static_stone.inc /tmp/danny_floor_static/hd_floor_static_stone.inc
           gcc -std=c11 -O2 -Wall -Wextra -Werror -Isrc src/hd_canvas.c tests/hd_stone_rain_test.c -o /tmp/danny_stone_rain
           /tmp/danny_stone_rain
           gcc -std=c11 -O2 -Wall -Wextra -Werror -Isrc \
