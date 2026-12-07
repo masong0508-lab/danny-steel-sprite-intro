@@ -74,8 +74,37 @@ static void verify_facade_copies(void){
  }
  printf("facade copies: %u golden scale/clip/alignment cases and guards matched\n",cases);
 }
+/* The fast middle may be partly or wholly clipped at either vertical
+   edge. Exercise every screen Y with the real baked district heights.
+   The reference projects the original source columns independently. */
+static void verify_facade_middle(void){
+ static const int heights[]={27,32,36,40,42,44,46,52};
+ static uint8_t expected[HD_BYTES+96] __attribute__((aligned(4)));
+ static uint8_t actual[HD_BYTES+96] __attribute__((aligned(4)));
+ unsigned cases=0;
+ for(unsigned h=0;h<sizeof heights/sizeof heights[0];h++)
+  for(unsigned side=0;side<2u;side++)
+   for(int sy=-64;sy<=220;sy++){
+    int height=heights[h],sx=((sy+64)&1)?104:224;
+    unsigned variant=(unsigned)(sy+64)&7u;
+    const uint8_t *source=hd_facade_texture(variant,side);
+    memset(expected,0xB2,sizeof expected);memset(actual,0xB2,sizeof actual);
+    uint8_t *want=expected+48,*got=actual+48;
+    memset(want,HD_ROAD,HD_BYTES);memset(got,HD_ROAD,HD_BYTES);
+    for(int y=0;y<height;y++)for(int x=0;x<16;x++){
+     int yy=sy+(side?16-x/2:8+x/2)-height+y;
+     if((unsigned)yy<HD_H)want[yy*HD_W+sx+x]=source[(y*40/height)*16+x];
+    }
+    hd_facade_wall(got,sx,sy,height,variant,side);
+    assert(!memcmp(expected,actual,sizeof expected));
+    cases++;
+   }
+ assert(cases==4560u);
+ printf("Facade middle rows: %u guarded full-width vertical clipping fixtures\\n",cases);
+}
 int main(void){
  verify_facade_copies();
+ verify_facade_middle();
  uint32_t fronts[2][8];
  for(unsigned side=0;side<2;side++){
   for(unsigned v=0;v<8;v++){

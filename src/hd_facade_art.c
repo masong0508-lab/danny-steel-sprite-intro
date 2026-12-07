@@ -751,7 +751,28 @@ void hd_facade_wall(uint8_t *p,int sx,int sy,int height,
  const uint8_t *raster=facade_rasters+facade_raster_offset[id]+(side*8u+variant)*(unsigned)rows*16u;
  const uint8_t *spans=facade_span_codes+facade_span_offset[id]+side*(unsigned)rows;
  int left=sx<0?-sx:0,right=sx+16>HD_W?HD_W-sx:16;
+ /* Between the two sheared ends, every column has a source pixel.
+    For the common aligned, fully visible width, copy these complete
+    16-byte rows in one loop. No span lookup, clipping, or alignment
+    branch is needed for any of the interior rows. */
+ int skip_first=last,skip_end=last;
+ if(left==0&&right==16&&(((uintptr_t)(p+sx))&3u)==0u){
+  int lo=7+(int)side,hi=height+(int)side;
+  if(lo<first)lo=first;
+  if(hi>last)hi=last;
+  if(lo<hi){
+   skip_first=lo;skip_end=hi;
+   uint8_t *out=p+(top+lo)*HD_W+sx;
+   const uint8_t *in=raster+lo*16;
+   for(int row=lo;row<hi;row++,out+=HD_W,in+=16){
+    volatile FacadeWord *dst=(volatile FacadeWord *)(void *)out;
+    const FacadeWord *src=(const FacadeWord *)(const void *)in;
+    dst[0]=src[0];dst[1]=src[1];dst[2]=src[2];dst[3]=src[3];
+   }
+  }
+ }
  for(int row=first;row<last;row++){
+  if(row==skip_first){row=skip_end;if(row>=last)break;}
   unsigned code=spans[row];
   int lo=(int)(code&15u)*2,hi=(int)(code>>4)*2;
   if(lo<left)lo=left;

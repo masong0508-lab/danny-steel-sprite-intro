@@ -4,6 +4,31 @@
 This is a persistent source-controlled handoff, not a claim that the
 entire game or every cutscene is complete.
 
+## December 6 — aligned isometric facade rows (candidate)
+
+The previous backdrop and floor changes passed the combined build and
+actual cartridge capture on source `1b55ffc4`, with ROM publisher
+`a0513d3b` (26,526,628 bytes, SHA-256
+`cf2489f62d08f10e1a8b3594fda593603ab384f4c6462cd8a23a73b655bd7aad`).
+Static EWRAM was 190,768 bytes and IWRAM 24,324 bytes, only 252 bytes
+below the project's IWRAM gate. The measured cadence was 14.932 FPS
+in town, 17.122 held walking first-person, 29.963 parked first-person
+and 29.864 in the opening and all measured street combat. The backdrop
+copy alone did not change measured presentation intervals.
+
+The facade painter now identifies the fully opaque middle rows of the
+eight baked heights and both shears. When the complete 16-pixel width
+is aligned and visible, copy four original ROM words per row directly,
+without per-row clipping/span decoding/alignment branches. The two
+sheared ends, horizontally clipped and unaligned destinations, and
+arbitrary scaled heights retain the original path. Middle and edge rows
+are disjoint, so painter order within a wall cannot change visible pixels.
+No additional assets, work RAM or save state. Extend the guarded facade
+oracle with 4,560 full-width vertical clipping fixtures. The existing
+golden source art and whole-scene tests remain required. Native build
+and IWRAM budget, and actual mGBA town cadence, are still pending;
+do not claim a new FPS gain until measured.
+
 ## December 6 — static isometric backdrop (candidate)
 
 The immutable Old Quarter night painter used four full-width fills and
