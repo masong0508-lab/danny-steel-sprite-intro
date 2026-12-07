@@ -84,7 +84,7 @@ unsigned hd_debug_background_hits(void){return debug_background_hits;}
 unsigned hd_debug_floor_replays(void){return debug_floor_replays;}
 unsigned hd_debug_sky_refreshes(void){return debug_sky_refreshes;}
 void hd_debug_invalidate_wall_cache(void){
- wall_cache_valid=0;background.valid=background.checked=0;hd_floor_revisit_reset();
+ wall_cache_valid=0;hd_environment_cache.valid=hd_environment_cache.checked=0;hd_floor_revisit_reset();
 }
 /* Shipped art remains a host-only baseline; do not weaken the existing
    3,456 golden-frame regression to bless unrelated rendering changes. */
@@ -1359,8 +1359,8 @@ static void city_land_horizon(uint8_t *p,const Story *s,int cx,int cy,int fx,int
    snapshots have exclusive owners. Revoke their town keys on release. */
 static const Story *battle_story;
 void hd_battle_environment_release(void){
- if(background.valid==2u){
-  background.valid=background.checked=0;
+ if(hd_environment_cache.valid==2u){
+  hd_environment_cache.valid=hd_environment_cache.checked=0;
   wall_cache_valid=0;
   hd_floor_revisit_reset();
   battle_story=0;
@@ -1457,21 +1457,21 @@ static int battle_environment(uint8_t *p,const Story *s,unsigned tick){
    ((unsigned)story_city_tour_visible(s)<<12)|((unsigned)s->art_steps<<13)|
    ((unsigned)s->song_steps<<16)|((unsigned)s->project_style<<19);
  unsigned world=story_world_revision(),brush=story_brush_revision(s->slot);
- int fresh=background.valid!=2u||views->x!=at.x||views->y!=at.y||
-           views->fx!=at.fx||views->fy!=at.fy||background.sky_key!=key||
-           background.checked!=world||background.wet!=brush;
+ int fresh=hd_environment_cache.valid!=2u||views->x!=at.x||views->y!=at.y||
+           views->fx!=at.fx||views->fy!=at.fy||hd_environment_cache.sky_key!=key||
+           hd_environment_cache.checked!=world||hd_environment_cache.wet!=brush;
  unsigned pose=(unsigned)((hd_battle_camera_side(story_brawl_x(s))-HD_BATTLE_SIDE)/8+HD_BATTLE_CENTER);
  if(fresh){
   views->x=at.x;views->y=at.y;views->fx=at.fx;views->fy=at.fy;
   views->entry_tick=tick;
   memset(views->words,0,sizeof views->words);
-  background.sky_key=key;background.checked=world;background.wet=brush;
-  background.valid=2u;
+  hd_environment_cache.sky_key=key;hd_environment_cache.checked=world;hd_environment_cache.wet=brush;
+  hd_environment_cache.valid=2u;
  }
  battle_story=s;
 #if defined(DANNY_STREET_CACHE)
  if(fresh||views->active!=pose){
-  if(street_bank_view((uint8_t *)background.pixels,s,&at,pose)){
+  if(street_bank_view((uint8_t *)hd_environment_cache.pixels,s,&at,pose)){
    views->active=pose;
    return 1;
   }
@@ -1479,27 +1479,27 @@ static int battle_environment(uint8_t *p,const Story *s,unsigned tick){
 #endif
  if(fresh){
   battle_paint_view(p,s,&at,HD_BATTLE_CENTER);
-  hd_background_copy(background.pixels,p);
+  hd_background_copy(hd_environment_cache.pixels,p);
   views->active=HD_BATTLE_CENTER;
  }
  if(pose!=views->active){
   if(views->active!=HD_BATTLE_CENTER){
    if(views->words[views->active])
-    hd_battle_apply(background.pixels,hd_battle_delta(views,views->active));
+    hd_battle_apply(hd_environment_cache.pixels,hd_battle_delta(views,views->active));
    else{
     /* A future denser art set can always recover the exact centre. */
     battle_paint_view(p,s,&at,HD_BATTLE_CENTER);
-    hd_background_copy(background.pixels,p);
+    hd_background_copy(hd_environment_cache.pixels,p);
    }
   }
   views->active=pose;
   if(pose!=HD_BATTLE_CENTER){
    uint32_t *patch=hd_battle_delta(views,pose);
-   if(views->words[pose])hd_battle_apply(background.pixels,patch);
+   if(views->words[pose])hd_battle_apply(hd_environment_cache.pixels,patch);
    else{
     battle_paint_view(p,s,&at,pose);
-    views->words[pose]=hd_battle_pack(patch,background.pixels,p,HD_BYTES/4u);
-    hd_background_copy(background.pixels,p);
+    views->words[pose]=hd_battle_pack(patch,hd_environment_cache.pixels,p,HD_BYTES/4u);
+    hd_background_copy(hd_environment_cache.pixels,p);
     return 1;
    }
   }
@@ -1513,7 +1513,7 @@ static int battle_environment(uint8_t *p,const Story *s,unsigned tick){
    fixed number of scanlines, including skyline, actors, and wall caps.
    The raw city snapshot is retained for subsequent depth restoration. */
 static void battle_present(uint8_t *p,int hud){
- const uint8_t *raw=(const uint8_t *)background.pixels;
+ const uint8_t *raw=(const uint8_t *)hd_environment_cache.pixels;
  unsigned first=hud?20u:0u,last=hud?140u:HD_H-HD_BATTLE_CROP;
  hd_render_copy(p+first*HD_W,raw+(first+HD_BATTLE_CROP)*HD_W,(last-first)*HD_W);
  if(!hud)hd_rect(p,0,(int)last,HD_W,HD_H-(int)last,HD_ROAD);
@@ -1526,7 +1526,7 @@ int hd_battle_environment(uint8_t *p,const Story *s,unsigned tick){
 #if !defined(__arm__)
 int hd_debug_battle_backdrop(uint8_t *p,const Story *s,unsigned tick){
  if(!battle_environment(p,s,tick))return 0;
- hd_background_copy(p,background.pixels);
+ hd_background_copy(p,hd_environment_cache.pixels);
  return 1;
 }
 #endif
@@ -1541,7 +1541,7 @@ int hd_battle_stage(uint8_t *p,const Story *s,unsigned tick){
 static void battle_restore_walls(uint8_t *p,int left,int right,int depth){
  const HdBattleViews *views=&floor_revisit.battle;
  const HdBattleWall *walls=views->walls[views->active];
- const uint8_t *scene=(const uint8_t *)background.pixels;
+ const uint8_t *scene=(const uint8_t *)hd_environment_cache.pixels;
  for(unsigned ray=0;ray<WALL_RAYS;){
   int x=ray?ray_end[ray-1u]:0;
   HdBattleWall wall=walls[ray++];
@@ -1560,7 +1560,7 @@ static void battle_restore_walls(uint8_t *p,int left,int right,int depth){
  }
 }
 void hd_battle_occlude(uint8_t *p,int screen_x,int depth){
- if(background.valid!=2u)return;
+ if(hd_environment_cache.valid!=2u)return;
  const HdBattleViews *views=&floor_revisit.battle;
  /* At the closest admissible depth every supported hand, foot and
     shadow fits this 160-pixel interval around the ground projection. */
@@ -1580,10 +1580,14 @@ void hd_battle_occlude(uint8_t *p,int screen_x,int depth){
 void hd_battle_weather(uint8_t *p,unsigned tick){hd_rain_draw(p,tick);}
 void hd_first_person_draw(uint8_t *p,const Story *s,unsigned tick){
  hd_battle_environment_release();
+ /* An overhead snapshot contains terrain only, never perspective walls.
+    The wall shade cache itself remains valid for its original pose. */
+ if(hd_environment_cache.valid==HD_ENV_ISOMETRIC)
+  hd_environment_cache.valid=hd_environment_cache.checked=0;
  static unsigned prior_world;
  unsigned world=story_world_revision();
  if(prior_world!=world){
-  wall_cache_valid=0;background.valid=background.checked=0;
+  wall_cache_valid=0;hd_environment_cache.valid=hd_environment_cache.checked=0;
   hd_floor_revisit_reset();prior_world=world;
  }
  if(story_rural(s->x,s->y)){landscape_perspective(p,s,tick);return;}
@@ -1604,19 +1608,19 @@ void hd_first_person_draw(uint8_t *p,const Story *s,unsigned tick){
  static unsigned horizon_revision,horizon_style,horizon_slot=2u;
  unsigned revision=story_brush_revision(s->slot);
  if(horizon_revision!=revision||horizon_style!=s->terrain_style||horizon_slot!=s->slot){
-  background.valid=background.checked=0;
+  hd_environment_cache.valid=hd_environment_cache.checked=0;
   horizon_revision=revision;horizon_style=s->terrain_style;horizon_slot=s->slot;
  }
  int allow=1;
 #if !defined(__arm__)
  allow=!(legacy_scenery||reference_restore||reference_floor||reference_ray||reference_shades);
 #endif
- if(!warm||!allow)background.valid=background.checked=0;
+ if(!warm||!allow)hd_environment_cache.valid=hd_environment_cache.checked=0;
  unsigned sky_key=hd_background_sky_key(tick);
- int cached=allow&&warm&&background.valid;
- int reused=cached&&background.sky_key==sky_key;
+ int cached=allow&&warm&&hd_environment_cache.valid;
+ int reused=cached&&hd_environment_cache.sky_key==sky_key;
  if(reused){
-  hd_background_copy(p,background.pixels);
+  hd_background_copy(p,hd_environment_cache.pixels);
 #if !defined(__arm__)
   debug_background_hits++;
 #endif
@@ -1642,11 +1646,11 @@ void hd_first_person_draw(uint8_t *p,const Story *s,unsigned tick){
      this band. Refresh the surrounding rows after the normal sky/wall
      pass and retain the lower band without another floor paint. */
   const unsigned start=HD_FLOOR_TOP*HD_W,end=start+HD_FLOOR_BYTES;
-  uint8_t *memo=(uint8_t *)background.pixels;
+  uint8_t *memo=(uint8_t *)hd_environment_cache.pixels;
   hd_render_copy(p+start,memo+start,HD_FLOOR_BYTES);
   hd_render_copy(memo,p,start);
   hd_render_copy(memo+end,p+end,HD_BYTES-end);
-  background.sky_key=sky_key;
+  hd_environment_cache.sky_key=sky_key;
 #if !defined(__arm__)
   debug_sky_refreshes++;
 #endif
@@ -1658,26 +1662,26 @@ void hd_first_person_draw(uint8_t *p,const Story *s,unsigned tick){
       as usual, then restore the exact opaque lower region. This is
       independent of sky phase and live foreground object state. */
    hd_floor_revisit_restore(p,(unsigned)slot);
-   background.checked=1;background.wet=0;
+   hd_environment_cache.checked=1;hd_environment_cache.wet=0;
 #if !defined(__arm__)
    debug_floor_replays++;
 #endif
   }else{
    floor_render(p,s,camx,camy,fx,fy,rx,ry,tick);
    if(allow&&!warm&&hd_floor_revisit_admit(&key)){
-    background.wet=(unsigned)background_may_see_water(camx,camy,fx,fy,rx,ry);
-    background.checked=1;
-    if(!background.wet)hd_floor_revisit_store(p,&key);
+    hd_environment_cache.wet=(unsigned)background_may_see_water(camx,camy,fx,fy,rx,ry);
+    hd_environment_cache.checked=1;
+    if(!hd_environment_cache.wet)hd_floor_revisit_store(p,&key);
    }
   }
   if(allow&&warm){
-   if(!background.checked){
-    background.wet=(unsigned)background_may_see_water(camx,camy,fx,fy,rx,ry);
-    background.checked=1;
+   if(!hd_environment_cache.checked){
+    hd_environment_cache.wet=(unsigned)background_may_see_water(camx,camy,fx,fy,rx,ry);
+    hd_environment_cache.checked=1;
    }
-   if(!background.wet){
-    hd_background_copy(background.pixels,p);
-    background.sky_key=sky_key;background.valid=1;
+   if(!hd_environment_cache.wet){
+    hd_background_copy(hd_environment_cache.pixels,p);
+    hd_environment_cache.sky_key=sky_key;hd_environment_cache.valid=1;
    }
   }
  }

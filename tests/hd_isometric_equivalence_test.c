@@ -164,8 +164,55 @@ static void verify_building_stamps(void){
   }
  printf("Baked buildings: %u exact guarded surfaces, %u district tuples\\n",count,tuples);
 }
+/* Exact replay across wet/dry phases, changed story foreground,
+   movement, map changes, and a battle-owned buffer. */
+static void verify_ground_replay(void){
+ const unsigned ticks[]={0u,1u,17u,18u,19u,35u,36u,180u,UINT32_MAX,0u};
+ const int sites[][2]={{20,11},{1,1},{18,13},{26,5},{26,7}};
+ unsigned cases=0;
+ for(unsigned seed=0;seed<STORY_WORLD_LAYOUTS;seed+=37u){
+  Story s;story_new_seeded(&s,0,seed);
+  story_tick(&s,2u);story_tick(&s,0u);
+  for(unsigned site=0;site<sizeof sites/sizeof sites[0];site++){
+   int x=sites[site][0],y=sites[site][1];story_world_place(&x,&y);
+   assert(!story_solid(x,y));
+   s.x=s.prev_x=(uint8_t)x;s.y=s.prev_y=(uint8_t)y;s.anim=0;
+   hd_environment_cache.valid=HD_ENV_EMPTY;
+   for(unsigned k=0;k<sizeof ticks/sizeof ticks[0];k++){
+    s.facing=(uint8_t)(k&3u);
+    s.flags=(uint8_t)((k&1u)?STORY_FULL:0u);
+    s.rescue_stage=(uint8_t)((k&1u)?STORY_RESCUE_MISSING:STORY_RESCUE_NONE);
+    Story original=s;
+    reset_frames();reference_isometric_draw(expected.pixel,&s,ticks[k]);
+    hd_isometric_draw(actual.pixel,&s,ticks[k]);
+    check_frames("ground replay",x,y,s.facing,0,ticks[k]);
+    assert(!memcmp(&original,&s,sizeof s));
+    assert(hd_environment_cache.valid==HD_ENV_ISOMETRIC);
+    /* First three ticks share the exact terrain phase. After a draw,
+       the buffer is still terrain only, never the finished scene. */
+    if(k<3u)assert(hd_environment_cache.sky_key==0u||
+                  hd_environment_cache.sky_key==UINT32_MAX);
+    cases++;
+   }
+   /* A battle snapshot is not owned by the overhead renderer. */
+   memset(hd_environment_cache.pixels,0x5a,HD_BYTES);
+   hd_environment_cache.valid=HD_ENV_BATTLE;
+   reset_frames();reference_isometric_draw(expected.pixel,&s,19u);
+   hd_isometric_draw(actual.pixel,&s,19u);
+   check_frames("battle-owned cache",x,y,s.facing,0,19u);
+   assert(hd_environment_cache.valid==HD_ENV_BATTLE);
+   for(unsigned i=0;i<HD_BYTES/4u;i++)
+    assert(hd_environment_cache.pixels[i]==0x5a5a5a5au);
+   cases++;
+   hd_environment_cache.valid=HD_ENV_EMPTY;
+  }
+ }
+ story_world_set(0);hd_environment_cache.valid=HD_ENV_EMPTY;
+ printf("Isometric terrain replay: %u guarded live-state and owner checks\\n",cases);
+}
 int main(void){
  verify_night_copy();
+ verify_ground_replay();
  verify_building_stamps();
  boundary_cases();
  for(unsigned seed=0;seed<STORY_WORLD_LAYOUTS;seed++){

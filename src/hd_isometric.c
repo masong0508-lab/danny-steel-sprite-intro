@@ -7,7 +7,7 @@
 #include "city_furniture.h"
 #include "hd_landscape.h"
 #include "hd_iso_bounds.h"
-#include "hd_render_copy.h"
+#include "hd_background_cache.h"
 #include "hd_iso_night.inc"
 #if defined(HD_ISO_COMPOSITE_STAMPS) || defined(HD_ISO_STAMP_TEST)
 #include "hd_iso_buildings.h"
@@ -599,11 +599,29 @@ void hd_isometric_draw(uint8_t *p,const Story *s,unsigned tick){
  /* Begin the same height-aware painter several tiles before the city
     gates, so hills are already visible on approach. */
  if(s->x>=34u||(s->anim&&s->prev_x>=34u)){landscape_iso(p,s,tick);return;}
- night(p);
  HdSceneCamera camera=hd_scene_camera(s);
  /* Translate every layer by the same fractional camera motion. The
     actor remains centered, while architecture and ground move smoothly. */
  int ox=camera.iso_x,oy=camera.iso_y;
+ /* Reuse the existing first-person/battle image, never allocate a new
+    frame. Stationary city ground is independent of facing, quests and
+    actor animation. Only the original water glint depends on tick/18.
+    Moving or reference cameras use the original live painter. */
+ unsigned world=story_world_revision();
+ unsigned pose=(unsigned)s->x|((unsigned)s->y<<8);
+ unsigned phase=tick/18u;
+ int memo=!s->anim&&hd_environment_cache.valid!=HD_ENV_BATTLE;
+#if !defined(__arm__)
+ if(story_debug_core_map_active())memo=0;
+#endif
+ int reused=memo&&hd_environment_cache.valid==HD_ENV_ISOMETRIC&&
+   hd_environment_cache.checked==world&&hd_environment_cache.wet==pose&&
+   (hd_environment_cache.sky_key==UINT32_MAX||hd_environment_cache.sky_key==phase);
+ if(reused){
+  hd_background_copy(p,hd_environment_cache.pixels);
+ }else{
+ night(p);
+ int wet=0;
  /* Terrain first. Occlusion and architectural depth sorted by world
     x+y, the exact order of isometric foot placement. */
  /* A tile row projects to two monotone screen coordinates. Keep the
@@ -617,12 +635,23 @@ void hd_isometric_draw(uint8_t *p,const Story *s,unsigned tick){
   for(int wx=-1+skip;wx<=STORY_W;wx++,sx+=16,sy+=8){
    if(sx>=240||sy>=154)break;
    char c=story_tile(wx,wy);
+   if(c=='~')wet=1;
    unsigned n=grain(wx,wy);
    hd_iso_tile_detail(p,sx,sy,material(c,n));
    if(c=='~'||c==','||c=='='||c=='.')
     ground_detail(p,sx,sy,n,c,tick);
   }
  }
+ if(memo){
+  hd_background_copy(hd_environment_cache.pixels,p);
+  hd_environment_cache.checked=world;
+  hd_environment_cache.wet=pose;
+  hd_environment_cache.sky_key=wet?phase:UINT32_MAX;
+  hd_environment_cache.valid=HD_ENV_ISOMETRIC;
+ }
+ }
+ /* These layers must remain live even when the terrain is replayed.
+    Preserve their original depth order and weather/quest behavior. */
  rain(p,tick);
  int gx=0,gy=0;
  const char *goal=0;

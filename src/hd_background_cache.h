@@ -1,14 +1,17 @@
 #pragma once
 #include "hd_canvas.h"
 #include "hd_render_copy.h"
-/* One immutable-environment snapshot, captured before any actor, weather,
-   HUD or menu. Only the current exact wall-cache camera can reuse it.
-   No texture/video memory allocation or second VRAM page is required. */
+/* Mutually exclusive exploration and battle environment snapshots.
+   All owners share exactly the original 38,400-byte image and four
+   metadata words. A snapshot never includes actors, rain, or HUD
+   when used by either exploration renderer. */
 typedef struct {
  uint32_t pixels[HD_BYTES/4];
  unsigned valid,sky_key,checked,wet;
 } HdBackgroundCache;
-static HdBackgroundCache background __attribute__((section(".ewram"),aligned(4)));
+enum { HD_ENV_EMPTY=0u,HD_ENV_FIRST_PERSON=1u,HD_ENV_BATTLE=2u,
+       HD_ENV_ISOMETRIC=3u };
+extern HdBackgroundCache hd_environment_cache;
 static inline void hd_background_copy(void *dst,const void *src){
  hd_render_copy(dst,src,HD_BYTES);
 }

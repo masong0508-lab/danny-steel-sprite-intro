@@ -1,5 +1,7 @@
 #include "hd_canvas.h"
+#include "hd_background_cache.h"
 #include <string.h>
+HdBackgroundCache hd_environment_cache __attribute__((section(".ewram"),aligned(4)));
 uint32_t hd_shared_frame[HD_BYTES/4] __attribute__((section(".ewram"), aligned(4)));
 #define RGB(r,g,b) ((uint16_t)((r)|((g)<<5)|((b)<<10)))
 /* Blue-hour material ramps: quiet slate/brick midtones, warm practical

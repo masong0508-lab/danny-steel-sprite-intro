@@ -4,6 +4,30 @@
 This is a persistent source-controlled handoff, not a claim that the
 entire game or every cutscene is complete.
 
+## December 6 — shared stationary town terrain memo (candidate)
+
+The projected-static-floor ARM profile passed (47724232402).
+Compared with the direct-ray revision, held-walking floor/material
+mean fell from 375,800 to 353,011 cycles (22.399 to 21.041 ms);
+total renderer from 709,655 to 684,299 cycles (42.299 to 40.787 ms).
+The profiled window sampled 177 generations versus 171. Stationary
+profile remains 161,019 cycles. These are independent instrumented
+windows, not a source-matched ordinary-ROM cadence claim.
+
+The isometric city now reuses the existing 38,400-byte environment
+snapshot shared by first person and battle. Store only the ground
+before rain, goal/route cues, buildings and live actor drawing. Use
+world revision, stationary camera tile and the original water phase
+(tick/18) as the key; dry ground need not refresh for the clock.
+Moving/rural/reference cameras retain the original painter.
+A battle-owned image cannot be overwritten by the town, and first
+person explicitly revokes overhead ownership before reuse. Move the
+same existing storage and metadata to hd_canvas.c; no new static
+frame or save bytes. Add independent frozen-reference fixtures for
+wet/dry phases, live story changes, map changes and ownership; also
+test warm first-person return after overhead owns the cache.
+Native memory and cadence measurements remain necessary.
+
 ## December 6 — restore faster town painter; projected static floors (candidate)
 
 The composite-building source `43d6dfc8` passed its full host suite

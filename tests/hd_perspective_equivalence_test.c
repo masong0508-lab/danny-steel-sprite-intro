@@ -1,4 +1,5 @@
 #include "hd_canvas.h"
+#include "hd_background_cache.h"
 #include <assert.h>
 #include <stdio.h>
 #include <string.h>
@@ -159,6 +160,29 @@ static void verify_coherent_restore(void){
     has all four facings tested against the reference painter. */
  assert(cases==3068u);
  printf("coherent scenery: %u exact new floor/cache versus reference restored frames\n",cases);
+}
+/* Simulate returning to a warm perspective camera after the shared
+   image has been used by the overhead ground painter. Neither the
+   stale perspective key nor the overhead bytes may reach the frame. */
+static void verify_overhead_owner_transition(void){
+ Story s;story_new(&s,0);s.dialogue=0;s.cinema=CINE_NONE;
+ s.x=s.prev_x=20u;s.y=s.prev_y=11u;s.anim=0;s.facing=0u;
+ static uint8_t expected[HD_BYTES];
+ hd_debug_invalidate_wall_cache();
+ hd_first_person_draw(canvas.pixels,&s,13u);
+ hd_first_person_draw(canvas.pixels,&s,13u);
+ memcpy(expected,canvas.pixels,HD_BYTES);
+ memset(hd_environment_cache.pixels,0x5a,HD_BYTES);
+ hd_environment_cache.valid=HD_ENV_ISOMETRIC;
+ hd_environment_cache.checked=story_world_revision();
+ hd_environment_cache.wet=(unsigned)s.x|((unsigned)s.y<<8);
+ hd_environment_cache.sky_key=hd_background_sky_key(13u);
+ memset(&canvas,0xA6,sizeof canvas);
+ hd_first_person_draw(canvas.pixels,&s,13u);
+ assert(!memcmp(expected,canvas.pixels,HD_BYTES));
+ assert(hd_environment_cache.valid!=HD_ENV_ISOMETRIC);
+ for(unsigned i=0;i<32u;i++)assert(canvas.before[i]==0xA6u&&canvas.after[i]==0xA6u);
+ puts("Perspective owner transition: stale overhead image rejected");
 }
 static void verify_background_replay(void){
  static uint8_t reference[HD_BYTES];
@@ -335,6 +359,7 @@ int main(void){
  puts("City horizon: 3113 exact signed lateral offsets and projected rises");
  verify_floor_revisits();
  verify_background_replay();
+ verify_overhead_owner_transition();
  verify_sky_refresh();
  verify_original_road_material_rom();
  verify_halfword_wall_spans();
