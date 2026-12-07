@@ -9,6 +9,7 @@
 #include "hd_iso_bounds.h"
 #include "hd_render_copy.h"
 #include "hd_iso_night.inc"
+#include "hd_iso_buildings.h"
 
 /* A real isometric projection of the ACTUAL 24x18 walkable town:
    x grows southeast and y southwest, so D-pad logic stays cardinal
@@ -131,6 +132,37 @@ static void cutaway(uint8_t *p,int sx,int sy,int front,int side,int shop){
  hd_line(p,sx+3,sy+8-h,sx+12,sy+12-h,HD_MORTAR);
  hd_line(p,sx+20,sy+13-h,sx+27,sy+10-h,HD_STONE);
 }
+/* Original painter retained for unsupported future district geometry and
+   as the independent host oracle for every baked surface. */
+static void building_surface_live(uint8_t *p,int sx,int sy,unsigned h,
+ unsigned variant,unsigned roof,int front,int side,int chimney){
+ if(front)hd_facade_wall(p,sx,sy,(int)h,variant,0u);
+ if(side)hd_facade_wall(p,sx+16,sy,(int)h,variant,1u);
+ hd_iso_tile_detail(p,sx,sy-(int)h,roof);
+ /* Only an exposed eave gets a coping edge. Outlining every internal
+    roof tile in copper made contiguous blocks look like a glowing grid.
+    A dark underside and a short, cool worn edge give the roof thickness. */
+ if(front){
+  hd_line(p,sx+1,sy+9-(int)h,sx+16,sy+16-(int)h,HD_INK);
+  hd_line(p,sx+1,sy+8-(int)h,sx+16,sy+15-(int)h,HD_STONE_DARK);
+  hd_line(p,sx+4,sy+9-(int)h,sx+10,sy+12-(int)h,HD_MORTAR);
+ }
+ if(side){
+  hd_line(p,sx+17,sy+16-(int)h,sx+31,sy+9-(int)h,HD_INK);
+  hd_line(p,sx+17,sy+15-(int)h,sx+31,sy+8-(int)h,HD_ROAD_LIGHT);
+  hd_line(p,sx+23,sy+12-(int)h,sx+29,sy+9-(int)h,HD_MORTAR);
+ }
+ if(front){
+  hd_line(p,sx+1,sy+8,sx+15,sy+15,HD_STONE_DARK);
+  /* The authored wall already contains its windows. Do not paste the
+     same floating lit pane across every shop and tenement. */
+ }
+ if(side)hd_line(p,sx+17,sy+15,sx+31,sy+8,HD_STONE_DARK);
+ if(chimney){
+  hd_rect(p,sx+16,sy-3-(int)h,3,5,HD_STONE_DARK);
+  hd_rect(p,sx+16,sy-4-(int)h,5,1,HD_MORTAR);
+ }
+}
 static void building(uint8_t *p,int sx,int sy,int wx,int wy,
                      unsigned tick,char type,int actor_x,int actor_foot,
                      int actor_depth){
@@ -168,33 +200,11 @@ static void building(uint8_t *p,int sx,int sy,int wx,int wy,
   }
   return;
  }
- if(front)hd_facade_wall(p,sx,sy,(int)h,variant,0u);
- if(side)hd_facade_wall(p,sx+16,sy,(int)h,variant,1u);
  unsigned roof=civic?24u:shops?25u:waterfront?22u:20u+((n>>9)&1u);
- hd_iso_tile_detail(p,sx,sy-(int)h,roof);
- /* Only an exposed eave gets a coping edge. Outlining every internal
-    roof tile in copper made contiguous blocks look like a glowing grid.
-    A dark underside and a short, cool worn edge give the roof thickness. */
- if(front){
-  hd_line(p,sx+1,sy+9-(int)h,sx+16,sy+16-(int)h,HD_INK);
-  hd_line(p,sx+1,sy+8-(int)h,sx+16,sy+15-(int)h,HD_STONE_DARK);
-  hd_line(p,sx+4,sy+9-(int)h,sx+10,sy+12-(int)h,HD_MORTAR);
- }
- if(side){
-  hd_line(p,sx+17,sy+16-(int)h,sx+31,sy+9-(int)h,HD_INK);
-  hd_line(p,sx+17,sy+15-(int)h,sx+31,sy+8-(int)h,HD_ROAD_LIGHT);
-  hd_line(p,sx+23,sy+12-(int)h,sx+29,sy+9-(int)h,HD_MORTAR);
- }
- if(front){
-  hd_line(p,sx+1,sy+8,sx+15,sy+15,HD_STONE_DARK);
-  /* The authored wall already contains its windows. Do not paste the
-     same floating lit pane across every shop and tenement. */
- }
- if(side)hd_line(p,sx+17,sy+15,sx+31,sy+8,HD_STONE_DARK);
- if((front||side)&&(n&7u)==0u&&!civic){
-  hd_rect(p,sx+16,sy-3-(int)h,3,5,HD_STONE_DARK);
-  hd_rect(p,sx+16,sy-4-(int)h,5,1,HD_MORTAR);
- }
+ int chimney=(front||side)&&(n&7u)==0u&&!civic;
+ unsigned mask=(front?1u:0u)|(side?2u:0u)|(chimney?4u:0u);
+ if(!hd_building_stamp(p,sx,sy,h,variant,roof,mask))
+  building_surface_live(p,sx,sy,h,variant,roof,front,side,chimney);
  if(potheads&&side&&sign_visible)potheads_fascia(p,sx,sy,(int)h);
  (void)tick;
 }

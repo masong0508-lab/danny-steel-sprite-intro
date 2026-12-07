@@ -4,6 +4,27 @@
 This is a persistent source-controlled handoff, not a claim that the
 entire game or every cutscene is complete.
 
+## December 6 — composite isometric building stamps (candidate)
+
+The live-grid ARM profile passed: held-walking walls/depth decreased
+from 221,644 to 213,665 cycles (13.211 to 12.735 ms), total renderer
+from 711,494 to 709,655 cycles (42.408 to 42.299 ms). Stationary
+total increased from 154,056 to 161,019 cycles. Treat those independent
+sample windows as mixed measurements, not a new FPS claim.
+
+Replace the ordinary non-cutaway building composition with cartridge
+stamps for all 35 existing height/variant/roof tuples and all eight
+exposure/chimney masks. The generator uses the original authored facade
+and roof pixels, exact integer shear/scale and Bresenham coping edges.
+Deduplicate identical 32-byte rows, retain transparent gaps and clip
+only visible spans. Cutaways, blade sign, draw order, player depth and
+arbitrary future unsupported building types retain the live paths.
+No new frame or static work RAM; the stamp painter is in ordinary ROM.
+Keep the original surface painter and independent frozen town renderer
+as oracles. Check 2,240 guarded surfaces, canonical tuple coverage and
+all existing scene comparisons. Regenerate the checked-in atlas in CI.
+New cartridge timing and memory gates remain pending.
+
 ## December 6 — live-grid ray traversal (candidate)
 
 The aligned-facade source `c3405103` passed the complete host and

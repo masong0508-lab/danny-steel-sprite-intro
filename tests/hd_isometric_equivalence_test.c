@@ -131,8 +131,41 @@ static void verify_night_copy(void){
  }
  puts("Isometric night: 153600 exact backdrop bytes at four alignments, guards intact");
 }
+/* Compare every baked tuple and mask, with no assumption about which
+   face is visible. Include clipping and unaligned destination origins. */
+static void verify_building_stamps(void){
+ static const unsigned heights[]={27,32,36,40,42,44,46,52};
+ static const int positions[][2]={{104,80},{-31,80},{-3,80},{232,80},
+                                  {104,-3},{104,194},{103,71},{-40,80}};
+ unsigned count=0,tuples=0;
+ for(unsigned hi=0;hi<sizeof heights/sizeof heights[0];hi++)
+  for(unsigned v=0;v<8u;v++)for(unsigned roof=20;roof<=25;roof++){
+   unsigned h=heights[hi];
+   if(!hd_building_index(h,v,roof))continue;
+   ++tuples;
+   for(unsigned mask=0;mask<8u;mask++)
+    for(unsigned i=0;i<sizeof positions/sizeof positions[0];i++){
+     int x=positions[i][0],y=positions[i][1];
+     reset_frames();
+     building_surface_live(expected.pixel,x,y,h,v,roof,mask&1u,mask&2u,mask&4u);
+     assert(hd_building_stamp(actual.pixel,x,y,h,v,roof,mask));
+     check_frames("baked building",x,y,mask,h,roof);count++;
+    }
+  }
+ assert(tuples==35u&&count==2240u);
+ /* Check the whole canonical map and the existing one-cell margins. */
+ for(int y=-1;y<=STORY_H;y++)for(int x=-1;x<=STORY_W;x++)
+  for(unsigned kind=0;kind<2u;kind++){
+   HdDistrict d=hd_district_source(x,y,kind?'A':'#');
+   unsigned roof=d.civic?24u:d.shops?25u:d.waterfront?22u:20u;
+   assert(hd_building_index(d.height,d.variant,roof));
+   if(roof==20u)assert(hd_building_index(d.height,d.variant,21u));
+  }
+ printf("Baked buildings: %u exact guarded surfaces, %u district tuples\\n",count,tuples);
+}
 int main(void){
  verify_night_copy();
+ verify_building_stamps();
  boundary_cases();
  for(unsigned seed=0;seed<STORY_WORLD_LAYOUTS;seed++){
   Story s;
