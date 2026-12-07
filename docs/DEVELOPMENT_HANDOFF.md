@@ -4,6 +4,36 @@
 This is a persistent source-controlled handoff, not a claim that the
 entire game or every cutscene is complete.
 
+## December 6 — live-grid ray traversal (candidate)
+
+The aligned-facade source `c3405103` passed the complete host and
+GBA build (47719920690) and cartridge capture (47719920656).
+Its 26,526,836-byte ROM was published in `32a52f6f`, SHA-256
+`54f86632316b4b8ffe3887c51e9c380e1ad41c75f46b98d2fad59e50f2c25856`.
+Static EWRAM is 190,768 bytes; static IWRAM is 24,532 bytes, leaving
+only 44 bytes under the project gate. The tested town cadence remains
+14.932 FPS and moving first-person 17.122; stationary first-person
+29.963, opening and all measured street bouts 29.864. The aligned
+facade pass did not change these observed presentation intervals.
+
+Target the first-person cold wall/ray stage. The compressed path
+traversal previously called story_tile at every crossed tile, checking
+seed selection and the city/rural distinction each time. Acquire the
+actual existing city row storage and stride once per ray, in ordinary
+cartridge code. Read in-city crossings directly from that exact grid.
+Countryside, borders, off-grid camera origins and the host-only original
+core retain their original lookup paths. The 40-byte generated rows
+and 41-byte original ROM rows remain distinct. No new static map
+cache, frame allocation, ray sample, art, collision or save change.
+Do not retain the city pointer across world changes.
+
+Expand the independent ray marcher test to 230,400 live tile checks
+and 1,105,920 seeded ray comparisons across all 192 layouts, eight
+positions, four camera phases, four headings and all 45 slopes.
+Retain original hit/depth/UV and golden full-frame checks. The new
+source must pass the native IWRAM/EWRAM gates and source-matched ARM
+profiling and capture; no new cycle or FPS claim until measured.
+
 ## December 6 — aligned isometric facade rows (candidate)
 
 The previous backdrop and floor changes passed the combined build and

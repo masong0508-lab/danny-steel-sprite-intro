@@ -359,6 +359,10 @@ void story_new(Story *s, int slot);
 void story_resume(Story *s, int slot, int x, int y, int facing, int view, int flags, int ended, int ending);
 void story_tick(Story *s, uint16_t keys);
 char story_tile(int x, int y);
+/* Read-only live city row data for synchronous render traversal. Stride
+   includes any ROM row terminator. Refresh after a world change.
+   The host-only original core reference returns NULL. */
+const char *story_city_tile_data(unsigned *stride);
 unsigned story_world_seed(void);
 unsigned story_world_revision(void);
 void story_world_set(unsigned seed);

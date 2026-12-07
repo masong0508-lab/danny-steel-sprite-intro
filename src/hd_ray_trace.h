@@ -52,13 +52,22 @@ static __attribute__((noinline)) void hd_ray_trace(int cx,int cy,int dx,int dy,H
  int my=major_x?0:(major<0?-1:1);
  int nx=major_x?0:(minor<0?-1:1);
  int ny=major_x?(minor<0?-1:1):0;
+ /* Select the existing live grid once, rather than paying the
+    story_tile call and seed dispatch at every compressed crossing.
+    Keep signed coordinates for boundary and hit reporting. The
+    host-only core reference and countryside use the old lookup. */
+ unsigned stride;
+ const char *city=story_city_tile_data(&stride);
  unsigned step=0;
  for(unsigned code=*path++;code;code=*path++){
   step+=code&15u;
   int from_x=tx,from_y=ty;
   if(code&16u){tx+=mx;ty+=my;}
   if(code&32u){tx+=nx;ty+=ny;}
-  char type=story_tile(tx,ty);
+  char type;
+  if(city&&(unsigned)tx<STORY_CITY_W&&(unsigned)ty<STORY_H)
+   type=city[(unsigned)ty*stride+(unsigned)tx];
+  else type=story_tile(tx,ty);
   if(hd_ray_wall(type)){hd_ray_finish(h,cx,cy,dx,dy,step,tx,ty,from_x,from_y,type);return;}
  }
  hd_ray_finish(h,cx,cy,dx,dy,75u,tx,ty,tx,ty,0);

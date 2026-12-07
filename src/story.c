@@ -142,6 +142,17 @@ void story_world_set(unsigned seed){
  }
  ++world_revision;
 }
+const char *story_city_tile_data(unsigned *stride){
+#if !defined(__arm__)
+ if(core_map_reference){*stride=0;return 0;}
+#endif
+ if(world.seed){
+  *stride=sizeof world_city[0];
+  return (const char *)(const void *)&world_city;
+ }
+ *stride=sizeof city_layout[0];
+ return (const char *)(const void *)&city_layout;
+}
 char story_tile(int x, int y) {
 #if !defined(__arm__)
     if(core_map_reference)return (unsigned)x<STORY_CORE_W&&(unsigned)y<STORY_CORE_H?town[y][x]:'#';
