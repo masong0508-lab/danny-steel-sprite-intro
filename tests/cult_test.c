@@ -1,4 +1,5 @@
 #include "story.h"
+#include "story_brawl.h"
 #include "story_draw.h"
 #include <assert.h>
 #include <stdio.h>
@@ -24,7 +25,7 @@ static void all_good(Story *s){
     for(int i=0;i<1600 && s->battle;i++){
         if(s->battle==BATTLE_STREET_FINISH){story_tick(s,0);continue;}
         assert(s->battle==BATTLE_DODGE); /* both rounds flow without confirmation */
-        unsigned phase=s->battle_timer%STORY_BATTLE_BEAT;
+        unsigned phase=story_brawl_phase(s);
         if(phase<=5u&&s->battle_range)press(s,64u);
         else if(phase<=5u&&!s->battle_punch)press(s,B);
         else if(phase>=16u&&!s->battle_range)press(s,128u);

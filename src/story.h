@@ -242,7 +242,8 @@ typedef struct {
         uint8_t activity_choice;
         struct {
             uint8_t battle_guard_spent:1, battle_buffered_attack:2,
-                    battle_drill_evading:1, battle_drill_ready:1;
+                    battle_drill_evading:1, battle_drill_ready:1,
+                    battle_knocked_back:1;
         };
     }; /* street combat and activity menus are exclusive */
     /* The studio, opening insert, workshops and combat are exclusive. */

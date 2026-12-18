@@ -337,6 +337,11 @@ jobs:
             src/story.c src/studio.c tests/guided_bus_interaction_test.c \
             -o /tmp/danny_guided_bus_interaction
           /tmp/danny_guided_bus_interaction
+      - name: Test street rival rhythms, fake-outs, guard breaks and knockback
+        run: |
+          gcc -std=c11 -O2 -Wall -Wextra -Werror -Isrc \
+            src/story.c src/studio.c tests/street_rhythm_test.c -o /tmp/danny_street_rhythm
+          /tmp/danny_street_rhythm
       - name: Test precision FACTS counter versus CARE defensive guard
         run: |
           gcc -std=c11 -O2 -Wall -Wextra -Werror -Isrc \

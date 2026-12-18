@@ -1,4 +1,5 @@
 #include "story_draw.h"
+#include "story_brawl.h"
 #include "story_checks.h"
 #include "studio.h"
 
@@ -262,8 +263,8 @@ static void cult_arena(const Story *s,int tick,uint8_t *p) {
     person(p,60,49,enemy==0?'P':enemy==1?'V':'Q',28,tick);
     box(p,51,29,5,1,15);box(p,64,29,5,1,15);
     if(s->battle==BATTLE_DODGE) {
-        int beat=s->battle_timer/(int)STORY_BATTLE_BEAT;
-        int phase=s->battle_timer%(int)STORY_BATTLE_BEAT;
+        int beat=(int)story_brawl_beat(s);
+        int phase=(int)story_brawl_phase(s);
         if(beat<4) {
             int lane=story_attack_lane(s,beat);
             int x=60+(lane-1)*(7+phase*17/(int)STORY_BATTLE_BEAT),
@@ -305,10 +306,8 @@ static void cult_arena(const Story *s,int tick,uint8_t *p) {
         text(p,3,73,"D-PAD MOVE A GUARD",20,19);
         text(p,81,73,"B HIT",26,5);
         /* A small readable lane sign, not just an unidentified red square. */
-        const char *target=story_attack_lane(s,s->battle_timer/
-                       (int)STORY_BATTLE_BEAT)==0?"LEFT":
-                       story_attack_lane(s,s->battle_timer/
-                       (int)STORY_BATTLE_BEAT)==1?"MIDDLE":"RIGHT";
+        unsigned aim=story_brawl_target(s);
+        const char *target=aim==0u?"LEFT":aim==1u?"MIDDLE":"RIGHT";
         box(p,2,14,49,8,21);
         text(p,4,16,target,20,11);
         /* Same tactical identity as the native 240x160 arena. */
