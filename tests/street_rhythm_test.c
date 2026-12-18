@@ -50,14 +50,22 @@ static void guard_break_combo(void){
   story_tick(&plain,2u);
   while(story_brawl_attack_ticks(&plain)>STORY_BRAWL_CONTACT_TICK)story_tick(&plain,0);
   assert(brawl_impact_kind(plain.battle_impact)==BRAWL_DEFLECT&&!plain.battle_damage);
+  /* Holding UP while already close and jabbing is still pushed aside. */
+  Story held=s;
+  held.old_keys=64u;
+  story_tick(&held,64u|2u);
+  while(story_brawl_attack_ticks(&held)>STORY_BRAWL_CONTACT_TICK)story_tick(&held,64u);
+  assert(brawl_impact_kind(held.battle_impact)==BRAWL_DEFLECT&&!held.battle_damage);
+  /* UP and B tapped together drive through it. */
   story_tick(&s,64u|2u);
+  assert(s.battle_punch&STORY_BRAWL_DRIVE_FLAG);
   while(story_brawl_attack_ticks(&s)>STORY_BRAWL_CONTACT_TICK)story_tick(&s,64u);
-  assert(brawl_impact_kind(s.battle_impact)==BRAWL_BREAK&&!s.battle_damage);
+  assert(brawl_impact_kind(s.battle_impact)==BRAWL_BREAK&&s.battle_damage==1u);
   assert(story_brawl_can_link(&s)&&brawl_rival_staggered(s.battle_impact));
   story_tick(&s,512u);
   assert(story_brawl_is_kick(&s)&&(s.battle_punch&STORY_BRAWL_LINK_FLAG));
   for(unsigned i=0;i<10u;i++)story_tick(&s,0);
-  assert(s.battle_damage==1u&&brawl_impact_kind(s.battle_impact)==BRAWL_LINK_HIT);
+  assert(s.battle_damage==2u&&brawl_impact_kind(s.battle_impact)==BRAWL_LINK_HIT);
  }
 }
 static void knockback_then_pressure(void){

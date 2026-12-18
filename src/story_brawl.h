@@ -11,7 +11,7 @@
 #define STORY_BRAWL_FEINT 0x80u
 static const uint8_t story_brawl_rhythm[CULT_ENCOUNTERS][STORY_BATTLE_STRIKES]={
  {30,20,20,36},                  /* quick double jab, then a loaded swing */
- {30,42,24,42},                  /* slow heavy hands with one snap shot */
+ {30,42,42,24},                  /* two slow heavy hands, then a snap shot */
  {30,24,30|STORY_BRAWL_FEINT,20} /* fakes a swing, then hits fast */
 };
 static inline unsigned story_brawl_rhythm_at(const Story *s,unsigned beat){
@@ -83,11 +83,16 @@ static inline int story_brawl_can_link(const Story *s){
         (brawl_impact_kind(s->battle_impact)==BRAWL_HIT||
          brawl_impact_kind(s->battle_impact)==BRAWL_BREAK);
 }
-/* Pressing into a raised high guard with a jab shoves it aside: no
-   damage, but the rival reels and an L kick can follow through. */
-static inline int story_brawl_breaks_guard(const Story *s,uint16_t keys,unsigned guard){
- return s->cult_enemy<CULT_ENCOUNTERS&&(keys&64u)&&guard==BRAWL_GUARD_HIGH&&
-        !story_brawl_is_kick(s)&&!s->battle_range;
+/* A driven jab (UP and B tapped together) goes through a raised high
+   guard at close range: it lands, and the rival reels long enough for an
+   L kick to follow. A jab thrown while UP is simply held is still pushed
+   aside. Jabs never use the kick-leg bit, so it marks the drive. */
+#define STORY_BRAWL_DRIVE_WINDOW 3u
+#define STORY_BRAWL_DRIVE_FLAG STORY_BRAWL_LEFT_LEG_FLAG
+static inline int story_brawl_breaks_guard(const Story *s,unsigned guard){
+ return s->cult_enemy<CULT_ENCOUNTERS&&guard==BRAWL_GUARD_HIGH&&
+        !story_brawl_is_kick(s)&&(s->battle_punch&STORY_BRAWL_DRIVE_FLAG)&&
+        !s->battle_range;
 }
 /* A real timed street counter opens one kick follow-up. A parry attempt,
    spent CARE shield or ring lesson alone never opens this window. */
@@ -176,6 +181,8 @@ static inline int story_brawl_step_keys(Story *s,uint16_t keys,uint16_t pressed)
  else s->battle_punch=0;
  if(!attack&&!s->battle_punch&&s->battle_buffered_attack)
   attack=s->battle_buffered_attack==2u?L:B;
+ if(street&&(pressed&UP))s->battle_drive=STORY_BRAWL_DRIVE_WINDOW;
+ else if(s->battle_drive)--s->battle_drive;
  if((pressed&A)&&!s->battle_parry_cd){
   s->battle_parry=(uint8_t)(s->battle_choice==0u?STORY_FACTS_PARRY_TICKS:STORY_CARE_PARRY_TICKS);
   s->battle_parry_cd=(uint8_t)(s->battle_choice==0u?STORY_FACTS_PARRY_COOLDOWN:STORY_CARE_PARRY_COOLDOWN);
@@ -186,8 +193,14 @@ static inline int story_brawl_step_keys(Story *s,uint16_t keys,uint16_t pressed)
    unsigned leg=(s->battle_damage&1u)?STORY_BRAWL_LEFT_LEG_FLAG:0u;
    s->battle_punch=(uint8_t)(STORY_BRAWL_KICK_FLAG|STORY_BRAWL_KICK_TICKS|leg|
                             (link?STORY_BRAWL_LINK_FLAG:0u));
-  }else s->battle_punch=STORY_BRAWL_PUNCH_TICKS;
+  }else s->battle_punch=(uint8_t)(STORY_BRAWL_PUNCH_TICKS|
+                                  (street&&s->battle_drive?STORY_BRAWL_DRIVE_FLAG:0u));
+ }else if(street&&(pressed&UP)&&!story_brawl_is_kick(s)&&
+          story_brawl_attack_ticks(s)+STORY_BRAWL_DRIVE_WINDOW>STORY_BRAWL_PUNCH_TICKS){
+  /* UP can land a moment after B and still count as tapped together. */
+  s->battle_punch|=STORY_BRAWL_DRIVE_FLAG;
  }
+
  /* Contact occurs once at full extension. On the street, strike around
     the rival's guard or catch it from the side while still in reach. */
  int kick=story_brawl_is_kick(s),linked=s->battle_punch&STORY_BRAWL_LINK_FLAG;
@@ -197,7 +210,10 @@ static inline int story_brawl_step_keys(Story *s,uint16_t keys,uint16_t pressed)
     (street||story_brawl_open(s)||linked)&&s->battle_damage<STORY_BRAWL_HP){
   unsigned guard=story_brawl_rival_guard(s->cult_enemy,story_brawl_phase(s),story_brawl_target(s));
   if(!linked&&street&&brawl_overlap(story_brawl_x(s),0,11)&&
-     story_brawl_breaks_guard(s,keys,guard)){
+     story_brawl_breaks_guard(s,guard)){
+   /* The jab smashes through the raised guard: it lands, and the rival
+      reels long enough for a linked kick. */
+   ++s->battle_damage;
    s->battle_impact=(uint8_t)brawl_impact(BRAWL_BREAK);
   }else if(!linked&&guard==(kick?BRAWL_GUARD_LOW:BRAWL_GUARD_HIGH)&&brawl_overlap(story_brawl_x(s),0,11)){
    s->battle_impact=(uint8_t)brawl_impact(BRAWL_DEFLECT);

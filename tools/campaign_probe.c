@@ -790,7 +790,12 @@ static unsigned bout_keys(unsigned enemy, unsigned i) {
     if (i==0) return DOWN|LEFT;
     if (i==24) return DOWN|RIGHT;
     if (i<40) return DOWN;
-    if (i==60 || i==120) return UP|B;
+    /* Lore Warden: let go of UP for a moment, then tap UP and B together
+       so the first jab is driven through the raised high guard. */
+    if (enemy==2 && i==59) return 0;
+    /* Each rival keeps its own rhythm, so the second jab waits for that
+       rival's next opening. Badge Lord's inputs stay as published. */
+    if (i==60 || i==(enemy==0 ? 136u : enemy==2 ? 128u : 120u)) return UP|B;
     /* Badge takes the kick during jab recovery. The other two rivals
        each receive a standalone kick in the following ordinary opening. */
     if (i==(enemy==1 ? 70u : 90u)) return UP|L;
@@ -843,7 +848,7 @@ static void combat_bout(Run *r, FILE *observations, unsigned enemy) {
         if (now.game.battle_damage>previous.game.battle_damage) {
             unsigned reaction=brawl_impact_kind(now.game.battle_impact);
             require(r,now.game.battle_damage==previous.game.battle_damage+1 &&
-                      (reaction==BRAWL_HIT || reaction==BRAWL_LINK_HIT),
+                      (reaction==BRAWL_HIT || reaction==BRAWL_LINK_HIT || reaction==BRAWL_BREAK),
                       "observed rival hit reaction on a single confirmed contact");
             /* A queued L can start a kick on the same scanout where the
                jab's contact is first visible. Its leg has not reached the
