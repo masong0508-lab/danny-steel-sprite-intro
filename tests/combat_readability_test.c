@@ -163,8 +163,10 @@ static Story counter_ready(unsigned rival,unsigned mode){
  if(rival==STORY_SPAR_PARTNER)beat=0u;
  Story s={.battle=BATTLE_DODGE,.cult_enemy=(uint8_t)rival,
           .battle_choice=(uint8_t)mode,.battle_focus=3,.battle_lane=1,
-          .battle_timer=(uint8_t)(beat*STORY_BATTLE_BEAT+25u)};
- assert(story_brawl_target(&s)==1u);
+          .battle_timer=0};
+ /* Five ticks before that rival's own strike lands, whatever its rhythm. */
+ s.battle_timer=(uint8_t)(story_brawl_strike_end(&s,beat)-5u);
+ assert(story_brawl_target(&s)==1u&&story_brawl_phase(&s)>=22u);
  story_tick(&s,1u);
  assert(!story_brawl_can_riposte(&s)&&!s.battle_damage);
  for(unsigned i=0;i<4u;i++)story_tick(&s,0);
@@ -241,22 +243,22 @@ int main(void){
  /* The next lane is the one drawn by the shared attack function. A timed
     parry protects it. Merely holding A does not sustain the parry. */
  s.battle_lane=(uint8_t)story_attack_lane(&s,1);
- s.battle_timer=(uint8_t)(STORY_BATTLE_BEAT*2u-5u);
+ s.battle_timer=(uint8_t)(story_brawl_strike_end(&s,1u)-5u);
  s.battle_parry=0;s.battle_parry_cd=0;s.old_keys=0;
  story_tick(&s,1); /* five ticks before the strike */
  assert(s.battle_parry>0u && s.battle_parry_cd>0u);
  for(int k=0;k<4;k++)story_tick(&s,0);
- assert(s.battle_timer==STORY_BATTLE_BEAT*2u);
+ assert(s.battle_timer==story_brawl_strike_end(&s,1u));
  assert(s.battle_focus==4u);
  /* With guard/parry both absent, standing in the warned lane loses one. */
- s.battle_timer=(uint8_t)(STORY_BATTLE_BEAT*3u-1u);
+ s.battle_timer=(uint8_t)(story_brawl_strike_end(&s,2u)-1u);
  s.battle_lane=(uint8_t)story_attack_lane(&s,2);
  s.battle_parry=0;s.battle_guard=0;s.battle_impact=0;
  story_tick(&s,0);
  assert(s.battle_focus==3u);
  /* Merely surviving a complete enemy attack cycle cannot win. */
  s.battle_lane=(uint8_t)((story_attack_lane(&s,3)+1)%3);
- s.battle_timer=(uint8_t)(STORY_BATTLE_BEAT*4u-1u);
+ s.battle_timer=(uint8_t)(story_brawl_cycle(&s)-1u);
  unsigned damage=s.battle_damage;
  story_tick(&s,0);
  assert(s.battle==BATTLE_DODGE&&s.battle_progress==0u&&s.battle_timer==0u);

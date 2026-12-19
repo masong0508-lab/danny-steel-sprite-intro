@@ -124,6 +124,49 @@ static inline void pot_motion_sign_smooth(PotPose *out,const PotTraceFrame *prev
  if(pot_motion_sign_safe(out->sign,q))
   for(unsigned i=0;i<4u;i++)out->sign[i]=q[i];
 }
+/* Limbs between two measured keys should swing, not shrink. Blending
+   each joint on its own pulls a turning forearm or shin along the chord
+   between its keys, so it can shorten to about 70% mid-turn. Restore
+   each bone toward the length blended from its two keys, moving the
+   child joint only inside its own measured key box. Planted palms and
+   soles and every unmatched or cropped joint stay exactly as before. */
+static const uint8_t pot_bone[13][2]={
+ {POT_NECK,POT_HEAD},
+ {POT_NECK,POT_LSHOULDER},{POT_LSHOULDER,POT_LELBOW},{POT_LELBOW,POT_LWRIST},
+ {POT_NECK,POT_RSHOULDER},{POT_RSHOULDER,POT_RELBOW},{POT_RELBOW,POT_RWRIST},
+ {POT_LHIP,POT_LKNEE},{POT_LKNEE,POT_LANKLE},{POT_LANKLE,POT_LTOE},
+ {POT_RHIP,POT_RKNEE},{POT_RKNEE,POT_RANKLE},{POT_RANKLE,POT_RTOE}
+};
+static inline int pot_motion_isqrt(int v){
+ int r=0;
+ if(v<=0)return 0;
+ while((r+1)*(r+1)<=v)r++;
+ return r;
+}
+static inline int pot_motion_clamp(int v,int a,int b){
+ int low=a<b?a:b,high=a>b?a:b;
+ return v<low?low:v>high?high:v;
+}
+static inline void pot_motion_keep_bones(PotPose *out,const PotTraceFrame *a,
+                                         const PotTraceFrame *b,unsigned n,unsigned d){
+ for(unsigned i=0;i<sizeof pot_bone/sizeof pot_bone[0];i++){
+  unsigned par=pot_bone[i][0],c=pot_bone[i][1],support=pot_motion_support(c);
+  if(!pot_motion_compatible(a,b,par,pot_motion_support(par))||
+     !pot_motion_compatible(a,b,c,support)||
+     ((a->contact_mask|b->contact_mask)&support))continue;
+  int ax=a->joint[c][0]-a->joint[par][0],ay=a->joint[c][1]-a->joint[par][1];
+  int bx=b->joint[c][0]-b->joint[par][0],by=b->joint[c][1]-b->joint[par][1];
+  int la=pot_motion_isqrt(ax*ax+ay*ay),lb=pot_motion_isqrt(bx*bx+by*by);
+  int want=pot_trace_lerp(la,lb,n,d);
+  int vx=out->joint[c].x-out->joint[par].x,vy=out->joint[c].y-out->joint[par].y;
+  int have=pot_motion_isqrt(vx*vx+vy*vy);
+  if(have<2||want<=have)continue;
+  int x=out->joint[par].x+pot_motion_round(vx*want,have);
+  int y=out->joint[par].y+pot_motion_round(vy*want,have);
+  out->joint[c].x=pot_motion_clamp(x,a->joint[c][0],b->joint[c][0]);
+  out->joint[c].y=pot_motion_clamp(y,a->joint[c][1],b->joint[c][1]);
+ }
+}
 static inline void pot_render_sample(unsigned tick,PotPose *out,int exact_matte){
  pot_trace_sample(tick,out);
  /* Private source mattes are aligned to the original held pose.
@@ -149,6 +192,7 @@ static inline void pot_render_sample(unsigned tick,PotPose *out,int exact_matte)
   out->joint[j].y=pot_motion_curve(prev->joint[j][1],a->joint[j][1],b->joint[j][1],
                             next->joint[j][1],n,d,before,after);
  }
+ pot_motion_keep_bones(out,a,b,n,d);
  pot_motion_sign_smooth(out,prev,a,b,next,n,d,
       lo?(unsigned)a->tick-(unsigned)prev->tick:0u,
       hi+1u<POT_TRACE_COUNT?(unsigned)next->tick-(unsigned)b->tick:0u);

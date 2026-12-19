@@ -68,6 +68,11 @@ static uint32_t gba_profile_clock(void){
 static uint16_t wall_depth[HD_W];
 /* Sparse native-column depth/texture cache, not another framebuffer. */
 static uint8_t wall_type[HD_W],wall_u[HD_W],wall_tx[HD_W],wall_ty[HD_W],wall_top[HD_W];
+/* A tall facade's top can sit above row 0 when Danny stands near it
+   (never above row -71). Keep one byte per column in IWRAM by storing
+   the top row plus this bias. */
+#define WALL_TOP_BIAS 80
+static inline int wall_top_at(unsigned x){return (int)wall_top[x]-WALL_TOP_BIAS;}
 /* Fixed cartridge-town wall shade memo: only 45 sampled ray directions,
    at most 150 vertical palette entries per ray (6,750 EWRAM bytes).
    This is NOT another framebuffer and never caches moving sky or rain. */
@@ -621,7 +626,7 @@ static void wall_column_reference(uint8_t *p,int x,int width,int top,int bottom,
  unsigned pairs=((unsigned)width-head)>>1u;
  unsigned tail=((unsigned)width-head)&1u;
  for(int y=top;y<bottom;y++){
-  if((unsigned)y>=140u)break;
+  if(y>=140)break;
   unsigned c=base;
   if(tree){
    if(v>178 && u>91 && u<162)c=HD_BARK;
@@ -671,9 +676,11 @@ static void wall_column_reference(uint8_t *p,int x,int width,int top,int bottom,
   }
   /* These native spans are at most 11 bytes. Keep the short stores
      here: GCC otherwise replaces them with a ROM memset per scanline. */
-  volatile uint8_t *out=p+y*HD_W+x;
-  wall_store_span(out,head,pairs,tail,(uint8_t)c);
-  if(save_ink)save_ink[y-top]=(uint8_t)c;
+  if(y>=0){
+   volatile uint8_t *out=p+y*HD_W+x;
+   wall_store_span(out,head,pairs,tail,(uint8_t)c);
+   if(save_ink)save_ink[y-top]=(uint8_t)c;
+  }
   v+=major;
   error+=minor;
   if(error>=height){v++;error-=height;}
@@ -698,10 +705,10 @@ static HD_CANVAS_CODE void wall_column(uint8_t *p,int x,int width,int top,int bo
  const uint8_t *v=hd_wall_v_samples((unsigned)(bottom-top));
  unsigned head=(unsigned)((uintptr_t)(p+x)&1u);
  unsigned pairs=((unsigned)width-head)>>1u,tail=((unsigned)width-head)&1u;
- uint8_t *row=p+top*HD_W+x;
- int count=bottom-top;
+ int count=bottom-top,first=top<0?-top:0;
  if(bottom>140)count=140-top;
- for(int i=0;i<count;i++,row+=HD_W){
+ uint8_t *row=p+(top+first)*HD_W+x;
+ for(int i=first;i<count;i++,row+=HD_W){
   uint8_t ink=strip[v[i]];
   wall_store_span(row,head,pairs,tail,ink);
   if(save_ink)save_ink[i]=ink;
@@ -722,7 +729,7 @@ static HD_CANVAS_CODE void wall_cached_column(uint8_t *p,int x,int width,
  unsigned head=(unsigned)((uintptr_t)(p+x)&1u);
  unsigned pairs=((unsigned)width-head)>>1u;
  unsigned tail=((unsigned)width-head)&1u;
- for(int y=top;y<bottom;y++){
+ for(int y=top<0?0:top;y<bottom;y++){
   if((unsigned)y>=140u)break;
   wall_store_span(p+y*HD_W+x,head,pairs,tail,shades[y-top]);
  }
@@ -743,13 +750,15 @@ static const uint8_t wall_half_height[72]={
 };
 /* Raise only the skyline-facing edge; the floor intersection remains
    byte-for-byte identical. Use an existing valid height sample from the
-   ROM scale table, bounded to the original 150-row wall shade cache. */
+   ROM scale table, bounded to the original 150-row wall shade cache.
+   A tall facade keeps its height as Danny walks up to it: its roof
+   leaves the top of the screen instead of the wall being squashed
+   back to fit, which made near buildings sink and pop. */
 static inline int city_wall_top(int tx,int ty,char type,unsigned bucket,int bottom){
  unsigned scaled=bucket;
  if(!legacy_scenery&&type!='T'&&story_city_extension(tx,ty)){
   unsigned height=hd_district(tx,ty,type).height;
   scaled=height>=44u?bucket*2u/3u:bucket*4u/5u;
-  while(scaled<bucket&&2u*wall_half_height[scaled]>(unsigned)bottom)scaled++;
  }
  return bottom-2*(int)wall_half_height[scaled];
 }
@@ -764,7 +773,7 @@ static HD_CANVAS_CODE __attribute__((noinline)) void cast_walls(uint8_t *p,int c
    int end=ray_end[slot];
    if(wall_type[x]){
     int half=wall_half_height[wall_depth[x]>>5];
-    wall_cached_column(p,x,end-x,wall_top[x],79+half,(char)wall_type[x],wall_shade_cache[slot]);
+    wall_cached_column(p,x,end-x,wall_top_at((unsigned)x),79+half,(char)wall_type[x],wall_shade_cache[slot]);
    }
    x=end;
   }
@@ -804,7 +813,7 @@ static HD_CANVAS_CODE __attribute__((noinline)) void cast_walls(uint8_t *p,int c
    wall_u[col]=(uint8_t)u;
    wall_tx[col]=(uint8_t)tx;
    wall_ty[col]=(uint8_t)ty;
-   wall_top[col]=(uint8_t)top;
+   wall_top[col]=(uint8_t)(top+WALL_TOP_BIAS);
   }
   wall_column(p,x,end-x,top,bottom,hit,u,hit_dist,tx,ty,face,
               wall_shade_cache[slot]);
@@ -960,7 +969,7 @@ static void restore_occluding_wall(uint8_t *p,int sx,int h,int depth){
   if(end>right)end=right;
   if(wall_type[x]&&wall_depth[x]<depth){
    int half=wall_half_height[wall_depth[x]>>5];
-   int top=wall_top[x],bottom=79+half;
+   int top=wall_top_at((unsigned)x),bottom=79+half;
    if(wall_cache_valid&&!reference_restore&&slot<WALL_RAYS)
     wall_cached_column(p,x,end-x,top,bottom,(char)wall_type[x],wall_shade_cache[slot]);
    else
@@ -1389,7 +1398,7 @@ void hd_debug_battle_city(uint8_t *p,const Story *s,const HdBattleLocation *at,
 HdBattleWall hd_debug_city_wall(unsigned x){
  if(!wall_type[x])return (HdBattleWall){.depth=UINT16_MAX};
  unsigned bottom=79u+wall_half_height[wall_depth[x]>>5];
- return (HdBattleWall){wall_depth[x],wall_top[x],(uint8_t)(bottom<140u?bottom:140u)};
+ return (HdBattleWall){wall_depth[x],(uint8_t)(wall_top_at(x)<0?0:wall_top_at(x)),(uint8_t)(bottom<140u?bottom:140u)};
 }
 unsigned hd_debug_battle_patch_bytes(unsigned pose){return 4u*floor_revisit.battle.words[pose];}
 #endif
@@ -1406,7 +1415,7 @@ static void battle_paint_view(uint8_t *p,const Story *s,const HdBattleLocation *
   unsigned x=i?ray_end[i-1u]:0u;
   HdBattleWall wall={.depth=UINT16_MAX};
   if(wall_type[x]){
-   wall.depth=wall_depth[x];wall.top=wall_top[x];
+   wall.depth=wall_depth[x];wall.top=(uint8_t)(wall_top_at(x)<0?0:wall_top_at(x));
    if(wall.depth<nearest)nearest=wall.depth;
    unsigned bottom=79u+wall_half_height[wall.depth>>5];
    wall.bottom=(uint8_t)(bottom<140u?bottom:140u);
@@ -1481,6 +1490,16 @@ static int battle_environment(uint8_t *p,const Story *s,unsigned tick){
   battle_paint_view(p,s,&at,HD_BATTLE_CENTER);
   hd_background_copy(hd_environment_cache.pixels,p);
   views->active=HD_BATTLE_CENTER;
+  /* Paint the four sidestep views while the bout cuts in. Each one is a
+     whole city render, so leaving them to the first step stalled that
+     step for two long frames. Views too different to pack still paint
+     on demand below. */
+  for(unsigned v=0;v<HD_BATTLE_VIEWS;v++){
+   if(v==HD_BATTLE_CENTER)continue;
+   battle_paint_view(p,s,&at,v);
+   views->words[v]=hd_battle_pack(hd_battle_delta(views,v),
+                                  hd_environment_cache.pixels,p,HD_BYTES/4u);
+  }
  }
  if(pose!=views->active){
   if(views->active!=HD_BATTLE_CENTER){

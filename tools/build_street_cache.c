@@ -58,7 +58,7 @@ static unsigned billboard(const SceneBillboard *item,const HdBattleLocation *at,
    if(!wall_type[x]||wall_depth[x]>=item->depth)continue;
    unsigned bottom=79u+wall_half_height[wall_depth[x]>>5];
    if(bottom>140u)bottom=140u;
-   for(unsigned y=wall_top[x];y<bottom;y++)canvas[y*HD_W+x]=255u;
+   for(unsigned y=wall_top_at(x)<0?0u:(unsigned)wall_top_at(x);y<bottom;y++)canvas[y*HD_W+x]=255u;
   }
   record[1+k]=spans();
  }
