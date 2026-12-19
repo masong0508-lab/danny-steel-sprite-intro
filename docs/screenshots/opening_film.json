@@ -1,17 +1,17 @@
 {
-  "source_commit": "4fcefee497a5ebf8a0e085f9dbe46e598aae95db",
+  "source_commit": "40253928b72fea6c28388b92045e11df93c742d4",
   "source_rom_sha256": "e807787a2a3655fe91dce12a1a3e3b4954200e5dedfaa3ea3d1a19a609ed2140",
-  "source_elf_sha256": "85833e08681ca6c262e6183aac8a15379462eeecbe252289d3cc7f397646bc58",
+  "source_elf_sha256": "e121df86199c97644771a63b14f812333fa96d764f38adb26339c351b9f24cfe",
   "arm_build_toolchain": {
     "file": "arm_build_toolchain.txt",
-    "sha256": "2f5caa259580e785d22adaa4252dfe499135f741b2052376ba368d54ba774d0e",
-    "record": "Source commit: 4fcefee497a5ebf8a0e085f9dbe46e598aae95db\nDocker image reference: devkitpro/devkitarm\nImage ID: sha256:5850ea3193e95244827a1e38cf464a0e730d1b9cc7c276888ceed984cbe38912\nRepoDigests: [\"devkitpro/devkitarm@sha256:116afba8df8453961de2936ffab20dd441edf4d682856c1ec8b0e53d7ed0bbf5\"]\n\nARM compiler: /opt/devkitpro/devkitARM/bin/arm-none-eabi-gcc\narm-none-eabi-gcc (devkitARM) 16.1.0\nCopyright (C) 2026 Free Software Foundation, Inc.\nThis is free software; see the source for copying conditions.  There is NO\nwarranty; not even for MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.\n\n"
+    "sha256": "d7c2de6cf8505860838b1e82b81827331e2d1185ecb49070b6b3879cf0e40760",
+    "record": "Source commit: 40253928b72fea6c28388b92045e11df93c742d4\nDocker image reference: devkitpro/devkitarm\nImage ID: sha256:5850ea3193e95244827a1e38cf464a0e730d1b9cc7c276888ceed984cbe38912\nRepoDigests: [\"devkitpro/devkitarm@sha256:116afba8df8453961de2936ffab20dd441edf4d682856c1ec8b0e53d7ed0bbf5\"]\n\nARM compiler: /opt/devkitpro/devkitARM/bin/arm-none-eabi-gcc\narm-none-eabi-gcc (devkitARM) 16.1.0\nCopyright (C) 2026 Free Software Foundation, Inc.\nThis is free software; see the source for copying conditions.  There is NO\nwarranty; not even for MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.\n\n"
   },
   "capture": {
     "source": "mGBA completed GBA video scanout",
     "emulator_version": "0.10.2",
     "rom_crc32": "631c4f9e",
-    "elf_crc32": "8f49b237",
+    "elf_crc32": "93c0b4f6",
     "elf_rom_bytes_verified": 26788368,
     "elf_match_excludes_gbafix_header_bytes": [
       4,

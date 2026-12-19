@@ -8,7 +8,7 @@
     "visible_linked_kick": 260
   },
   "after": {
-    "source_commit": "4fcefee497a5ebf8a0e085f9dbe46e598aae95db",
+    "source_commit": "40253928b72fea6c28388b92045e11df93c742d4",
     "rom_sha256": "e807787a2a3655fe91dce12a1a3e3b4954200e5dedfaa3ea3d1a19a609ed2140",
     "film_sha256": "78f51891e9ce2fbb509b5a12c4035c49c9b517d67261ada7357cb62e1fdd4f78",
     "emulator": "mGBA 0.10.2",
