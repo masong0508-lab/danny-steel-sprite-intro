@@ -799,8 +799,11 @@ static unsigned bout_keys(unsigned enemy, unsigned i) {
     /* Badge takes the kick during jab recovery. The other two rivals
        each receive a standalone kick in the following ordinary opening. */
     if (i==(enemy==1 ? 70u : 90u)) return UP|L;
-    if (i<145) return UP;
-    if (i==145) return RIGHT|DOWN;
+    /* Ratio Rat's second jab lands late, so its sidestep waits until
+       that jab has finished; a jab thrown mid-step is not prebaked. */
+    unsigned step=enemy==0 ? 150u : 145u;
+    if (i<step) return UP;
+    if (i==step) return RIGHT|DOWN;
     if (i==164) return LEFT|DOWN;
     return DOWN;
 }

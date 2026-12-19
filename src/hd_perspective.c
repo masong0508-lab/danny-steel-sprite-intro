@@ -1490,6 +1490,16 @@ static int battle_environment(uint8_t *p,const Story *s,unsigned tick){
   battle_paint_view(p,s,&at,HD_BATTLE_CENTER);
   hd_background_copy(hd_environment_cache.pixels,p);
   views->active=HD_BATTLE_CENTER;
+  /* Paint the four sidestep views while the bout cuts in. Each one is a
+     whole city render, so leaving them to the first step stalled that
+     step for two long frames. Views too different to pack still paint
+     on demand below. */
+  for(unsigned v=0;v<HD_BATTLE_VIEWS;v++){
+   if(v==HD_BATTLE_CENTER)continue;
+   battle_paint_view(p,s,&at,v);
+   views->words[v]=hd_battle_pack(hd_battle_delta(views,v),
+                                  hd_environment_cache.pixels,p,HD_BYTES/4u);
+  }
  }
  if(pose!=views->active){
   if(views->active!=HD_BATTLE_CENTER){
