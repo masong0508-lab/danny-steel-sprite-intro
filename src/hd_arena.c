@@ -321,12 +321,14 @@ static void hud(uint8_t *p,const Story *s,int street){
       brawl_strike_reaches(story_brawl_x(s),story_brawl_z(s),story_brawl_target(s))){
     note="A COUNTER NOW";ink=HD_GOLD;
    }else if(guard){
-    note=guard==BRAWL_GUARD_HIGH?"HIGH GUARD":"LOW GUARD";ink=HD_PAPER;
+    note=guard==BRAWL_GUARD_HIGH?(s->battle_range?"HIGH GUARD":"UP+B BREAK"):"LOW GUARD";
+    ink=HD_PAPER;
    }
   }
   if(story_brawl_can_link(s)){note="L FOLLOW-UP";ink=HD_GOLD;}
   else if(story_brawl_can_riposte(s)){note="L RIPOSTE";ink=HD_GOLD;}
   else if(event==BRAWL_LINK_HIT){note="2 HIT COMBO";ink=HD_GOLD;}
+  else if(event==BRAWL_BREAK){note="GUARD BROKEN";ink=HD_GOLD;}
   else if(event==BRAWL_COUNTER){note="COUNTER";ink=HD_GOLD;}
   else if(event==BRAWL_BLOCK||event==BRAWL_DEFLECT){note="BLOCK";ink=HD_PAPER;}
   if(s->battle==BATTLE_STREET_FINISH){note="BOUT WON";ink=HD_GOLD;}
@@ -344,7 +346,8 @@ static void fighter_contact(uint8_t *p,Hd3Camera c,const FighterDraw *pose,int r
  if(remaining<6u)return;
  int blocked=event==BRAWL_DEFLECT||event==BRAWL_BLOCK;
  int received=rear?(event==BRAWL_HURT||event==BRAWL_BLOCK):
-                   (event==BRAWL_HIT||event==BRAWL_LINK_HIT||event==BRAWL_COUNTER||event==BRAWL_DEFLECT);
+                   (event==BRAWL_HIT||event==BRAWL_LINK_HIT||event==BRAWL_COUNTER||event==BRAWL_DEFLECT||
+                    event==BRAWL_BREAK);
  if(!received)return;
  const FighterBuild *b=&fighter_builds[rear?4u:pose->kind];
  int height=blocked?(pose->guard==2?b->hip+15:b->head-14):kick?76:88;
@@ -366,8 +369,8 @@ static void draw_fighters(uint8_t *p,const Story *s,unsigned frame,int street,
  unsigned lane=story_brawl_target(s);
  /* The fist crossing the beat belongs to the old target, including the
     first recovery frames. The opening stance has no preceding strike. */
- if(phase<6u&&s->battle_timer>=STORY_BATTLE_BEAT)
-  lane=(unsigned)story_attack_lane(s,s->battle_timer/STORY_BATTLE_BEAT-1u);
+ if(phase<6u&&story_brawl_beat(s)&&!story_brawl_feint(s,story_brawl_beat(s)-1u))
+  lane=(unsigned)story_attack_lane(s,(int)story_brawl_beat(s)-1);
  unsigned event=brawl_impact_kind(s->battle_impact),remaining=brawl_impact_left(s->battle_impact);
  unsigned stagger=(remaining+1u)&~1u;
  FighterDraw actors[2]={

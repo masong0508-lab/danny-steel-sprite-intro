@@ -109,8 +109,9 @@ static void camera_views(Story *s,const HdBattleLocation *anchor,unsigned seed){
 #if defined(DANNY_STREET_CACHE)
  assert(hd_debug_battle_room_builds()==b);
 #else
+ /* The cut-in paints all five views, so every later visit replays one. */
  assert(hd_debug_battle_room_builds()==b+HD_BATTLE_VIEWS);
- assert(hd_debug_battle_room_hits()==h+6u);
+ assert(hd_debug_battle_room_hits()==h+10u);
 #endif
 }
 static void street_corner(void){
@@ -253,7 +254,7 @@ int main(void){
 #if defined(DANNY_STREET_CACHE)
    assert(cold==0u);
 #else
-   assert(cold==1u);
+   assert(cold==HD_BATTLE_VIEWS);
 #endif
    assert(hd_debug_battle_room_hits()==h+60u);
    rebuilt+=cold;replayed+=60u;

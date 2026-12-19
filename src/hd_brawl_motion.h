@@ -5,7 +5,8 @@ enum { BRAWL_SIDE=44, BRAWL_CLOSE=174, BRAWL_FAR=139,
        BRAWL_SIDE_TICKS=8, BRAWL_DEPTH_TICKS=6,
        BRAWL_PUNCH_Z=173, BRAWL_STRIKE_Z=165, BRAWL_HIT_RADIUS=18,
        BRAWL_IMPACT_TICKS=8, BRAWL_HIT=1, BRAWL_COUNTER=2,
-       BRAWL_BLOCK=3, BRAWL_HURT=4, BRAWL_LINK_HIT=5, BRAWL_DEFLECT=6 };
+       BRAWL_BLOCK=3, BRAWL_HURT=4, BRAWL_LINK_HIT=5, BRAWL_DEFLECT=6,
+       BRAWL_BREAK=7 };
 enum { BRAWL_GUARD_HIGH=1,BRAWL_GUARD_LOW=2 };
 static inline int brawl_lane_x(unsigned lane){
  return ((int)(lane<3u?lane:1u)-1)*BRAWL_SIDE;
@@ -36,6 +37,6 @@ static inline unsigned brawl_impact_left(unsigned event){return event&15u;}
 static inline unsigned brawl_impact_kind(unsigned event){return (event&15u)?event>>4:0u;}
 static inline int brawl_rival_staggered(unsigned impact){
  unsigned kind=brawl_impact_kind(impact);
- return kind==BRAWL_HIT||kind==BRAWL_LINK_HIT||kind==BRAWL_COUNTER;
+ return kind==BRAWL_HIT||kind==BRAWL_LINK_HIT||kind==BRAWL_COUNTER||kind==BRAWL_BREAK;
 }
 static inline unsigned brawl_impact_advance(unsigned event){return (event&15u)>1u?event-1u:0u;}
