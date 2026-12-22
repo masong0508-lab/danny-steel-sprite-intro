@@ -1,4 +1,4 @@
-Source commit: 40253928b72fea6c28388b92045e11df93c742d4
+Source commit: 9caad54e7d897fc0c9dc544f029476c9abdabaaf
 mGBA 0.10.2; read-only runtime verification, Story bytes=62
 PASS: built ROM exports its real input-queue counters
 PASS: New Game selects a valid generated layout
@@ -59,7 +59,7 @@ PASS: actual ROM capture saved
 first-person turn: 0->1, response=1 video frames
 PASS: single-frame turn is retained promptly in each facing
 PASS: actual ROM capture saved
-first-person turn: 1->2, response=2 video frames
+first-person turn: 1->2, response=1 video frames
 PASS: single-frame turn is retained promptly in each facing
 PASS: actual ROM capture saved
 PASS: camera returns to overhead
