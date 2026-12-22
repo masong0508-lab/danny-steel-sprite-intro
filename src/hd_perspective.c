@@ -84,10 +84,11 @@ static uint8_t wall_shade_cache[WALL_RAYS][WALL_SHADE_ROWS]
 static int wall_cache_valid,wall_cam_x,wall_cam_y,wall_cam_fx,wall_cam_fy;
 #if !defined(__arm__)
 static int legacy_scenery,reference_restore,reference_floor,reference_ray,reference_shades;
-static unsigned debug_background_hits,debug_floor_replays,debug_sky_refreshes;
+static unsigned debug_background_hits,debug_floor_replays,debug_sky_refreshes,debug_wet_memos;
 unsigned hd_debug_background_hits(void){return debug_background_hits;}
 unsigned hd_debug_floor_replays(void){return debug_floor_replays;}
 unsigned hd_debug_sky_refreshes(void){return debug_sky_refreshes;}
+unsigned hd_debug_wet_memos(void){return debug_wet_memos;}
 void hd_debug_invalidate_wall_cache(void){
  wall_cache_valid=0;hd_environment_cache.valid=hd_environment_cache.checked=0;hd_floor_revisit_reset();
 }
@@ -464,6 +465,10 @@ static const FloorProjection floor_projection[60]={
  {214,342,113},
  {210,336,110},
 };
+/* While a wet exploration view is memoized, water samples are painted as
+   64+64*light+phase markers. water_glints_paint() resolves them each
+   frame into the same lit or unlit ink the live painter would choose. */
+static unsigned floor_water_encode;
 static HD_CANVAS_CODE __attribute__((noinline)) void floor_render(uint8_t *p,const Story *s,int cx,int cy,
                          int fx,int fy,int rx,int ry,unsigned tick){
 #if !defined(__arm__)
@@ -474,6 +479,9 @@ static HD_CANVAS_CODE __attribute__((noinline)) void floor_render(uint8_t *p,con
     scanline. Keep it in Q8, advancing by addition. Negative directions
     add 255 before negation to preserve the original arithmetic shift. */
  int along_x=rx!=0,sign=along_x?rx:ry;
+#if !defined(HD_BUILD_STREET_BANK)
+ const unsigned encode=floor_water_encode;
+#endif
  HdFloorVisibility visibility={.next_depth=UINT16_MAX};
  for(int y=80;y<140;y++){
   const FloorProjection *pr=&floor_projection[y-80];
@@ -553,7 +561,8 @@ static HD_CANVAS_CODE __attribute__((noinline)) void floor_render(uint8_t *p,con
 #if defined(HD_BUILD_STREET_BANK)
        ink=64u+64u*light+((unsigned)wy&63u);
 #else
-       ink=((wy+((int)tick*2))&63)<4?HD_GLASS_LIT:light?HD_REFLECT:HD_GLASS;
+       ink=encode?64u+64u*light+((unsigned)wy&63u):
+           ((wy+((int)tick*2))&63)<4?HD_GLASS_LIT:light?HD_REFLECT:HD_GLASS;
 #endif
        }else ink=light?HD_LEAF:HD_LEAF_DARK;
        hd_floor_sample_store(row,x,step,ink);
@@ -1597,6 +1606,38 @@ void hd_battle_occlude(uint8_t *p,int screen_x,int depth){
  }
 }
 void hd_battle_weather(uint8_t *p,unsigned tick){hd_rain_draw(p,tick);}
+/* A wet street view used to repaint its whole floor every frame because
+   four of every 64 water phases light up. The memo now keeps each water
+   sample as a 64+64*light+phase marker (palette inks stay below 64), and
+   each frame only resolves those markers inside the rows that hold them.
+   The two 60-byte row bounds are the only new memory. */
+static uint8_t water_row_lo[60] __attribute__((section(".ewram")));
+static uint8_t water_row_hi[60] __attribute__((section(".ewram")));
+typedef uint32_t WaterWord __attribute__((may_alias));
+static void water_rows_find(const uint8_t *p){
+ const WaterWord *word=(const WaterWord *)(const void *)(p+HD_FLOOR_TOP*HD_W);
+ for(unsigned y=0;y<60u;y++,word+=HD_W/4){
+  unsigned lo=0,hi=0;
+  for(unsigned i=0;i<HD_W/4u;i++)if(word[i]&0xc0c0c0c0u){if(!hi)lo=i;hi=i+1u;}
+  water_row_lo[y]=(uint8_t)lo;water_row_hi[y]=(uint8_t)hi;
+ }
+}
+static void water_glints_paint(uint8_t *p,unsigned tick){
+ const unsigned shift=2u*tick;
+ uint8_t *row=p+HD_FLOOR_TOP*HD_W;
+ for(unsigned y=0;y<60u;y++,row+=HD_W){
+  WaterWord *word=(WaterWord *)(void *)row;
+  for(unsigned i=water_row_lo[y];i<water_row_hi[y];i++){
+   if(!(word[i]&0xc0c0c0c0u))continue;
+   uint8_t *px=row+4u*i;
+   for(unsigned k=0;k<4u;k++){
+    unsigned c=px[k];
+    if(c<64u)continue;
+    px[k]=(uint8_t)(((c+shift)&63u)<4u?HD_GLASS_LIT:c>=128u?HD_REFLECT:HD_GLASS);
+   }
+  }
+ }
+}
 void hd_first_person_draw(uint8_t *p,const Story *s,unsigned tick){
  hd_battle_environment_release();
  /* An overhead snapshot contains terrain only, never perspective walls.
@@ -1686,7 +1727,15 @@ void hd_first_person_draw(uint8_t *p,const Story *s,unsigned tick){
    debug_floor_replays++;
 #endif
   }else{
+   /* The second frame at one pose becomes the memo. When water may be
+      in view, paint it as phase markers that each frame resolves. */
+   if(allow&&warm&&!hd_environment_cache.checked){
+    hd_environment_cache.wet=(unsigned)background_may_see_water(camx,camy,fx,fy,rx,ry);
+    hd_environment_cache.checked=1;
+   }
+   floor_water_encode=allow&&warm&&hd_environment_cache.wet;
    floor_render(p,s,camx,camy,fx,fy,rx,ry,tick);
+   if(floor_water_encode)water_rows_find(p);
    if(allow&&!warm&&hd_floor_revisit_admit(&key)){
     hd_environment_cache.wet=(unsigned)background_may_see_water(camx,camy,fx,fy,rx,ry);
     hd_environment_cache.checked=1;
@@ -1694,16 +1743,19 @@ void hd_first_person_draw(uint8_t *p,const Story *s,unsigned tick){
    }
   }
   if(allow&&warm){
-   if(!hd_environment_cache.checked){
-    hd_environment_cache.wet=(unsigned)background_may_see_water(camx,camy,fx,fy,rx,ry);
-    hd_environment_cache.checked=1;
-   }
-   if(!hd_environment_cache.wet){
-    hd_background_copy(hd_environment_cache.pixels,p);
-    hd_environment_cache.sky_key=sky_key;hd_environment_cache.valid=1;
+   hd_background_copy(hd_environment_cache.pixels,p);
+   hd_environment_cache.sky_key=sky_key;hd_environment_cache.valid=1;
+   if(floor_water_encode){
+    floor_water_encode=0;
+    water_glints_paint(p,tick);
+#if !defined(__arm__)
+    debug_wet_memos++;
+#endif
    }
   }
  }
+ /* Both memo paths restore the marked water band. */
+ if(cached&&hd_environment_cache.wet)water_glints_paint(p,tick);
 #if defined(GBA_PROFILE_RENDER) && defined(__arm__)
  profile_now=gba_profile_clock();
  profile_floor=profile_now-profile_last;profile_last=profile_now;

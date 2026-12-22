@@ -1,5 +1,5 @@
-Source commit: 40253928b72fea6c28388b92045e11df93c742d4
-mGBA 0.10.2, ROM CRC32 631c4f9e, ELF CRC32 93c0b4f6, 26788368 matching load bytes, 59.727500570 Hz
+Source commit: 9caad54e7d897fc0c9dc544f029476c9abdabaaf
+mGBA 0.10.2, ROM CRC32 41fd11d7, ELF CRC32 0719b81a, 26788840 matching load bytes, 59.727500570 Hz
 job-board: video 2206, day 1:0, scene 0, page 0, flags 00
 first-job-room: video 2530, day 1:0, scene 0, page 0, flags 00
 first-job-result: video 3458, day 1:0, scene 0, page 4, flags 00

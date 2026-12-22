@@ -41,6 +41,7 @@ void hd_debug_invalidate_wall_cache(void);
 unsigned hd_debug_background_hits(void);
 unsigned hd_debug_floor_replays(void);
 unsigned hd_debug_sky_refreshes(void);
+unsigned hd_debug_wet_memos(void);
 void hd_debug_legacy_scenery(int enabled);
 void hd_debug_reference_restore(int enabled);
 void hd_debug_reference_floor(int enabled);
@@ -260,14 +261,14 @@ static void verify_sky_refresh(void){
       assert(canvas.before[j]==0xA6u&&canvas.after[j]==0xA6u);
     }
    }
-   /* This waterfront pose is already covered by the wet-floor oracle.
-      No dry sky refresh may be admitted there. */
-   if(site==2u&&facing==1u)assert(hd_debug_sky_refreshes()==before);
+   /* This waterfront pose now keeps a marked memo too; its sky
+      refreshes were compared above against the uncached painter. */
+   if(site==2u&&facing==1u)assert(hd_debug_sky_refreshes()>before);
   }
  }
  hd_debug_reference_floor(0);hd_debug_invalidate_wall_cache();
  assert(cases==360u&&hd_debug_sky_refreshes()>initial);
- printf("Dry sky refresh: %u exact consecutive frames, %u actual refreshes; wet views and terrain changes guarded\n",
+ printf("Sky refresh: %u exact consecutive frames, %u actual refreshes; wet views and terrain changes guarded\n",
         cases,hd_debug_sky_refreshes()-initial);
 }
 static void verify_floor_revisits(void){
@@ -316,6 +317,40 @@ static void verify_floor_revisits(void){
  printf("Floor revisits: %u exact changing-state frames, %u dry cache replays, no wet replays\n",
         cases,dry_hits-initial);
 }
+/* Wet views keep a memo of water phase markers, resolved every frame.
+   Every consecutive frame through two full glint cycles, a sky change and
+   a camera turn must match the uncached painter byte for byte. */
+static void verify_wet_memo(void){
+ static uint8_t expected[140][HD_BYTES];
+ const int sites[][3]={{18,13,1},{19,13,1},{20,11,0},{14,6,2},{12,13,3}};
+ Story s;story_new(&s,0);s.dialogue=0;s.cinema=CINE_NONE;s.flags=STORY_FULL;s.anim=0;
+ unsigned memos=hd_debug_wet_memos(),hits=hd_debug_background_hits(),cases=0;
+ for(unsigned site=0;site<sizeof sites/sizeof sites[0];site++){
+  s.x=s.prev_x=(uint8_t)sites[site][0];s.y=s.prev_y=(uint8_t)sites[site][1];
+  if(story_solid(s.x,s.y))continue;
+  s.facing=(uint8_t)sites[site][2];
+  const unsigned facing=s.facing;
+  for(unsigned pass=0;pass<2u;pass++){
+   s.facing=(uint8_t)facing;
+   hd_debug_reference_floor(pass==0u);
+   hd_debug_invalidate_wall_cache();
+   for(unsigned t=170u;t<310u;t++){
+    if(t==250u)s.facing=(uint8_t)((facing+1u)&3u);
+    memset(&canvas,0xA6,sizeof canvas);hd_first_person_draw(canvas.pixels,&s,t);
+    if(!pass){memcpy(expected[t-170u],canvas.pixels,HD_BYTES);continue;}
+    assert(!memcmp(expected[t-170u],canvas.pixels,HD_BYTES));
+    for(unsigned i=0;i<HD_BYTES;i++)assert(canvas.pixels[i]<64u);
+    for(unsigned j=0;j<32u;j++)assert(canvas.before[j]==0xA6u&&canvas.after[j]==0xA6u);
+    cases++;
+   }
+  }
+  hd_debug_reference_floor(0);
+ }
+ hd_debug_invalidate_wall_cache();
+ assert(hd_debug_wet_memos()>memos&&hd_debug_background_hits()>hits);
+ printf("Wet memo: %u exact consecutive frames, %u wet memos, %u cache hits\n",
+        cases,hd_debug_wet_memos()-memos,hd_debug_background_hits()-hits);
+}
 /* Exercise every generated world, all four headings and quarter-tile
    camera offsets, including the waterfront and out-of-map clip edges. */
 static void verify_water_coverage(void){
@@ -361,6 +396,7 @@ int main(void){
  verify_background_replay();
  verify_overhead_owner_transition();
  verify_sky_refresh();
+ verify_wet_memo();
  verify_original_road_material_rom();
  verify_halfword_wall_spans();
  verify_camera_shade_cache();
